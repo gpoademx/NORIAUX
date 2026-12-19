@@ -1,0 +1,218 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderFooter from '../components/OrderFooter.astro';
+import Stepper from '../components/Stepper.astro';
+import SectionCard from '../components/SectionCard.astro';
+import TextField from '../components/TextField.astro';
+import SelectField from '../components/SelectField.astro';
+import IngresosOrden from '../components/IngresosOrden.astro';
+import IngresosDrawer from '../components/IngresosDrawer.astro';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import NumerosOrden from '../components/NumerosOrden.astro';
+import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../data/orden';
+---
+
+<Layout title="Gestión de orden · Paso 1 · Datos, origen e ingresos" description="Registro de una orden: datos generales, origen de los recursos e ingresos recibidos.">
+  <AppShell>
+    <OrderHeader />
+    <Stepper current={1} />
+
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:pb-4 md:*:max-h-full md:*:min-h-0 md:*:overflow-y-auto md:*:overscroll-contain">
+      <div class="flex min-w-0 flex-col gap-3">
+        <!-- Datos de la orden -->
+        <SectionCard id="datos" title="Datos de la orden" description="Información general de la operación." icon="list" open>
+          <form data-form="datos" novalidate class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              <TextField label="Orden" name="orden" value="20.20.20" required />
+              <SelectField label="Cliente" name="cliente" options={clientes} value="360 CONFORT" required />
+              <SelectField label="Tipo de operación" name="tipo" options={tiposOperacion} value="Comisión" required />
+              <TextField label="Fecha de la orden" name="fecha" type="date" value="2026-11-19" required />
+              <TextField label="Monto de la orden" name="monto" value="$2,300,000.00" inputmode="decimal" required monto />
+              <SelectField label="Moneda" name="moneda" options={monedas} value="MXN" required />
+            </div>
+            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Completa todos los campos obligatorios.</p>
+            <div class="flex flex-wrap justify-end gap-3">
+              <Button variant="ghost" data-cancel>Cancelar</Button>
+              <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
+            </div>
+          </form>
+        </SectionCard>
+
+        <!-- Origen -->
+        <SectionCard id="origen" title="Origen" description="Define la empresa y la cuenta bancaria de origen de los recursos." icon="columns">
+          <form data-form="origen" novalidate class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
+              <SelectField label="Empresa de origen" name="origenEmpresa" options={empresas} placeholder="Selecciona una empresa" required />
+              <SelectField label="Cuenta bancaria" name="origenCuenta" options={cuentasOrigen} placeholder="Selecciona una cuenta" required />
+            </div>
+            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Selecciona la empresa y la cuenta de origen.</p>
+            <div class="flex flex-wrap justify-end gap-3">
+              <Button variant="ghost" data-cancel>Cancelar</Button>
+              <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
+            </div>
+          </form>
+        </SectionCard>
+
+        <!-- Ingresos -->
+        <SectionCard id="ingresos" title="Ingresos" description="Transferencias, depósitos y comprobantes recibidos." icon="waves">
+          <IngresosOrden />
+        </SectionCard>
+      </div>
+
+      <NumerosOrden paso={1} />
+    </main>
+
+    <OrderFooter nextLabel="Continuar a estrategias" hint="Completa datos, origen y registra al menos un ingreso para continuar." />
+  </AppShell>
+  <IngresosDrawer />
+</Layout>
+
+<script>
+  import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
+  import { loadOrden, saveOrden, toNum, comisionistasEjemplo, type Ingreso, type Orden } from '../lib/orden';
+
+  const saved = loadOrden();
+  const state = {
+    datos: false,
+    origen: false,
+    ingresos: structuredClone(saved?.ingresos ?? []) as Ingreso[],
+  };
+
+  const datosForm = q<HTMLFormElement>('[data-form="datos"]');
+  const origenForm = q<HTMLFormElement>('[data-form="origen"]');
+  const field = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(form: HTMLFormElement, name: string) => form.elements.namedItem(name) as T;
+
+  // ---------- Acordeones ----------
+  const sections = qa('[data-section]');
+  function setOpen(id: string | null) {
+    for (const s of sections) {
+      const open = s.dataset.section === id;
+      s.dataset.open = String(open);
+      q('[data-toggle]', s).setAttribute('aria-expanded', String(open));
+      q('[data-body]', s).hidden = !open;
+    }
+  }
+  for (const s of sections) {
+    q('[data-toggle]', s).addEventListener('click', () => setOpen(s.dataset.open === 'true' ? null : s.dataset.section!));
+  }
+  for (const b of qa('[data-cancel]')) b.addEventListener('click', () => setOpen(null));
+
+  function markDone(id: string, done: boolean, text = 'Completado') {
+    const s = q(`[data-section="${id}"]`);
+    s.dataset.done = String(done);
+    q('[data-badge]', s).hidden = !done;
+    q('[data-badge-text]', s).textContent = text;
+  }
+
+  // ---------- Datos ----------
+  const montoInput = field(datosForm, 'monto');
+  const monedaSelect = field<HTMLSelectElement>(datosForm, 'moneda');
+  const clienteSelect = field<HTMLSelectElement>(datosForm, 'cliente');
+
+  const fmtMonto = () => {
+    montoInput.value = '$' + toNum(montoInput.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  montoInput.addEventListener('blur', fmtMonto);
+  montoInput.addEventListener('input', render);
+  monedaSelect.addEventListener('change', render);
+  clienteSelect.addEventListener('change', () => (q('[data-client-name]').textContent = clienteSelect.value));
+
+  datosForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = ['orden', 'cliente', 'tipo', 'fecha', 'moneda'].every((n) => field(datosForm, n).value.trim()) && toNum(montoInput.value) > 0;
+    q('[data-error]', datosForm).hidden = ok;
+    if (!ok) return;
+    fmtMonto();
+    state.datos = true;
+    markDone('datos', true);
+    setOpen(state.origen ? 'ingresos' : 'origen');
+    render();
+  });
+
+  // ---------- Origen ----------
+  origenForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = !!field(origenForm, 'origenEmpresa').value && !!field(origenForm, 'origenCuenta').value;
+    q('[data-error]', origenForm).hidden = ok;
+    if (!ok) return;
+    state.origen = true;
+    markDone('origen', true);
+    setOpen('ingresos');
+    render();
+  });
+
+  // ---------- Ingresos (los maneja IngresosOrden; aquí solo se guardan) ----------
+  addEventListener('ingresos:cambio', (e) => {
+    state.ingresos = (e as CustomEvent<Ingreso[]>).detail;
+    render();
+  });
+
+  // ---------- Persistencia ----------
+  function toOrden(): Orden {
+    // Conserva lo capturado en otros pasos (estrategias, traslados…) y actualiza lo de este paso.
+    const actual = loadOrden();
+    return {
+      ...actual,
+      orden: field(datosForm, 'orden').value,
+      cliente: clienteSelect.value,
+      tipo: field(datosForm, 'tipo').value,
+      fecha: field(datosForm, 'fecha').value,
+      monto: montoInput.value,
+      moneda: monedaSelect.value,
+      origenEmpresa: field(origenForm, 'origenEmpresa').value,
+      origenCuenta: field(origenForm, 'origenCuenta').value,
+      datosDone: state.datos,
+      origenDone: state.origen,
+      estrategias: actual?.estrategias ?? [],
+      ingresos: state.ingresos,
+      comisionistas: actual?.comisionistas ?? structuredClone(comisionistasEjemplo),
+    };
+  }
+
+  function restore(o: Orden) {
+    // También aplica valores vacíos: una orden nueva (desde Inicio) llega en blanco, salvo el cliente.
+    const set = (form: HTMLFormElement, name: string, v: string | undefined) => (field(form, name).value = v ?? '');
+    set(datosForm, 'orden', o.orden);
+    set(datosForm, 'cliente', o.cliente);
+    set(datosForm, 'tipo', o.tipo);
+    set(datosForm, 'fecha', o.fecha);
+    set(datosForm, 'monto', o.monto);
+    set(datosForm, 'moneda', o.moneda);
+    set(origenForm, 'origenEmpresa', o.origenEmpresa);
+    set(origenForm, 'origenCuenta', o.origenCuenta);
+    state.datos = o.datosDone;
+    state.origen = o.origenDone;
+    markDone('datos', o.datosDone);
+    markDone('origen', o.origenDone);
+    setOpen(!o.datosDone ? 'datos' : !o.origenDone ? 'origen' : 'ingresos');
+  }
+
+  // ---------- Render ----------
+  function render() {
+    const moneda = monedaSelect.value;
+    const n = state.ingresos.length;
+    markDone('ingresos', n > 0, `${n} registrado${n === 1 ? '' : 's'}`);
+
+
+    dispatchEvent(new CustomEvent('orden:moneda', { detail: moneda })); // la tabla de ingresos usa la misma moneda
+    fillHeader(field(datosForm, 'orden').value, clienteSelect.value, state.datos);
+    setReady(state.datos && state.origen && n > 0);
+    saveOrden(toOrden());
+  }
+
+  // ---------- Acciones ----------
+  q('[data-draft]').addEventListener('click', () => {
+    saveOrden(toOrden());
+    toast('Borrador guardado');
+  });
+  q('[data-continue]').addEventListener('click', () => {
+    saveOrden(toOrden());
+    location.href = '/estrategias-orden';
+  });
+
+  if (saved) restore(saved);
+  render();
+</script>

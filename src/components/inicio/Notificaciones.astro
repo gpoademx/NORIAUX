@@ -1,0 +1,122 @@
+---
+/**
+ * Notificaciones de órdenes y de tickets de soporte: es el contenido del drawer que abre la campana.
+ * La lógica (leídas, filtros, campana) vive en pages/index.astro.
+ * Hay una por vista; las que comparten `id` (tickets) se marcan como leídas en las dos a la vez.
+ * Ocupa el alto del drawer y la lista hace scroll por dentro.
+ */
+import Icon, { type IconName } from '../Icon.astro';
+import { notificaciones, type Rol, type Notificacion } from '../../data/inicio';
+
+interface Props {
+  rol: Rol;
+  class?: string;
+}
+
+const { rol, class: className } = Astro.props;
+const lista = notificaciones.filter((n) => n.para.includes(rol));
+const cuenta = (tipo?: Notificacion['tipo']) => lista.filter((n) => !tipo || n.tipo === tipo).length;
+const uid = `notif-${rol}`;
+
+const tonos: Record<Notificacion['tono'], string> = {
+  danger: 'bg-[#3a1418] text-danger-fg',
+  warn: 'bg-warn-bg text-warn-fg',
+  ok: 'bg-ok-bg text-ok-fg',
+  info: 'bg-brand-tint text-brand-soft',
+};
+const icono = (n: Notificacion): IconName =>
+  n.tipo === 'ticket' ? (n.tono === 'ok' ? 'check' : 'message') : n.tono === 'ok' ? 'check-square' : n.tono === 'info' ? 'doc' : n.tono === 'danger' ? 'repeat' : 'info';
+
+const filtros = [
+  { valor: 'todas', texto: 'Todas', n: cuenta() },
+  { valor: 'orden', texto: 'Órdenes', n: cuenta('orden') },
+  { valor: 'ticket', texto: 'Tickets', n: cuenta('ticket') },
+];
+
+const fila =
+  'flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left no-underline transition hover:bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-ring group-data-[leida=false]/n:bg-brand-tint/35 group-data-[leida=false]/n:hover:bg-brand-tint/60';
+---
+
+<section
+  data-notificaciones
+  id={uid}
+  tabindex="-1"
+  aria-labelledby={`${uid}-titulo`}
+  class:list={['flex min-h-0 flex-1 flex-col outline-none', className]}
+>
+  <div class="flex items-center gap-2">
+    <h3 id={`${uid}-titulo`} class="m-0 flex flex-1 items-center gap-2 text-[0.8125rem] font-medium text-fg-2">
+      <span class="sr-only">Notificaciones</span>
+      <span data-no-leidas class="rounded-full bg-brand px-2 py-px text-[0.6875rem] font-semibold text-white tabular-nums" aria-live="polite"></span>
+      <span data-al-dia hidden class="text-xs text-muted">Todo leído</span>
+    </h3>
+    <button
+      type="button"
+      data-marcar-todas
+      class="min-h-8 cursor-pointer rounded-md px-1.5 text-xs font-medium text-brand-soft transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-default disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+    >
+      Marcar leídas
+    </button>
+  </div>
+
+  <fieldset class="m-0 mt-3 border-0 p-0">
+    <legend class="sr-only">Mostrar</legend>
+    <div class="flex gap-1">
+      {
+        filtros.map((f, i) => (
+          <label class="cursor-pointer rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-medium text-fg-2 transition hover:text-fg has-checked:border-brand has-checked:bg-brand-tint has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-brand-ring">
+            <input type="radio" name={`${uid}-filtro`} value={f.valor} checked={i === 0} data-filtro class="sr-only" />
+            {f.texto} <span class="text-muted tabular-nums">{f.n}</span>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <ul data-lista class="-mx-1 m-0 mt-3 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0 px-1">
+    {
+      lista.map((n) => {
+        const cabeza = (
+          <>
+            <span class:list={['grid size-7 shrink-0 place-items-center rounded-md', tonos[n.tono]]}>
+              <Icon name={icono(n)} size={14} strokeWidth={2} />
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="flex items-baseline justify-between gap-2">
+                <span class="truncate text-[0.8125rem] font-medium text-fg-2 group-data-[leida=false]/n:font-bold group-data-[leida=false]/n:text-fg">{n.titulo}</span>
+                <span class="shrink-0 text-[0.6875rem] text-muted">{n.cuando}</span>
+              </span>
+              <span class="truncate text-xs text-fg-2">{n.referencia}</span>
+              {n.tipo === 'orden' && <span class="line-clamp-2 text-xs text-muted">{n.texto}</span>}
+            </span>
+            <span class="mt-1.5 size-2 shrink-0 rounded-full bg-brand-ring opacity-0 group-data-[leida=false]/n:opacity-100" aria-hidden="true" />
+            <span class="sr-only hidden group-data-[leida=false]/n:inline">(no leída)</span>
+          </>
+        );
+        return (
+          <li data-id={n.id} data-tipo={n.tipo} data-leida={String(n.leida)} class="group/n">
+            {n.tipo === 'orden' ? (
+              <a href={n.href} data-abrir-orden data-orden={n.orden} data-cliente={n.cliente} data-marcar class={fila}>
+                {cabeza}
+              </a>
+            ) : (
+              <details data-marcar>
+                <summary class:list={[fila, 'list-none [&::-webkit-details-marker]:hidden']}>{cabeza}</summary>
+                <div class="animate-expand mb-1 ml-9.5 rounded-lg border border-line-soft bg-well px-3 py-2">
+                  <p class="m-0 text-[0.6875rem] font-semibold text-muted">{n.autor}</p>
+                  <p class="m-0 mt-0.5 text-[0.8125rem] text-fg">{n.texto}</p>
+                </div>
+              </details>
+            )}
+          </li>
+        );
+      })
+    }
+  </ul>
+
+  <div data-vacio hidden class="mt-2 flex flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong px-4 py-6 text-center">
+    <span class="grid size-8 place-items-center rounded-full bg-ok-bg text-ok-fg"><Icon name="check" size={16} strokeWidth={2.4} /></span>
+    <p class="m-0 text-[0.8125rem] font-semibold">Estás al día</p>
+    <p data-vacio-texto class="m-0 text-xs text-muted">No hay notificaciones de este tipo.</p>
+  </div>
+</section>

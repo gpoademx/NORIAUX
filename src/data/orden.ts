@@ -2,7 +2,7 @@ import type { IconName } from '../components/Icon.astro';
 
 /** `href` solo en los pasos que ya tienen página. */
 export const pasos: { label: string; href?: string }[] = [
-  { label: 'Datos, origen e ingresos', href: '/' },
+  { label: 'Datos, origen e ingresos', href: '/orden' },
   { label: 'Estrategias', href: '/estrategias-orden' },
   { label: 'Comisiones', href: '/comisiones' },
   { label: 'Traslados', href: '/traslados' },
@@ -39,7 +39,7 @@ export const estrategias: Estrategia[] = [
 /** Quién registra la orden. Datos de ejemplo hasta que haya inicio de sesión. */
 export const sesion = { ejecutivo: 'Frank Operación', registradoPor: 'Paola Felix' };
 
-export const clientes = ['360 CONFORT', 'COMERCIAL NORTEÑA', '[OTRO CLIENTE]'];
+export const clientes = ['360 CONFORT', 'A.C. POLLO NORESTE', '2C SINERGIA EN DESARROLLOS', 'COMERCIAL NORTEÑA', '[OTRO CLIENTE]'];
 
 /** Datos que vienen del alta del cliente (de ejemplo). `tarjetasEleven`: tarjetas que ya tiene emitidas. */
 export const datosCliente: Record<string, { tarjetasEleven: number }> = {

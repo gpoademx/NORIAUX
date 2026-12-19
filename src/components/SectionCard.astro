@@ -16,7 +16,7 @@ const { id, title, description, icon, open = false } = Astro.props;
   data-section={id}
   data-open={open ? 'true' : 'false'}
   data-done="false"
-  class="group overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel transition-colors data-[done=true]:border-ok data-[open=true]:not-data-[done=true]:border-line-open"
+  class="group overflow-hidden rounded-xl border border-line-soft bg-panel transition-colors data-[done=true]:border-ok data-[open=true]:not-data-[done=true]:border-line-open"
 >
   <h2 class="m-0">
     <button

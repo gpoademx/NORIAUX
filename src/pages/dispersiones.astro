@@ -8,7 +8,7 @@ import Button from '../components/Button.astro';
 import Icon from '../components/Icon.astro';
 import { dispersionesDef as dispersiones, bancos } from '../data/orden';
 
-const card = 'rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel';
+const card = 'rounded-xl border border-line-soft bg-panel';
 const menuBtn =
   'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[0.8125rem] text-fg hover:bg-chip disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 const iconBtn =
@@ -26,7 +26,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
     </OrderHeader>
     <Stepper current={5} />
 
-    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] flex flex-1 flex-col gap-4 px-4 pt-4 pb-6 sm:px-6">
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] flex flex-1 flex-col gap-4 px-4 pt-4 pb-6 sm:px-6 md:overflow-hidden md:pb-4">
       <!-- Título -->
       <div class="flex items-center gap-4">
         <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="club" size={24} strokeWidth={1.6} /></span>
@@ -36,35 +36,26 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
         </div>
       </div>
 
-      <!-- Indicadores -->
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
-        <div class:list={[card, 'flex items-center gap-4 p-4']}>
-          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-chip"><Icon name="waves" size={22} /></span>
-          <div class="min-w-0">
-            <p class="m-0 text-[0.8125rem] text-fg-2">Total a dispersar</p>
-            <p data-kpi-total class="m-0 truncate text-xl font-bold tabular-nums">$0.00 MXN</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-4 rounded-xl border border-ok bg-ok-tint p-4">
-          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#1f4a2f] text-white"><Icon name="check" size={22} strokeWidth={2.4} /></span>
-          <div class="min-w-0">
-            <p class="m-0 text-[0.8125rem] text-fg-2">Asignado</p>
-            <p data-kpi-asignado class="m-0 truncate text-xl font-bold text-ok-fg tabular-nums">$0.00 MXN</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-4 rounded-xl border border-warn/50 bg-warn-bg/60 p-4">
-          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-warn-bg text-warn-fg"><Icon name="diamond" size={22} strokeWidth={2} /></span>
-          <div class="min-w-0">
-            <p class="m-0 text-[0.8125rem] text-fg-2">Pendiente</p>
-            <p data-kpi-pendiente class="m-0 truncate text-xl font-bold text-warn-fg tabular-nums">$0.00 MXN</p>
-          </div>
-        </div>
-      </div>
+      <!-- Indicadores: una sola franja -->
+      <ul class="m-0 grid shrink-0 list-none grid-cols-3 divide-x divide-line-soft rounded-xl border border-line-soft bg-panel p-0">
+        <li class="min-w-0 px-4 py-3">
+          <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-fg-2"></span>Total a dispersar</span>
+          <span data-kpi-total class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums">$0.00 MXN</span>
+        </li>
+        <li class="min-w-0 px-4 py-3">
+          <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-ok"></span>Asignado</span>
+          <span data-kpi-asignado class="mt-0.5 block truncate text-base font-semibold tracking-tight text-ok-fg tabular-nums">$0.00 MXN</span>
+        </li>
+        <li class="min-w-0 px-4 py-3">
+          <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-warn"></span>Pendiente</span>
+          <span data-kpi-pendiente class="mt-0.5 block truncate text-base font-semibold tracking-tight text-warn-fg tabular-nums">$0.00 MXN</span>
+        </li>
+      </ul>
 
       <!-- Dos columnas -->
-      <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      <div class="grid grid-cols-1 items-start gap-4 md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] md:*:max-h-full md:*:overflow-y-auto md:*:overscroll-contain">
         <!-- Pendientes de origen -->
-        <section class:list={[card, 'flex min-w-0 flex-col gap-3 p-3 sm:p-4']} aria-labelledby="pend-title">
+        <section data-zona-scroll class:list={[card, 'flex min-w-0 flex-col gap-3 p-3 sm:p-4']} aria-labelledby="pend-title">
           <div class="flex flex-wrap items-center gap-3">
             <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-warn-bg text-warn-fg"><Icon name="list" size={20} strokeWidth={1.8} /></span>
             <div class="min-w-0 flex-1">
@@ -90,7 +81,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
         </section>
 
         <!-- Con cuenta origen -->
-        <section class:list={[card, 'flex min-w-0 flex-col gap-3 p-3 sm:p-4']} aria-labelledby="orig-title">
+        <section data-zona-scroll class:list={[card, 'flex min-w-0 flex-col gap-3 p-3 sm:p-4']} aria-labelledby="orig-title">
           <div class="flex flex-wrap items-center gap-3">
             <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="columns" size={20} strokeWidth={1.8} /></span>
             <div class="min-w-0 flex-1">
@@ -262,7 +253,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
     <dialog
       data-dest-modal
       aria-labelledby="dest-title"
-      class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-linear-to-b from-panel-hi to-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+      class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
     >
       <form data-dest-form novalidate class="flex flex-col gap-4 p-5 sm:p-6">
         <div class="flex items-start gap-3.5">
@@ -909,10 +900,13 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
     drag.ghost!.style.top = `${e.clientY - drag.offY}px`;
     account.dataset.drop = sobreCuenta(e.clientX, e.clientY) ? 'over' : 'ready';
     // Desplaza si el puntero se acerca al borde (útil en celular, donde la cuenta queda abajo).
-    // En pantallas grandes lo que hace scroll es el contenido (<main>); en celular, la página.
-    const main = q('main');
-    const zona = main.scrollHeight > main.clientHeight ? main : document.scrollingElement!;
-    const r = zona === main ? main.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    // Desde tablet cada columna hace scroll por dentro (la que está bajo el puntero); en celular, la página.
+    const col = [...document.querySelectorAll<HTMLElement>('[data-zona-scroll]')].find((el) => {
+      const b = el.getBoundingClientRect();
+      return e.clientX >= b.left && e.clientX <= b.right && el.scrollHeight > el.clientHeight;
+    });
+    const zona = col ?? document.scrollingElement!;
+    const r = col ? col.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     if (e.clientY > r.bottom - 70) zona.scrollBy(0, 14);
     else if (e.clientY < r.top + 70) zona.scrollBy(0, -14);
   });

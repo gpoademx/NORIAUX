@@ -1,0 +1,63 @@
+---
+/**
+ * Empieza una orden nueva desde el cliente: al elegirlo se abre el Paso 1 con el cliente ya puesto.
+ * La lógica vive en pages/index.astro (busca todos los [data-nueva-orden]).
+ * Campo, botón y clientes frecuentes van en una sola línea si el contenedor (@container) es ancho;
+ * si no, los frecuentes bajan a la siguiente línea.
+ */
+import Icon from './Icon.astro';
+import { fieldClass } from './field';
+import { clientes } from '../data/orden';
+
+interface Props {
+  /** Identificador único en la página (hay un formulario por vista) */
+  id: string;
+  /** Clientes frecuentes que se ofrecen como atajo */
+  frecuentes?: string[];
+}
+
+const { id, frecuentes = [] } = Astro.props;
+const lista = clientes.filter((c) => !c.startsWith('['));
+---
+
+<form data-nueva-orden novalidate class="flex flex-wrap items-center gap-2">
+  <label for={`${id}-cliente`} class="sr-only">Cliente de la orden</label>
+  <span class="relative block min-w-0 flex-1 basis-52">
+    <Icon name="user" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+    <input
+      id={`${id}-cliente`}
+      name="cliente"
+      list={`${id}-clientes`}
+      autocomplete="off"
+      placeholder="Escribe el nombre del cliente…"
+      aria-describedby={`${id}-error`}
+      class:list={[fieldClass, 'pl-9']}
+    />
+    <datalist id={`${id}-clientes`}>
+      {lista.map((c) => <option value={c} />)}
+    </datalist>
+  </span>
+  <button
+    type="submit"
+    class="inline-flex h-11 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-brand px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring active:scale-[0.97]"
+  >
+    Empezar orden<Icon name="arrow-right" size={16} strokeWidth={2} />
+  </button>
+  {
+    frecuentes.length > 0 && (
+      <div class="flex basis-full flex-wrap items-center gap-1.5 @5xl:basis-auto @5xl:pl-2">
+        <span class="text-xs text-muted">Frecuentes:</span>
+        {frecuentes.map((c) => (
+          <button
+            type="button"
+            data-cliente-rapido={c}
+            class="cursor-pointer rounded-full border border-line-strong bg-field px-2.5 py-1 text-[0.6875rem] font-medium text-fg-2 transition hover:border-brand-ring hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  <p id={`${id}-error`} data-error hidden role="alert" class="animate-shake order-last m-0 basis-full text-[0.8125rem] text-danger-fg"></p>
+</form>

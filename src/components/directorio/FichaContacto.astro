@@ -1,0 +1,27 @@
+---
+/** Ficha (Clientes y Contrapartes): secciones de contacto y cuentas bancarias. Se llenan con llenarContacto / llenarCuentas (lib/directorio). */
+import Icon from '../Icon.astro';
+import { subtitulo, vacioCaja, enlaceAgregar } from './estilos';
+---
+
+<section aria-labelledby="f-contacto">
+  <h3 id="f-contacto" class={subtitulo}>Contacto</h3>
+  <div data-f-contacto class="flex flex-col gap-1.5 rounded-lg border border-line bg-well px-3 py-2.5 text-[0.8125rem]">
+    <span data-f-contacto-nombre class="font-semibold"></span>
+    <a data-f-email class="inline-flex items-center gap-2 text-fg-2 no-underline hover:text-brand-soft"><Icon name="mail" size={14} class="text-muted" /><span></span></a>
+    <a data-f-tel class="inline-flex items-center gap-2 text-fg-2 no-underline hover:text-brand-soft"><Icon name="phone" size={14} class="text-muted" /><span></span></a>
+  </div>
+  <p data-f-sin-contacto class={vacioCaja}>
+    Sin datos de contacto.
+    <button type="button" data-f-editar class={enlaceAgregar}>Agregar</button>
+  </p>
+</section>
+
+<section aria-labelledby="f-cuentas">
+  <h3 id="f-cuentas" class={subtitulo}>Cuentas bancarias <span data-f-cuentas-total class="rounded-full bg-chip px-1.5 text-[0.625rem] text-fg-2 normal-case"></span></h3>
+  <ul data-f-cuentas class="m-0 flex list-none flex-col gap-1.5 p-0"></ul>
+  <p data-f-sin-cuentas class={vacioCaja}>
+    Sin cuentas registradas.
+    <button type="button" data-f-editar class={enlaceAgregar}>Agregar</button>
+  </p>
+</section>

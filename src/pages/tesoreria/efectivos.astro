@@ -1,0 +1,740 @@
+---
+/**
+ * Tesorería · Efectivos en proceso.
+ * Misma información que la pantalla de NORIA, organizada como el Directorio:
+ * barra de búsqueda y filtros, indicadores, lista / tarjetas / kanban y el detalle en un drawer
+ * (antes era otra página).
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import VistaSelector from '../../components/directorio/VistaSelector.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import { tarjeta, ancho, botonPrimario, segmento, grupoSegmentos, campoBusqueda, botonBarra, conteo, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, pestanaDrawer, datosCaja } from '../../components/directorio/estilos';
+import { estados } from '../../data/tesoreria';
+
+const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<Layout title="Efectivos en proceso · Tesorería · NORIA" description="Efectivo comprometido, aprobado para uso y entregado operativamente.">
+  <AppShell>
+    <Pestanas actual="efectivos" descripcion="Efectivo comprometido, aprobado para uso y entregado operativamente.">
+      <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo efectivo</button>
+    </Pestanas>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <!-- Búsqueda y filtros -->
+        <div class="relative flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_18rem]">
+            <span class="sr-only">Buscar efectivo</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Orden, cliente o empresa" class={campoBusqueda} />
+            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+          </label>
+          <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0 max-sm:w-full">
+            <legend class="sr-only">Estado</legend>
+            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
+              <label class={segmento}><input type="radio" name="estado" value="todos" checked class="sr-only" />Todos<span data-cuenta="todos" class={conteo}></span></label>
+              {
+                (Object.keys(estados) as (keyof typeof estados)[]).map((k) => (
+                  <label class={segmento}>
+                    <input type="radio" name="estado" value={k} class="sr-only" />
+                    {estados[k].plural}
+                    <span data-cuenta={k} class={conteo} />
+                  </label>
+                ))
+              }
+            </span>
+          </fieldset>
+          <details data-filtros class="group/f sm:relative">
+            <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
+              <Icon name="sliders" size={15} />Filtros
+              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+            </summary>
+            <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-72">
+              <label class={labelClass}>
+                <span>Tipo</span>
+                <select data-filtro-tipo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+                  <option value="">Todos los tipos</option>
+                  <option value="entrega">Entrega a cliente</option>
+                  <option value="manual">Manual</option>
+                </select>
+              </label>
+              <label class={labelClass}>
+                <span>Solicitó</span>
+                <select data-filtro-persona class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+                  <option value="">Cualquier persona</option>
+                </select>
+              </label>
+              <button type="button" data-quitar-filtros class="cursor-pointer self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar filtros</button>
+            </div>
+          </details>
+          <span class="ml-auto"></span>
+          <VistaSelector />
+        </div>
+
+        <!-- Indicadores de lo que se está mostrando -->
+        <ul aria-label="Indicadores" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 sm:grid-cols-4 sm:divide-x sm:divide-line-soft']}>
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-warn"></span>Por entregar</span>
+            <span data-kpi="porEntregar" class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums"></span>
+          </li>
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-ok"></span>Entregado</span>
+            <span data-kpi="entregado" class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums"></span>
+          </li>
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-violet-fg"></span>Disponible para solicitar</span>
+            <span data-kpi="disponible" class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums"></span>
+          </li>
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-danger"></span>Fecha de entrega vencida</span>
+            <span data-kpi="vencidos" class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums"></span>
+          </li>
+        </ul>
+
+        <!-- Lista / tarjetas / kanban -->
+        <section data-lista data-vista="lista" aria-label="Efectivos" class:list={[tarjeta, '@container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
+            <div data-vista-lista>
+              <div aria-hidden="true" class="sticky top-0 z-10 hidden grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_7.5rem_8rem_8.5rem_9.5rem_1rem] items-center gap-4 border-b border-line bg-panel-hi px-4 py-2.5 @4xl:grid">
+                <span class={encabezado}>Cliente</span>
+                <span class={encabezado}>Fuente o destino</span>
+                <span class={encabezado}>Entrega</span>
+                <span class={encabezado}>Estado</span>
+                <span class={encabezado}>Avance</span>
+                <span class:list={[encabezado, 'text-right']}>Monto</span>
+                <span></span>
+              </div>
+              <ul data-filas class="m-0 list-none divide-y divide-line-soft p-0"></ul>
+            </div>
+            <ul data-tarjetas hidden class="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3 p-3"></ul>
+            <div data-kanban hidden class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch"></div>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
+              <button type="button" data-limpiar class:list={[botonBarra, 'justify-center']}>Limpiar filtros</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ============ Detalle (antes era otra página) ============ -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span data-f-icono class="grid size-10 shrink-0 place-items-center rounded-lg"><Icon name="cash" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span data-f-estado class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium"></span>
+              <span data-f-tipo></span>
+              <span aria-hidden="true">·</span>
+              <span data-f-id class="font-mono"></span>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class={drawerCuerpo}>
+          <!-- Izquierda: el resumen, siempre visible -->
+          <div class={drawerResumen}>
+            <section aria-label="Montos" class="rounded-xl border border-line bg-well p-4">
+              <dl data-f-montos class="m-0 grid grid-cols-3 gap-3"></dl>
+              <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-line-soft"><div data-f-barra class="h-full rounded-full bg-ok transition-[width] duration-500"></div></div>
+              <p data-f-avance class="m-0 mt-1.5 text-[0.6875rem] text-muted"></p>
+            </section>
+            <section aria-labelledby="f-entrega">
+              <h3 id="f-entrega" class={subtitulo}><Icon name="calendar" size={14} />Entrega</h3>
+              <dl data-f-entrega class={datosCaja}></dl>
+            </section>
+            <section aria-labelledby="f-fuente">
+              <h3 id="f-fuente" data-f-fuente-titulo class={subtitulo}><Icon name="landmark" size={14} />Fuente del efectivo</h3>
+              <dl data-f-fuente class={datosCaja}></dl>
+            </section>
+          </div>
+
+          <!-- Derecha: qué falta (solicitudes) y qué pasó (línea de tiempo) -->
+          <div class={drawerLista}>
+            <div role="tablist" aria-label="Vista del efectivo" class="flex shrink-0 items-center gap-1 border-b border-line-soft px-5">
+              <button type="button" role="tab" id="tab-detalle" data-tab="detalle" aria-controls="panel-detalle" aria-selected="true" class={pestanaDrawer}>
+                <Icon name="receipt" size={15} /><span data-f-usos-titulo>Solicitudes</span>
+              </button>
+              <button type="button" role="tab" id="tab-historial" data-tab="historial" aria-controls="panel-historial" aria-selected="false" class={pestanaDrawer}>
+                <Icon name="clock" size={15} />Línea de tiempo
+              </button>
+              <span data-f-usos-cuenta class="ml-auto truncate pl-2 text-[0.6875rem] text-muted"></span>
+            </div>
+            <div id="panel-detalle" role="tabpanel" aria-labelledby="tab-detalle" data-panel="detalle" class={drawerPanel}>
+                            <ol data-f-usos class="m-0 flex list-none flex-col divide-y divide-line-soft rounded-xl border border-line bg-well p-0"></ol>
+            </div>
+            <div id="panel-historial" role="tabpanel" aria-labelledby="tab-historial" data-panel="historial" hidden class={drawerPanel}>
+              <ol data-linea class="m-0 flex list-none flex-col p-0"></ol>
+              <p class="m-0 mt-4 flex items-start gap-2 text-[0.6875rem] leading-relaxed text-muted">
+                <Icon name="info" size={14} class="mt-px shrink-0" />
+                Las fechas y responsables salen del registro. Los datos históricos que no los guardaron aparecen como «no registrado».
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <input type="file" data-archivo accept="image/*,.pdf" hidden />
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, coincide, cerrables, atajosBusqueda, selectorVista, puedeAdministrar } from '../../lib/directorio';
+  import {
+    efectivosEjemplo,
+    estadoDe,
+    estados,
+    tipos,
+    entregado,
+    pendiente,
+    disponible,
+    reservado,
+    porBancarizar,
+    avance,
+    usosActivos,
+    mxn,
+    fechaCorta,
+    fechaHora,
+    type Efectivo,
+    type EstadoEfectivo,
+    type Uso,
+  } from '../../data/tesoreria';
+
+  // ---------- Datos (se guardan en el navegador mientras no hay servidor) ----------
+  const CLAVE = 'flujo:efectivos:v2';
+  let efectivos: Efectivo[] = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return JSON.parse(s) as Efectivo[];
+    } catch {}
+    return structuredClone(efectivosEjemplo);
+  })();
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(efectivos));
+  const buscarEf = (id: string) => efectivos.find((e) => e.id === id)!;
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const diasVencido = (e: Efectivo) => {
+    if (estadoDe(e) === 'completado') return 0;
+    const d = Math.floor((hoy.getTime() - new Date(`${e.fechaEntrega}T00:00:00`).getTime()) / 86400000);
+    return d > 0 ? d : 0;
+  };
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const icono = (e: Efectivo, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${tipos[e.tipo].fondo} ${tipos[e.tipo].texto}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]">${
+      e.tipo === 'entrega' ? '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>' : '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'
+    }</svg></span>`;
+  const chipEstado = (e: Efectivo) => {
+    const k = estadoDe(e);
+    return `<span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap ${estados[k].chip}"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>${estados[k].nombre}</span>`;
+  };
+  const origen = (e: Efectivo) => (e.tipo === 'entrega' ? [e.fuente?.empresa ?? '—', e.fuente?.cuenta ?? ''] : [e.destino?.nombre ?? '—', `${e.destino?.banco ?? ''} ${e.destino?.cuenta ?? ''}`.trim()]);
+  /** Monto principal: lo que falta entregar, o lo disponible para solicitar si es manual */
+  const montoPrincipal = (e: Efectivo): [string, number] =>
+    estadoDe(e) === 'completado' ? ['Entregado', entregado(e)] : e.tipo === 'manual' ? ['Disponible', disponible(e)] : ['Por entregar', pendiente(e)];
+  const barra = (e: Efectivo) => {
+    const p = Math.round(avance(e) * 100);
+    return `<span class="block h-1.5 overflow-hidden rounded-full bg-line-soft"><span class="block h-full rounded-full ${p >= 100 ? 'bg-ok' : 'bg-sky'}" style="width:${p}%"></span></span>`;
+  };
+  const vencido = (e: Efectivo) => {
+    const d = diasVencido(e);
+    return d ? `<span class="block text-[0.6875rem] text-danger-fg/90">Venció hace ${d} ${d === 1 ? 'día' : 'días'}</span>` : '';
+  };
+
+  // ---------- Filtros ----------
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const filtroTipo = q<HTMLSelectElement>('[data-filtro-tipo]');
+  const filtroPersona = q<HTMLSelectElement>('[data-filtro-persona]');
+  type Filtro = 'todos' | EstadoEfectivo;
+  let estado: Filtro = 'todos';
+
+  function llenarPersonas() {
+    const actual = filtroPersona.value;
+    const nombres = [...new Set(efectivos.flatMap((e) => e.usos.map((u) => u.solicito)))].sort((a, b) => a.localeCompare(b, 'es'));
+    filtroPersona.replaceChildren(new Option('Cualquier persona', ''), ...nombres.map((n) => new Option(n, n)));
+    filtroPersona.value = nombres.includes(actual) ? actual : '';
+  }
+
+  // ---------- Vistas ----------
+  const filas = q('[data-filas]');
+  const tarjetas = q('[data-tarjetas]');
+  const kanban = q('[data-kanban]');
+  const vistaActual = selectorVista(() => render(), 'flujo:vista-tesoreria');
+
+  function fila(e: Efectivo) {
+    const li = document.createElement('li');
+    li.dataset.id = e.id;
+    const [org, cta] = origen(e);
+    const [etq, monto] = montoPrincipal(e);
+    const act = usosActivos(e).length;
+    li.innerHTML = `<button type="button" data-ver class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_7.5rem_8rem_8.5rem_9.5rem_1rem]">
+      <span class="flex min-w-0 items-center gap-3">${icono(e)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${tipos[e.tipo].nombre} · <span class="font-mono">${e.id}</span></span></span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(org)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(cta)}</span></span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(e.fechaEntrega)}${vencido(e)}</span>
+      <span class="hidden @4xl:block">${chipEstado(e)}<span class="mt-1 block text-[0.6875rem] text-muted">${act ? `${act} ${act === 1 ? 'solicitud activa' : 'solicitudes activas'}` : 'Sin pendientes'}</span></span>
+      <span class="hidden @4xl:block">${barra(e)}<span class="mt-1 block text-[0.6875rem] text-muted tabular-nums">${Math.round(avance(e) * 100)}% entregado</span></span>
+      <span class="text-right"><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(monto)}</span></span>
+      <span aria-hidden="true" class="hidden text-muted @4xl:block"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="M9 6l6 6-6 6"/></svg></span>
+      <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chipEstado(e)}<span class="min-w-0 flex-1">${barra(e)}</span><span class="text-[0.6875rem] text-muted">${fechaCorta(e.fechaEntrega)}</span></span>
+    </button>`;
+    q('[data-ver]', li).setAttribute('aria-label', `Ver detalle de ${e.cliente}`);
+    return li;
+  }
+
+  function cuadro(e: Efectivo) {
+    const li = document.createElement('li');
+    li.dataset.id = e.id;
+    li.className = 'min-w-0';
+    const [org] = origen(e);
+    const [etq, monto] = montoPrincipal(e);
+    li.innerHTML = `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_8px_30px_-12px] hover:shadow-brand/40 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0">
+      <span class="flex items-center gap-3">${icono(e, 'size-10')}<span class="min-w-0 flex-1"><span class="line-clamp-2 text-sm leading-snug font-semibold text-fg">${esc(e.cliente)}</span><span class="block text-[0.6875rem] text-muted">${tipos[e.tipo].nombre}</span></span></span>
+      <span><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(monto)}</span></span>
+      <span>${barra(e)}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted tabular-nums"><span>${mxn(entregado(e))} entregado</span><span>${Math.round(avance(e) * 100)}%</span></span></span>
+      <span class="flex flex-col gap-1 text-xs text-fg-2"><span class="truncate"><span class="text-muted">Entrega:</span> ${fechaCorta(e.fechaEntrega)}</span>${vencido(e)}<span class="truncate"><span class="text-muted">${e.tipo === 'entrega' ? 'Fuente' : 'Destino'}:</span> ${esc(org)}</span></span>
+      <span class="mt-auto flex border-t border-line-soft pt-3">${chipEstado(e)}</span>
+    </button>`;
+    q('[data-ver]', li).setAttribute('aria-label', `Ver detalle de ${e.cliente}`);
+    return li;
+  }
+
+  function pintarKanban(lista: Efectivo[]) {
+    kanban.replaceChildren(
+      ...(Object.keys(estados) as EstadoEfectivo[]).map((k) => {
+        const deEste = lista.filter((e) => estadoDe(e) === k);
+        const col = document.createElement('section');
+        col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-white/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
+        col.innerHTML = `<h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${estados[k].punto}"><span class="text-fg-2">${estados[k].plural}</span><span class="ml-auto rounded-full bg-white/5 px-2 font-normal text-muted tabular-nums">${deEste.length}</span></h3><ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>`;
+        const ul = q('ul', col);
+        if (!deEste.length) ul.innerHTML = '<li class="rounded-lg border border-dashed border-line-soft px-3 py-4 text-center text-xs text-muted">Nada por aquí</li>';
+        for (const e of deEste) {
+          const li = document.createElement('li');
+          li.dataset.id = e.id;
+          const [etq, monto] = montoPrincipal(e);
+          li.innerHTML = `<button type="button" data-ver class="flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-line-soft bg-panel px-3 py-2.5 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring">
+            <span class="flex items-center gap-2.5">${icono(e, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${etq} ${mxn(monto)}</span></span></span>
+            ${barra(e)}
+            <span class="flex justify-between text-[0.6875rem] text-muted"><span>${tipos[e.tipo].nombre}</span><span>${fechaCorta(e.fechaEntrega)}</span></span>
+          </button>`;
+          q('[data-ver]', li).setAttribute('aria-label', `Ver detalle de ${e.cliente}`);
+          ul.append(li);
+        }
+        return col;
+      }),
+    );
+  }
+
+  function render() {
+    const texto = buscar.value.trim();
+    const vista = vistaActual();
+    const base = efectivos.filter(
+      (e) =>
+        coincide(texto, [e.cliente, e.id, e.fuente?.empresa, e.destino?.nombre, e.destino?.concepto, ...e.usos.map((u) => u.orden)]) &&
+        (!filtroTipo.value || e.tipo === filtroTipo.value) &&
+        (!filtroPersona.value || e.usos.some((u) => u.solicito === filtroPersona.value)),
+    );
+    const cuenta: Record<string, number> = { todos: base.length };
+    for (const k of Object.keys(estados)) cuenta[k] = base.filter((e) => estadoDe(e) === k).length;
+    for (const el of qa('[data-cuenta]')) el.textContent = String(cuenta[el.dataset.cuenta!]);
+
+    // Lo más urgente primero: pendientes con la fecha más vieja; los completados al final
+    const orden: Record<EstadoEfectivo, number> = { pendiente: 0, parcial: 1, completado: 2 };
+    const lista = base
+      .filter((e) => vista === 'kanban' || estado === 'todos' || estadoDe(e) === estado)
+      .sort((a, b) => orden[estadoDe(a)] - orden[estadoDe(b)] || a.fechaEntrega.localeCompare(b.fechaEntrega));
+
+    q('[data-kpi="porEntregar"]').textContent = mxn(lista.filter((e) => e.tipo === 'entrega').reduce((a, e) => a + pendiente(e), 0));
+    q('[data-kpi="entregado"]').textContent = mxn(lista.reduce((a, e) => a + entregado(e), 0));
+    q('[data-kpi="disponible"]').textContent = mxn(lista.filter((e) => e.tipo === 'manual').reduce((a, e) => a + disponible(e), 0));
+    const venc = lista.filter((e) => diasVencido(e) > 0).length;
+    q('[data-kpi="vencidos"]').textContent = `${venc} ${venc === 1 ? 'efectivo' : 'efectivos'}`;
+    q('[data-kpi="vencidos"]').classList.toggle('text-danger-fg', venc > 0);
+
+    if (vista === 'tarjetas') tarjetas.replaceChildren(...lista.map(cuadro));
+    else if (vista === 'kanban') pintarKanban(lista);
+    else filas.replaceChildren(...lista.map(fila));
+    q('[data-vista-lista]').hidden = !lista.length || vista !== 'lista';
+    tarjetas.hidden = !lista.length || vista !== 'tarjetas';
+    kanban.hidden = !lista.length || vista !== 'kanban';
+    q('[data-filtro-estado]').hidden = vista === 'kanban';
+    q('[data-vacio]').hidden = !!lista.length;
+    if (!lista.length) q('[data-vacio-texto]').textContent = texto ? `No hay efectivos que coincidan con “${texto}” con estos filtros.` : 'No hay efectivos con estos filtros.';
+
+    const nFiltros = [filtroTipo.value, filtroPersona.value].filter(Boolean).length;
+    const globo = q('[data-filtros-n]');
+    globo.hidden = !nFiltros;
+    globo.textContent = String(nFiltros);
+  }
+
+  atajosBusqueda(buscar, render);
+  filtroTipo.addEventListener('change', render);
+  filtroPersona.addEventListener('change', render);
+  for (const r of qa<HTMLInputElement>('input[name="estado"]')) {
+    r.addEventListener('change', () => {
+      estado = r.value as Filtro;
+      render();
+    });
+  }
+  const filtros = q<HTMLDetailsElement>('[data-filtros]');
+  q('[data-quitar-filtros]').addEventListener('click', () => {
+    filtroTipo.value = '';
+    filtroPersona.value = '';
+    filtros.open = false;
+    render();
+  });
+  document.addEventListener('click', (e) => {
+    if (filtros.open && !filtros.contains(e.target as Node)) filtros.open = false;
+  });
+  q('[data-limpiar]').addEventListener('click', () => {
+    buscar.value = '';
+    filtroTipo.value = '';
+    filtroPersona.value = '';
+    q<HTMLInputElement>('input[name="estado"][value="todos"]').checked = true;
+    estado = 'todos';
+    render();
+    buscar.focus();
+  });
+  for (const caja of [filas, tarjetas, kanban]) {
+    caja.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+      if (li) abrirDetalle(li.dataset.id!);
+    });
+  }
+  q('[data-nuevo]').addEventListener('click', () => avisar('El registro de un nuevo efectivo estará disponible pronto.'));
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+
+  function dato(dl: HTMLElement, etiqueta: string, valor: string, mono = false) {
+    const div = document.createElement('div');
+    div.className = 'flex items-start justify-between gap-4 py-1.5';
+    div.innerHTML = `<dt class="shrink-0 text-muted"></dt><dd class="m-0 min-w-0 text-right font-medium ${mono ? 'font-mono text-xs' : ''}"></dd>`;
+    div.children[0].textContent = etiqueta;
+    div.children[1].textContent = valor;
+    dl.append(div);
+  }
+  function monto(dl: HTMLElement, etiqueta: string, valor: number, color = 'text-fg', nota = '') {
+    const div = document.createElement('div');
+    div.className = 'min-w-0';
+    div.innerHTML = `<dt class="text-[0.6875rem] text-muted"></dt><dd class="m-0 truncate text-base font-semibold tracking-tight tabular-nums ${color}"></dd>${nota ? '<dd class="m-0 text-[0.6875rem] text-muted"></dd>' : ''}`;
+    div.children[0].textContent = etiqueta;
+    div.children[1].textContent = mxn(valor);
+    if (nota) div.children[2].textContent = nota;
+    dl.append(div);
+  }
+
+  const pasos: { clave: Uso['estado']; nombre: string }[] = [
+    { clave: 'aprobado', nombre: 'Aprobado' },
+    { clave: 'comprobante', nombre: 'Comprobante' },
+    { clave: 'cerrado', nombre: 'VoBo y cierre' },
+  ];
+  /** Una solicitud = una fila: pasos, monto y lo que falta, con su botón */
+  function tarjetaUso(e: Efectivo, u: Uso) {
+    const li = document.createElement('li');
+    const cerrado = u.estado === 'cerrado';
+    li.className = `flex items-center gap-3 px-3.5 py-2 ${cerrado ? 'opacity-75' : ''}`;
+    const n = pasos.findIndex((p) => p.clave === u.estado);
+    const puntos = pasos
+      .map((p, i) => {
+        const hecho = i < n || cerrado;
+        const actualP = i === n && !cerrado;
+        return `<span title="${p.nombre}" class="grid size-4 place-items-center rounded-full text-[0.5rem] font-bold ${hecho ? 'bg-ok text-ink' : actualP ? 'bg-brand text-white ring-3 ring-brand/25' : 'bg-line-strong text-fg-2'}">${hecho ? '✓' : i + 1}</span>${i < pasos.length - 1 ? `<span class="h-px w-2 ${hecho ? 'bg-ok/60' : 'bg-line-strong'}"></span>` : ''}`;
+      })
+      .join('');
+    const paso = cerrado ? 'Cerrada' : `Paso ${n + 1} de 3: ${pasos[n].nombre}`;
+    li.innerHTML = `
+      <span class="flex shrink-0 items-center" aria-hidden="true">${puntos}</span>
+      <span class="sr-only">${paso}.</span>
+      <div class="min-w-0 flex-1">
+        <p class="m-0 flex min-w-0 items-center gap-2 text-sm font-semibold whitespace-nowrap text-fg"><span class="tabular-nums">${mxn(u.monto)}</span><span class="text-xs font-normal text-muted">${e.moneda}</span></p>
+        <p data-meta class="m-0 mt-0.5 truncate text-[0.6875rem] text-muted"></p>
+      </div>
+      <div data-accion class="shrink-0"></div>`;
+    const meta = q('[data-meta]', li);
+    meta.textContent = [`OC ${u.orden}`, u.solicito, fechaCorta(u.fecha), u.comprobante ?? (u.nota ? `“${u.nota}”` : '')].filter(Boolean).join(' · ');
+    meta.title = meta.textContent;
+    const accion = q('[data-accion]', li);
+    const boton = 'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+    if (u.estado === 'aprobado') accion.innerHTML = `<button type="button" data-cargar class="${boton} bg-brand text-white hover:bg-brand-soft">Cargar comprobante</button>`;
+    else if (u.estado === 'comprobante')
+      accion.innerHTML = puedeAdministrar()
+        ? `<button type="button" data-vobo class="${boton} bg-ok text-ink hover:brightness-110">Dar VoBo y cerrar</button>`
+        : '<span class="text-[0.6875rem] text-muted">Espera VoBo del coordinador</span>';
+    else accion.innerHTML = '<span class="text-[0.6875rem] font-medium text-ok-fg">✓ Entregado</span>';
+    li.querySelector('[data-cargar]')?.setAttribute('aria-label', `Cargar comprobante de la solicitud OC ${u.orden}`);
+    li.querySelector('[data-cargar]')?.addEventListener('click', () => pedirComprobante(u.id));
+    li.querySelector('[data-vobo]')?.addEventListener('click', () => darVobo(e, u));
+    return li;
+  }
+
+  function llenarDetalle(e: Efectivo) {
+    const k = estadoDe(e);
+    q('[data-f-nombre]').textContent = e.cliente;
+    const ic = q('[data-f-icono]');
+    ic.className = 'contents';
+    ic.innerHTML = icono(e, 'size-10');
+    const est = q('[data-f-estado]');
+    est.className = `inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${estados[k].chip}`;
+    est.innerHTML = '<span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>';
+    est.append(estados[k].nombre);
+    q('[data-f-tipo]').textContent = tipos[e.tipo].nombre;
+    q('[data-f-id]').textContent = e.id;
+
+    const dl = q('[data-f-montos]');
+    dl.replaceChildren();
+    const p = Math.round(avance(e) * 100);
+    if (e.tipo === 'entrega') {
+      dl.className = 'm-0 grid grid-cols-3 gap-3';
+      monto(dl, 'Monto a entregar', e.monto, 'text-fg', e.moneda);
+      monto(dl, 'Entregado al cliente', entregado(e), 'text-ok-fg', 'con VoBo');
+      monto(dl, 'Pendiente de entrega', pendiente(e), pendiente(e) ? 'text-warn-fg' : 'text-muted');
+    } else {
+      dl.className = 'm-0 grid grid-cols-2 gap-3 sm:grid-cols-3';
+      monto(dl, 'Original', e.monto);
+      monto(dl, 'Reservado', reservado(e), 'text-warn-fg', 'en solicitudes activas');
+      monto(dl, 'Disponible para solicitar', disponible(e), 'text-violet-fg');
+      monto(dl, 'Entregado', entregado(e), 'text-ok-fg');
+      monto(dl, 'Bancarizado', e.bancarizado ?? 0, 'text-fg-2');
+      monto(dl, 'Por bancarizar', porBancarizar(e), 'text-fg-2');
+    }
+    const b = q('[data-f-barra]');
+    b.style.width = `${p}%`;
+    b.className = `h-full rounded-full transition-[width] duration-500 ${p >= 100 ? 'bg-ok' : 'bg-sky'}`;
+    q('[data-f-avance]').textContent = `${p}% entregado${diasVencido(e) ? ` · la fecha de entrega venció hace ${diasVencido(e)} días` : ''}`;
+
+    const ent = q('[data-f-entrega]');
+    ent.replaceChildren();
+    dato(ent, 'Cliente', e.cliente);
+    dato(ent, 'Fecha', fechaCorta(e.fechaEntrega));
+    dato(ent, 'Lugar', e.lugar);
+
+    const fu = q('[data-f-fuente]');
+    fu.replaceChildren();
+    q('[data-f-fuente-titulo]').lastChild!.textContent = e.tipo === 'entrega' ? 'Fuente del efectivo' : 'Destino operativo';
+    if (e.fuente) {
+      dato(fu, 'Fuente', e.fuente.tipo);
+      dato(fu, 'Empresa', e.fuente.empresa);
+      dato(fu, 'Cuenta origen', e.fuente.cuenta, true);
+    } else if (e.destino) {
+      dato(fu, e.destino.tipo, e.destino.nombre);
+      dato(fu, 'Concepto', e.destino.concepto);
+      dato(fu, 'Cuenta', `${e.destino.banco} ${e.destino.cuenta}`, true);
+      dato(fu, 'Cuentas para dispersar', String(e.cuentas ?? 0));
+    }
+
+    const c = { aprobado: 0, comprobante: 0, cerrado: 0 };
+    for (const u of e.usos) c[u.estado]++;
+    q('[data-f-usos-titulo]').textContent = e.tipo === 'entrega' ? 'Entrega al cliente' : 'Solicitudes';
+    q('[data-f-usos-cuenta]').textContent = `${c.cerrado} de ${e.usos.length} ${e.usos.length === 1 ? 'cerrada' : 'cerradas'}`;
+    // Primero lo que necesita acción
+    const ord = { comprobante: 0, aprobado: 1, cerrado: 2 };
+    q('[data-f-usos]').replaceChildren(...[...e.usos].sort((a, b) => ord[a.estado] - ord[b.estado]).map((u) => tarjetaUso(e, u)));
+    llenarLinea(e);
+  }
+
+  // ---------- Línea de tiempo ----------
+  const USUARIO = 'Paola Felix';
+  type Fase = 'hecha' | 'curso' | 'pendiente';
+  const fases: Record<Fase, { texto: string; color: string; marca: string }> = {
+    hecha: { texto: 'Completada', color: 'text-ok-fg', marca: 'bg-ok/15 text-ok-fg ring-ok/40' },
+    curso: { texto: 'En curso', color: 'text-warn-fg', marca: 'bg-warn/15 text-warn-fg ring-warn/50' },
+    pendiente: { texto: 'Pendiente', color: 'text-muted', marca: 'bg-well text-muted ring-line-strong' },
+  };
+  interface Evento { titulo: string; detalle: string; fecha?: string; por?: string; sinActor?: boolean }
+
+  function evento(ev: Evento) {
+    const por = ev.por ?? (ev.sinActor === false ? '' : 'Responsable no registrado');
+    return `<li class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-l border-line-strong py-0.5 pl-3">
+      <p class="m-0 text-[0.8125rem] font-medium text-fg">${esc(ev.titulo)}</p>
+      <time class="text-[0.6875rem] whitespace-nowrap text-muted tabular-nums">${ev.fecha ? fechaHora(ev.fecha) : 'Sin fecha'}</time>
+      <p class="col-span-2 m-0 text-xs text-fg-2">${esc(ev.detalle)}${por ? ` <span class="${ev.por ? 'text-muted' : 'text-muted/70 italic'}">· ${esc(por)}</span>` : ''}</p>
+    </li>`;
+  }
+
+  const MAX_LINEA = 2;
+  function llenarLinea(e: Efectivo) {
+    const k = estadoDe(e);
+    const usos = [...e.usos].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const banc = e.bancarizaciones ?? [];
+    const totalBanc = banc.reduce((a, b) => a + b.monto, 0) || (e.bancarizado ?? 0);
+    const cierres = usos.filter((u) => u.cierreFecha).map((u) => u.cierreFecha!).sort();
+
+    const etapas: { titulo: string; fase: Fase; eventos: Evento[]; vacio: string }[] = [
+      {
+        titulo: 'Registro de efectivo',
+        fase: 'hecha',
+        vacio: '',
+        eventos: [
+          {
+            titulo: e.tipo === 'entrega' ? 'Entrega de efectivo registrada' : 'Efectivo manual registrado',
+            detalle: [e.tipo === 'entrega' && usos[0] && `Orden ${usos[0].orden}`, e.cliente, `${mxn(e.monto)} ${e.moneda}`].filter(Boolean).join(' · '),
+            fecha: e.registro?.fecha,
+            por: e.registro?.por,
+          },
+        ],
+      },
+      {
+        titulo: 'Uso del efectivo en flujos',
+        fase: !usos.length ? 'pendiente' : usos.every((u) => u.estado === 'cerrado') ? 'hecha' : 'curso',
+        vacio: 'Todavía no hay solicitudes de uso.',
+        eventos: (usos.length > MAX_LINEA ? usos.slice(-MAX_LINEA) : usos).flatMap((u) => {
+          const lista: Evento[] = [
+            { titulo: `Solicitud de ${e.tipo === 'entrega' ? 'entrega' : 'uso'} · OC ${u.orden}`, detalle: `${mxn(u.monto)} ${e.moneda} · Aprobado para uso`, fecha: u.fecha, por: u.solicito },
+          ];
+          if (u.comprobante) lista.push({ titulo: 'Comprobante cargado', detalle: u.comprobante, fecha: u.comprobanteFecha, por: u.comprobantePor });
+          if (u.estado === 'cerrado') lista.push({ titulo: 'VoBo y cierre', detalle: `OC ${u.orden} · ${mxn(u.monto)} entregado`, fecha: u.cierreFecha, por: u.cierrePor });
+          return lista;
+        }),
+      },
+      {
+        titulo: 'Aprobación para bancarización',
+        fase: totalBanc >= e.monto - 0.005 ? 'hecha' : totalBanc > 0 ? 'curso' : 'pendiente',
+        vacio: 'No hay una bancarización registrada.',
+        eventos: banc.length
+          ? banc.map((b) => ({ titulo: 'Bancarización aprobada', detalle: `${mxn(b.monto)} ${e.moneda} depositado`, fecha: b.fecha, por: b.por }))
+          : totalBanc
+            ? [{ titulo: 'Bancarización aprobada', detalle: `${mxn(totalBanc)} ${e.moneda} depositado` }]
+            : [],
+      },
+      {
+        titulo: 'Enviado a destino',
+        fase: k === 'completado' ? 'hecha' : k === 'parcial' ? 'curso' : 'pendiente',
+        vacio: `Destino: ${e.lugar}. Aún no hay fecha de cierre registrada.`,
+        eventos:
+          k === 'pendiente'
+            ? []
+            : [
+                {
+                  titulo: k === 'completado' ? 'Entregado en su totalidad' : 'Entregado en parte',
+                  detalle: `Destino: ${e.lugar} · ${mxn(entregado(e))} de ${mxn(e.monto)}`,
+                  fecha: cierres.at(-1),
+                  sinActor: false,
+                },
+              ],
+      },
+    ];
+
+    q('[data-linea]').innerHTML = etapas
+      .map((et, i) => {
+        const f = fases[et.fase];
+        const ultima = i === etapas.length - 1;
+        const marca = et.fase === 'hecha' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" class="size-3.5"><path d="m5 12 5 5 9-10"/></svg>' : String(i + 1);
+        const icono = et.fase === 'hecha' ? '✓' : et.fase === 'curso' ? '◔' : '○';
+        return `<li class="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
+          <div class="flex flex-col items-center">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ring-1 ${f.marca}">${marca}</span>
+            ${ultima ? '' : `<span aria-hidden="true" class="w-px flex-1 ${et.fase === 'hecha' ? 'bg-ok/40' : 'bg-line'}"></span>`}
+          </div>
+          <div class="min-w-0 ${ultima ? '' : 'pb-3.5'}">
+            <div class="flex min-h-7 items-center justify-between gap-2">
+              <h4 class="m-0 text-sm font-semibold text-fg">${et.titulo}</h4>
+              <span class="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium ${f.color}"><span aria-hidden="true">${icono}</span>${f.texto}</span>
+            </div>
+            ${et.eventos.length ? `<ol class="m-0 mt-1 flex list-none flex-col gap-1.5 p-0">${et.eventos.map(evento).join('')}</ol>` : `<p class="m-0 mt-1 text-xs text-muted">${esc(et.vacio)}</p>`}
+          </div>
+        </li>`;
+      })
+      .join('');
+    const ocultas = usos.length - MAX_LINEA;
+    if (ocultas > 0) {
+      const p = document.createElement('p');
+      p.className = 'm-0 mt-1 text-xs text-muted';
+      p.innerHTML = `Se muestran las 2 más recientes. <button type="button" class="cursor-pointer rounded font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Ver las ${usos.length} solicitudes</button>`;
+      q('button', p).addEventListener('click', () => verPestana('detalle'));
+      q('[data-linea] > li:nth-child(2) > div:last-child').append(p);
+    }
+  }
+
+  function verPestana(v: 'detalle' | 'historial') {
+    qa<HTMLButtonElement>('[data-tab]', ficha).forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === v)));
+    qa<HTMLElement>('[data-panel]', ficha).forEach((p) => (p.hidden = p.dataset.panel !== v));
+  }
+  qa<HTMLButtonElement>('[data-tab]', ficha).forEach((t) => t.addEventListener('click', () => verPestana(t.dataset.tab as 'detalle' | 'historial')));
+  // Flechas ← → entre pestañas
+  q('[role=tablist]', ficha).addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    const otra = q<HTMLButtonElement>('[data-tab][aria-selected=false]', ficha);
+    verPestana(otra.dataset.tab as 'detalle' | 'historial');
+    otra.focus();
+  });
+
+  function abrirDetalle(id: string, vista: 'detalle' | 'historial' = 'detalle') {
+    actual = id;
+    llenarDetalle(buscarEf(id));
+    verPestana(vista);
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  // Cargar comprobante: el archivo solo se registra por nombre mientras no hay servidor
+  const inputArchivo = q<HTMLInputElement>('[data-archivo]');
+  let usoPendiente = '';
+  function pedirComprobante(usoId: string) {
+    usoPendiente = usoId;
+    inputArchivo.value = '';
+    inputArchivo.click();
+  }
+  inputArchivo.addEventListener('change', () => {
+    const f = inputArchivo.files?.[0];
+    if (!f) return;
+    const e = buscarEf(actual);
+    const u = e.usos.find((x) => x.id === usoPendiente);
+    if (!u) return;
+    u.estado = 'comprobante';
+    u.comprobante = f.name;
+    u.comprobanteFecha = new Date().toISOString();
+    u.comprobantePor = USUARIO;
+    guardar();
+    llenarDetalle(e);
+    render();
+    avisar('Comprobante cargado. Falta el VoBo del coordinador para cerrar la entrega.');
+  });
+
+  async function darVobo(e: Efectivo, u: Uso) {
+    const ok = await confirmar({
+      titulo: 'Dar VoBo y cerrar la entrega',
+      mensaje: 'Confirmas que el efectivo se entregó al cliente. La solicitud se cierra y cuenta como entregada.',
+      aceptar: 'Dar VoBo',
+      tono: 'normal',
+      detalle: [
+        ['Cliente', u.cliente],
+        ['Orden', `OC ${u.orden}`],
+        ['Monto', mxn(u.monto)],
+        ['Comprobante', u.comprobante ?? '—'],
+      ],
+    });
+    if (!ok) return;
+    u.estado = 'cerrado';
+    u.cierreFecha = new Date().toISOString();
+    u.cierrePor = USUARIO;
+    guardar();
+    llenarDetalle(e);
+    render();
+    avisar(estadoDe(e) === 'completado' ? `Entrega completa: ${e.cliente}` : 'Solicitud cerrada.');
+  }
+
+  // Si cambian el rol (vista de ejemplo), el botón de VoBo aparece o desaparece
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarEf(actual)));
+
+  llenarPersonas();
+  render();
+  // ?efectivo=EFE-0108 abre su detalle (para compartir un enlace)
+  const params = new URLSearchParams(location.search);
+  const pedido = params.get('efectivo');
+  if (pedido && efectivos.some((e) => e.id === pedido)) abrirDetalle(pedido, params.get('ver') === 'historial' ? 'historial' : 'detalle');
+</script>

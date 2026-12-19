@@ -1,0 +1,28 @@
+---
+/**
+ * Encabezado del Directorio con sus pestañas. Antes eran seis pantallas separadas en NORIA;
+ * ahora cada una es una pestaña de /directorio/… y todas comparten búsqueda, ficha y formulario.
+ */
+import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
+
+interface Props {
+  /** slug de la pestaña activa */
+  actual: string;
+  /** Frase bajo el título: qué se hace en esta pestaña */
+  descripcion?: string;
+}
+const { actual, descripcion } = Astro.props;
+
+const pestanas: Pestana[] = [
+  { href: '/directorio/clientes', label: 'Clientes', icono: 'user', texto: 'text-brand-soft' },
+  { href: '/directorio/empresas', label: 'Empresas', icono: 'building', texto: 'text-sky-fg' },
+  { href: '/directorio/proveedores', label: 'Proveedores', icono: 'truck', texto: 'text-s-caja' },
+  { href: '/directorio/sindicatos', label: 'Sindicatos', icono: 'club', texto: 'text-s-sindicato' },
+  { href: '/directorio/comisionistas', label: 'Comisionistas', icono: 'percent', texto: 'text-s-sofom' },
+  { href: '/directorio/grupos', label: 'Grupos empresariales', icono: 'briefcase', texto: 'text-s-scp' },
+];
+---
+
+<EncabezadoPestanas titulo="Directorio" etiqueta="Secciones del directorio" {descripcion} {pestanas} actual={`/directorio/${actual}`}>
+  <slot />
+</EncabezadoPestanas>

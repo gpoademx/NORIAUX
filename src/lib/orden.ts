@@ -207,3 +207,25 @@ export const fechaCorta = (iso: string) => {
   const [y, m, d] = iso.split('-');
   return y && m && d ? `${d}/${m}/${y}` : iso;
 };
+
+/** Guarda una orden en blanco para ese cliente (fecha de hoy) y abre el paso 1. */
+export function empezarOrden(cliente: string) {
+  const hoy = new Date();
+  const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+  saveOrden({
+    orden: '',
+    cliente,
+    tipo: 'Comisión',
+    fecha,
+    monto: '',
+    moneda: 'MXN',
+    origenEmpresa: '',
+    origenCuenta: '',
+    datosDone: false,
+    origenDone: false,
+    estrategias: [],
+    ingresos: [],
+    comisionistas: structuredClone(comisionistasEjemplo),
+  });
+  location.href = '/orden';
+}

@@ -21,8 +21,19 @@ const { title, description } = Astro.props;
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
-    <meta name="theme-color" content="#0a1120" />
+    <meta name="theme-color" content="#05070d" />
     <title>{title}</title>
+    <!-- Rol de quien usa la app (mientras no hay inicio de sesión se elige en Inicio, "Vista de ejemplo").
+         Se aplica antes de pintar para que no parpadee lo que su rol no debe ver.
+         ?vista=ejecutivo | aprobador | admin en la dirección tiene prioridad (sirve para compartir un enlace). -->
+    <script is:inline>
+      (function () {
+        var roles = ['ejecutivo', 'aprobador', 'admin'];
+        var pedida = new URLSearchParams(location.search).get('vista');
+        var rol = roles.indexOf(pedida) >= 0 ? pedida : localStorage.getItem('flujo:rol');
+        document.documentElement.dataset.rol = roles.indexOf(rol) >= 0 ? rol : 'ejecutivo';
+      })();
+    </script>
   </head>
   <body class="m-0 min-h-dvh bg-ink font-sans text-fg antialiased scheme-dark has-[dialog[open]]:overflow-hidden">
     <slot />

@@ -1,0 +1,572 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { tiposSaldo } from '../../data/clientes';
+import FichaContacto from '../../components/directorio/FichaContacto.astro';
+import FichaPie from '../../components/directorio/FichaPie.astro';
+import CamposContacto from '../../components/directorio/CamposContacto.astro';
+import CamposFiscales from '../../components/directorio/CamposFiscales.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/directorio/Pestanas.astro';
+import VistaSelector from '../../components/directorio/VistaSelector.astro';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra } from '../../components/directorio/estilos';
+---
+
+<Layout title="Clientes · Directorio · NORIA" description="Busca clientes, revisa sus saldos y empieza una orden para ellos.">
+  <AppShell>
+    <Pestanas actual="clientes" descripcion="Busca un cliente, revisa sus saldos o empieza una orden para él.">
+      <button type="button" data-importar class:list={[botonSecundario, soloAdministra]}><Icon name="upload" size={16} />Importar</button>
+      <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo cliente</button>
+    </Pestanas>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <!-- Búsqueda y filtros en una sola línea -->
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_18rem]">
+            <span class="sr-only">Buscar cliente</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              data-buscar
+              autocomplete="off"
+              placeholder="Nombre, código, RFC, correo o teléfono"
+              class={campoBusqueda}
+            />
+            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+          </label>
+          <fieldset class="m-0 flex border-0 p-0">
+            <legend class="sr-only">Estado</legend>
+            <span class={grupoSegmentos}>
+              <label class={segmento}><input type="radio" name="estado" value="activos" checked class="sr-only" />Activos<span data-cuenta="activos" class={conteo}></span></label>
+              <label class={segmento}><input type="radio" name="estado" value="inactivos" class="sr-only" />Inactivos<span data-cuenta="inactivos" class={conteo}></span></label>
+              <label class={segmento}><input type="radio" name="estado" value="todos" class="sr-only" />Todos<span data-cuenta="todos" class={conteo}></span></label>
+            </span>
+          </fieldset>
+          <label class={botonBarra}>
+            <input type="checkbox" data-con-saldo class="peer sr-only" /><span aria-hidden="true" class={interruptor}></span>Con transacciones
+          </label>
+          <span class="ml-auto"></span>
+          <VistaSelector />
+        </div>
+
+        <!-- Totales de lo que se está mostrando -->
+        <section aria-label="Saldos de los clientes mostrados" class="shrink-0">
+          <ul class:list={[tarjeta, 'm-0 grid list-none grid-cols-2 p-0 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-line-soft']}>
+            {
+              tiposSaldo.map((t) => (
+                <li class="min-w-0 px-4 py-3">
+                  <span class="flex items-center gap-1.5 truncate text-[0.6875rem] text-muted">
+                    <span aria-hidden="true" class:list={['size-1.5 shrink-0 rounded-full bg-current', t.texto]} />
+                    {t.nombre}
+                  </span>
+                  <span data-total={t.clave} class="mt-0.5 block truncate text-base font-semibold tracking-tight text-fg tabular-nums" />
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <!-- Lista: tabla en pantallas anchas, tarjetas en angostas (según el ancho de la caja) -->
+        <section data-lista data-vista="lista" aria-label="Lista de clientes" class:list={[tarjeta, 'group/lista @container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div data-scroll class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
+            <table class="w-full border-collapse text-left @max-4xl:block">
+              <caption class="sr-only">Clientes. Elige uno para ver su ficha.</caption>
+              <thead class="@max-4xl:hidden">
+                <tr>
+                  <th scope="col" data-col="nombre" aria-sort="ascending" class="sticky top-0 z-10 border-b border-line bg-panel-hi px-4 py-2">
+                    <button type="button" data-ordenar="nombre" class="group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg">
+                      Cliente<Icon name="sort" size={12} class="opacity-40 group-hover/o:opacity-100 in-aria-[sort=ascending]:text-brand-soft in-aria-[sort=ascending]:opacity-100 in-aria-[sort=descending]:text-brand-soft in-aria-[sort=descending]:opacity-100" />
+                    </button>
+                  </th>
+                  {
+                    tiposSaldo.map((t) => (
+                      <th scope="col" data-col={t.clave} aria-sort="none" class="sticky top-0 z-10 w-[7.5rem] border-b border-line bg-panel-hi px-3 py-2 text-right">
+                        <button type="button" data-ordenar={t.clave} class="group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg">
+                          {t.corto}
+                          <Icon name="sort" size={12} class="opacity-40 group-hover/o:opacity-100 in-aria-[sort=ascending]:text-brand-soft in-aria-[sort=ascending]:opacity-100 in-aria-[sort=descending]:text-brand-soft in-aria-[sort=descending]:opacity-100" />
+                        </button>
+                      </th>
+                    ))
+                  }
+                  <th scope="col" class="sticky top-0 z-10 border-b border-line bg-panel-hi px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted w-[8rem] @max-7xl:hidden">Cuentas</th>
+                  <th scope="col" class="sticky top-0 z-10 border-b border-line bg-panel-hi px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-muted w-[6rem] group-data-[estado=activos]/lista:hidden group-data-[estado=inactivos]/lista:hidden">Estado</th>
+                  <th scope="col" class="sticky top-0 z-10 w-[8.5rem] border-b border-line bg-panel-hi px-4 py-2"><span class="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody data-filas class="@max-4xl:block @max-4xl:divide-y @max-4xl:divide-line-soft"></tbody>
+            </table>
+
+            <ul data-tarjetas hidden class="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3 p-3"></ul>
+            <div data-kanban hidden class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch"></div>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" data-limpiar class={botonSecundario}>Limpiar filtros</button>
+                <button type="button" data-crear-desde-busqueda class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} /><span data-crear-texto>Crear cliente</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Fila de la lista (la llena el script) -->
+    <template id="tpl-fila">
+      <tr
+        data-fila
+        class="group/fila cursor-pointer border-b border-line-soft transition last:border-b-0 hover:bg-white/[0.03] @4xl:*:py-2.5 @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-2 @max-4xl:gap-y-1.5 @max-4xl:border-b-0 @max-4xl:px-3 @max-4xl:py-2.5"
+      >
+        <td class="max-w-0 px-4 py-2 @max-4xl:max-w-none @max-4xl:min-w-0 @max-4xl:flex-1 @max-4xl:basis-[calc(100%-9rem)] @max-4xl:p-0">
+          <button type="button" data-ver class="block max-w-full cursor-pointer truncate rounded text-left text-[0.8125rem] font-semibold text-fg hover:text-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring">
+            <span data-nombre></span>
+          </button>
+          <span class="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted">
+            <span data-codigo class="font-mono whitespace-nowrap"></span>
+            <span data-inactivo hidden class="shrink-0 @4xl:hidden rounded border border-line-strong bg-chip px-1 text-[0.625rem] leading-4 font-semibold text-muted">Inactivo</span>
+          </span>
+        </td>
+        {
+          tiposSaldo.map((t) => (
+            <td
+              data-saldo={t.clave}
+              class:list={[
+                'px-3 py-2 text-right text-[0.8125rem] whitespace-nowrap tabular-nums data-[cero=true]:text-line-strong @max-4xl:order-last @max-4xl:rounded-md @max-4xl:bg-well @max-4xl:px-2 @max-4xl:py-0.5 @max-4xl:text-xs @max-4xl:data-[cero=true]:hidden text-fg-2',
+              ]}
+            >
+              <span class="hidden text-muted @max-4xl:inline">{t.corto} </span>
+              <span data-valor />
+            </td>
+          ))
+        }
+        <td data-sin-saldo class="hidden text-xs text-muted @max-4xl:order-last @max-4xl:data-[visible=true]:block">Sin saldos</td>
+        <td data-cuentas class="max-w-0 px-3 py-2 text-xs text-fg-2 @max-7xl:hidden"></td>
+        <td data-estado class="px-3 py-2 @max-4xl:hidden group-data-[estado=activos]/lista:hidden group-data-[estado=inactivos]/lista:hidden"></td>
+        <td class="px-4 py-2 text-right @max-4xl:w-[8.5rem] @max-4xl:p-0">
+          <button
+            type="button"
+            data-orden-rapida
+            class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-brand-soft transition pointer-fine:opacity-0 pointer-fine:group-hover/fila:opacity-100 hover:bg-brand hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:invisible"
+          >
+            <Icon name="plus" size={14} strokeWidth={2.2} />Nueva orden
+          </button>
+        </td>
+      </tr>
+    </template>
+
+    <!-- ============ Ficha del cliente ============ -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, 'max-w-[30rem]']}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-3">
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 text-lg leading-tight font-bold"></h2>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span data-f-estado class="rounded-full border px-2 text-[0.6875rem] leading-5 font-semibold"></span>
+              <button type="button" data-copiar data-f-codigo class={chipCopiar} title="Copiar código"></button>
+              <button type="button" data-copiar data-f-rfc class={chipCopiar} title="Copiar RFC"></button>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar ficha" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class="flex gap-2 px-5 pb-4">
+          <button type="button" data-f-orden class:list={[botonPrimario, 'flex-1']}><Icon name="plus" size={16} strokeWidth={2.2} />Nueva orden</button>
+          <button type="button" data-f-editar class:list={[botonSecundario, soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
+        </div>
+        <p data-f-orden-nota hidden class="m-0 -mt-2 px-5 pb-3 text-xs text-warn-fg">Está inactivo: reactívalo para crearle órdenes.</p>
+
+        <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4">
+          <section aria-labelledby="f-saldos">
+            <h3 id="f-saldos" class={subtitulo}>Saldos</h3>
+            <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
+              {
+                tiposSaldo.map((t) => (
+                  <li data-f-saldo={t.clave} class="group/s rounded-lg border border-line bg-well px-3 py-2 last:col-span-2 data-[cero=true]:border-dashed">
+                    <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted">
+                      <span class:list={[t.texto, 'group-data-[cero=true]/s:text-muted']}>
+                        <Icon name={t.icono} size={13} />
+                      </span>
+                      {t.nombre}
+                    </span>
+                    <span data-valor class:list={['block text-sm font-bold tabular-nums group-data-[cero=true]/s:font-medium group-data-[cero=true]/s:text-muted', t.texto]} />
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+
+          <FichaContacto />
+
+          <section aria-labelledby="f-ordenes">
+            <h3 id="f-ordenes" class={subtitulo}>Órdenes recientes</h3>
+            <ul data-f-ordenes class="m-0 list-none divide-y divide-line-soft rounded-lg border border-line bg-well p-0"></ul>
+            <p data-f-sin-ordenes class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-muted">Aún no tiene órdenes.</p>
+          </section>
+        </div>
+
+        <FichaPie que="este cliente" />
+      </div>
+    </dialog>
+
+    <!-- ============ Nuevo / editar cliente ============ -->
+    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, 'max-w-[32rem]']}>
+      <form data-form-cliente novalidate class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="user" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="form-titulo" data-form-titulo class="m-0 text-lg font-bold">Nuevo cliente</h2>
+            <p class="m-0 text-xs text-muted">Solo la razón social y el RFC son obligatorios.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar sin guardar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4">
+          <CamposFiscales />
+
+          <CamposContacto />
+        </div>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-3 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-form-guardar class={botonPrimario}>Guardar cliente</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, animar } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { empezarOrden } from '../../lib/orden';
+  import { avisar, copiar, coincide, normalizar, RFC_VALIDO, PARECE_RFC, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, formulario, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta, type Estatus } from '../../lib/directorio';
+  import { clientesDirectorio, tiposSaldo, type Cliente, type TipoSaldo } from '../../data/clientes';
+  import { recientes, estiloEstado, mxn } from '../../data/inicio';
+
+  // ---------- Datos (los cambios se guardan en este navegador) ----------
+  const CLAVE = 'flujo:clientes:v1';
+  let clientes: Cliente[] = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return JSON.parse(s) as Cliente[];
+    } catch {}
+    return structuredClone(clientesDirectorio);
+  })();
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(clientes));
+  const buscarCliente = (codigo: string) => clientes.find((c) => c.codigo === codigo)!;
+
+  const saldo = (c: Cliente, t: TipoSaldo) => c.saldos[t] ?? 0;
+  const tieneSaldo = (c: Cliente) => tiposSaldo.some((t) => saldo(c, t.clave) !== 0);
+  const ordenesDe = (c: Cliente) => recientes.filter((o) => o.cliente === c.nombre);
+
+  // ---------- Filtros y orden ----------
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const conSaldo = q<HTMLInputElement>('[data-con-saldo]');
+  type Estado = 'activos' | 'inactivos' | 'todos';
+  let estado: Estado = 'activos';
+  let ordenPor: 'nombre' | TipoSaldo = 'nombre';
+  let dir = 1;
+
+  const tbody = q('[data-filas]');
+  const tplFila = q<HTMLTemplateElement>('#tpl-fila');
+
+  function fila(c: Cliente) {
+    const tr = tplFila.content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
+    tr.dataset.codigo = c.codigo;
+    q('[data-nombre]', tr).textContent = c.nombre;
+    q('[data-codigo]', tr).textContent = c.codigo;
+    celdaCuentas(q('[data-cuentas]', tr), c.cuentas);
+    celdaEstado(q('[data-estado]', tr), c.activo);
+    q('[data-inactivo]', tr).hidden = c.activo;
+    q('[data-ver]', tr).setAttribute('aria-label', `Ver ficha de ${c.nombre}`);
+    for (const t of tiposSaldo) {
+      const td = q(`[data-saldo="${t.clave}"]`, tr);
+      const v = saldo(c, t.clave);
+      td.dataset.cero = String(v === 0);
+      q('[data-valor]', td).textContent = v === 0 ? '—' : mxn(v);
+    }
+    q('[data-sin-saldo]', tr).dataset.visible = String(!tieneSaldo(c));
+    const btn = q<HTMLButtonElement>('[data-orden-rapida]', tr);
+    btn.disabled = !c.activo;
+    btn.setAttribute('aria-label', `Nueva orden para ${c.nombre}`);
+    return tr;
+  }
+
+  // ---------- Vistas: lista, tarjetas, kanban ----------
+  const tarjetas = q('[data-tarjetas]');
+  const kanban = q('[data-kanban]');
+  // En kanban las columnas ya separan activos e inactivos: el filtro de estado no aplica
+  const filtroEstado = q('input[name="estado"]').closest('fieldset')!;
+  const vistaActual = selectorVista(() => render());
+  const estatusDe = (c: Cliente): Estatus => (!c.activo ? 'inactivo' : tieneSaldo(c) ? 'movimientos' : 'sin');
+  function datosDe(c: Cliente): DatosTarjeta {
+    // Saldo principal: el más grande de sus saldos
+    const mayor = tiposSaldo.map((t) => [t.nombre, saldo(c, t.clave)] as [string, number]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    return {
+      codigo: c.codigo,
+      nombre: c.nombre,
+      estatus: estatusDe(c),
+      contacto: c.contacto,
+      empresa: c.contacto?.nombre ? { texto: c.contacto.nombre, icono: 'user' } : undefined,
+      monto: mayor,
+    };
+  }
+  for (const caja of [tarjetas, kanban]) {
+    caja.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('[data-codigo]');
+      if (li) abrirFicha(li.dataset.codigo!);
+    });
+  }
+
+  function render() {
+    const texto = buscar.value.trim();
+    const base = clientes.filter((c) => coincide(texto, [c.nombre, c.codigo, c.rfc, c.contacto?.nombre, c.contacto?.email], c.contacto?.telefono) && (!conSaldo.checked || !!c.ultimoMovimiento));
+    const cuenta = { activos: base.filter((c) => c.activo).length, inactivos: base.filter((c) => !c.activo).length, todos: base.length };
+    for (const el of qa('[data-cuenta]')) el.textContent = String(cuenta[el.dataset.cuenta as Estado]);
+
+    const lista = base
+      .filter((c) => vistaActual() === 'kanban' || estado === 'todos' || (estado === 'activos') === c.activo)
+      .sort((a, b) => (ordenPor === 'nombre' ? dir * a.nombre.localeCompare(b.nombre, 'es') : dir * (saldo(b, ordenPor) - saldo(a, ordenPor))) || a.nombre.localeCompare(b.nombre, 'es'));
+
+    // "Estado" solo se ve con Todos (con Activos o Inactivos sería la misma palabra en cada fila)
+    q('[data-lista]').dataset.estado = estado;
+    const vista = vistaActual();
+    if (vista === 'tarjetas') pintarTarjetas(tarjetas, lista.map(datosDe));
+    else if (vista === 'kanban') pintarKanban(kanban, lista.map(datosDe));
+    else tbody.replaceChildren(...lista.map(fila));
+    q('table').hidden = !lista.length || vista !== 'lista';
+    tarjetas.hidden = !lista.length || vista !== 'tarjetas';
+    kanban.hidden = !lista.length || vista !== 'kanban';
+    filtroEstado.hidden = vista === 'kanban';
+    q('[data-vacio]').hidden = !!lista.length;
+    q('[data-lista]').setAttribute('aria-description', `${lista.length} ${lista.length === 1 ? 'cliente' : 'clientes'}`);
+
+    for (const t of tiposSaldo) {
+      q(`[data-total="${t.clave}"]`).textContent = mxn(lista.reduce((a, c) => a + saldo(c, t.clave), 0));
+    }
+
+    if (!lista.length) {
+      const filtros = [estado !== 'todos' && (estado === 'activos' ? 'activos' : 'inactivos'), conSaldo.checked && 'con transacciones'].filter(Boolean).join(' y ');
+      q('[data-vacio-texto]').textContent = texto
+        ? `No hay clientes${filtros ? ` ${filtros}` : ''} que coincidan con “${texto}”.`
+        : `No hay clientes${filtros ? ` ${filtros}` : ''}.`;
+      q('[data-crear-texto]').textContent = texto ? `Crear “${texto.toUpperCase()}”` : 'Crear cliente';
+      q('[data-crear-desde-busqueda]').hidden = estado === 'inactivos';
+    }
+
+    for (const th of qa('th[data-col]')) {
+      th.setAttribute('aria-sort', th.dataset.col !== ordenPor ? 'none' : (ordenPor === 'nombre') === (dir === 1) ? 'ascending' : 'descending');
+    }
+  }
+
+  atajosBusqueda(buscar, render);
+  conSaldo.addEventListener('change', render);
+  for (const r of qa<HTMLInputElement>('input[name="estado"]')) {
+    r.addEventListener('change', () => {
+      estado = r.value as Estado;
+      render();
+    });
+  }
+  for (const b of qa('[data-ordenar]')) {
+    b.addEventListener('click', () => {
+      const col = b.dataset.ordenar as typeof ordenPor;
+      dir = ordenPor === col ? -dir : 1;
+      ordenPor = col;
+      render();
+    });
+  }
+  function limpiarFiltros() {
+    buscar.value = '';
+    conSaldo.checked = false;
+    q<HTMLInputElement>('input[name="estado"][value="activos"]').checked = true;
+    estado = 'activos';
+    render();
+  }
+  q('[data-limpiar]').addEventListener('click', () => {
+    limpiarFiltros();
+    buscar.focus();
+  });
+
+  // ---------- Lista: clic en la fila abre la ficha ----------
+  tbody.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const tr = t.closest<HTMLElement>('[data-fila]');
+    if (!tr) return;
+    const c = buscarCliente(tr.dataset.codigo!);
+    if (t.closest('[data-orden-rapida]')) return empezarOrden(c.nombre);
+    abrirFicha(c.codigo);
+  });
+
+  // ---------- Ficha ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  const formDialogo = q<HTMLDialogElement>('[data-form-dialogo]');
+  cerrables(ficha, formDialogo);
+
+  let actual = '';
+  function llenarFicha(c: Cliente) {
+    llenarCabecera(c.nombre, c.codigo, c.rfc, c.activo);
+    q<HTMLButtonElement>('[data-f-orden]').disabled = !c.activo;
+    q('[data-f-orden-nota]').hidden = c.activo;
+
+    for (const t of tiposSaldo) {
+      const li = q(`[data-f-saldo="${t.clave}"]`);
+      const v = saldo(c, t.clave);
+      li.dataset.cero = String(v === 0);
+      q('[data-valor]', li).textContent = v === 0 ? 'Sin saldo' : mxn(v);
+    }
+    llenarContacto(c.contacto);
+    llenarCuentas(c.cuentas);
+
+    const ords = ordenesDe(c).slice(0, 5);
+    q('[data-f-ordenes]').replaceChildren(
+      ...ords.map((o) => {
+        const li = document.createElement('li');
+        li.className = 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-3 py-2 text-xs';
+        li.innerHTML = '<span class="min-w-0"><span class="block font-semibold text-fg"></span><span class="block text-muted"></span></span><span class="font-semibold tabular-nums"></span><span class="rounded-full border px-2 text-[0.625rem] leading-5 font-semibold"></span>';
+        const [info, monto, estadoChip] = li.children as unknown as HTMLElement[];
+        info.children[0].textContent = `Orden ${o.orden}`;
+        info.children[1].textContent = `${o.fecha} · ${o.ejecutivo}`;
+        monto.textContent = mxn(o.monto);
+        estadoChip.textContent = o.estado;
+        estadoChip.className += ` ${estiloEstado[o.estado]}`;
+        return li;
+      }),
+    );
+    q('[data-f-ordenes]').hidden = !ords.length;
+    q('[data-f-sin-ordenes]').hidden = !!ords.length;
+
+    q('[data-f-activar]').textContent = c.activo ? 'Desactivar' : 'Reactivar';
+    // Solo se elimina un cliente sin saldos ni órdenes; si no, se desactiva (se conserva su historial).
+    const motivo = tieneSaldo(c) ? 'tiene saldos' : ordenesDe(c).length ? 'tiene órdenes' : '';
+    q<HTMLButtonElement>('[data-f-eliminar]').disabled = !!motivo;
+    const nota = q('[data-f-eliminar-nota]');
+    nota.hidden = !motivo;
+    nota.textContent = motivo ? `No se puede eliminar porque ${motivo}. ${c.activo ? 'Desactívalo para que ya no aparezca en la lista.' : ''}` : '';
+  }
+
+  function abrirFicha(codigo: string) {
+    actual = codigo;
+    llenarFicha(buscarCliente(codigo));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  q('[data-f-orden]').addEventListener('click', () => empezarOrden(buscarCliente(actual).nombre));
+  for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => abrirForm(buscarCliente(actual)));
+  for (const b of qa('[data-copiar]')) b.addEventListener('click', () => copiar(b.textContent!, b.hasAttribute('data-f-rfc') ? 'RFC' : 'Código'));
+
+  q('[data-f-activar]').addEventListener('click', async () => {
+    if (!puedeAdministrar()) return;
+    const c = buscarCliente(actual);
+    if (c.activo) {
+      const ok = await confirmar({
+        titulo: '¿Desactivar cliente?',
+        mensaje: 'Ya no aparecerá en la lista de activos ni se le podrán crear órdenes. Su historial se conserva y puedes reactivarlo cuando quieras.',
+        aceptar: 'Desactivar',
+        tono: 'normal',
+        detalle: [['Cliente', c.nombre]],
+      });
+      if (!ok) return;
+    }
+    c.activo = !c.activo;
+    guardar();
+    render();
+    llenarFicha(c);
+    avisar(c.activo ? `${c.nombre} se reactivó` : `${c.nombre} se desactivó · Lo encuentras en “Inactivos”`);
+  });
+
+  q('[data-f-eliminar]').addEventListener('click', async () => {
+    if (!puedeAdministrar()) return;
+    const c = buscarCliente(actual);
+    const ok = await confirmar({
+      titulo: '¿Eliminar cliente?',
+      mensaje: 'Se borrará del directorio. Esta acción no se puede deshacer.',
+      aceptar: 'Eliminar',
+      detalle: [['Cliente', c.nombre], ['Código', c.codigo], ['RFC', c.rfc]],
+    });
+    if (!ok) return;
+    clientes = clientes.filter((x) => x.codigo !== c.codigo);
+    guardar();
+    ficha.close();
+    render();
+    avisar(`${c.nombre} se eliminó`);
+  });
+
+  // ---------- Nuevo / editar ----------
+  const form = q<HTMLFormElement>('[data-form-cliente]');
+  const f = formulario(form);
+  let editando: string | null = null;
+
+  function abrirForm(c?: Cliente, sugerido = '') {
+    if (!puedeAdministrar()) return;
+    editando = c?.codigo ?? null;
+    f.limpiar();
+    q('[data-form-titulo]').textContent = c ? 'Editar cliente' : 'Nuevo cliente';
+    q('[data-form-guardar]').textContent = c ? 'Guardar cambios' : 'Crear cliente';
+    if (c) {
+      f.campo('nombre').value = c.nombre;
+      f.campo('rfc').value = c.rfc;
+      f.llenarContacto(c.contacto);
+      for (const cu of c.cuentas) f.agregarCuenta(cu.banco, cu.clabe);
+    } else if (sugerido) {
+      // Lo que se buscó: si parece RFC va al RFC, si no a la razón social
+      if (PARECE_RFC.test(sugerido)) f.campo('rfc').value = sugerido.toUpperCase();
+      else f.campo('nombre').value = sugerido.toUpperCase();
+    }
+    formDialogo.showModal();
+    f.campo(c || !f.campo('nombre').value ? 'nombre' : 'rfc').focus();
+  }
+
+  q('[data-nuevo]').addEventListener('click', () => abrirForm());
+  q('[data-crear-desde-busqueda]').addEventListener('click', () => abrirForm(undefined, buscar.value.trim()));
+  q('[data-importar]').addEventListener('click', () => avisar('Importar clientes desde Excel: próximamente'));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nombre = f.campo('nombre').value.trim().replace(/\s+/g, ' ').toUpperCase();
+    const rfc = f.campo('rfc').value.trim().toUpperCase();
+
+    if (!nombre) f.marcar('nombre', 'Escribe la razón social.', f.campo('nombre'));
+    else {
+      const dup = clientes.find((c) => c.codigo !== editando && normalizar(c.nombre) === normalizar(nombre));
+      if (dup) f.marcar('nombre', `Ya existe un cliente con ese nombre (${dup.codigo}).`, f.campo('nombre'));
+    }
+    if (!rfc) f.marcar('rfc', 'Escribe el RFC.', f.campo('rfc'));
+    else if (!RFC_VALIDO.test(rfc)) f.marcar('rfc', 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).', f.campo('rfc'));
+    else {
+      const dup = clientes.find((c) => c.codigo !== editando && c.rfc === rfc);
+      if (dup) f.marcar('rfc', `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`, f.campo('rfc'));
+    }
+    const cuentas = f.leerCuentas(editando ? buscarCliente(editando).cuentas : []);
+    if (f.hayErrores()) return;
+    const contacto = f.leerContacto();
+
+    if (editando) {
+      const c = buscarCliente(editando);
+      Object.assign(c, { nombre, rfc, contacto, cuentas });
+      guardar();
+      render();
+      formDialogo.close();
+      if (ficha.open) llenarFicha(c);
+      avisar('Cambios guardados');
+    } else {
+      const max = Math.max(0, ...clientes.map((c) => Number(c.codigo.slice(4))));
+      const nuevo: Cliente = { codigo: `CLI-${String(max + 1).padStart(5, '0')}`, nombre, rfc, activo: true, contacto, cuentas, saldos: {} };
+      clientes.push(nuevo);
+      guardar();
+      // Que se vea: quita filtros que lo esconderían y lo resalta
+      limpiarFiltros();
+      formDialogo.close();
+      const tr = tbody.querySelector<HTMLElement>(`[data-codigo="${nuevo.codigo}"]`);
+      tr?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      animar(tr, 'animate-flash');
+      avisar(`${nombre} se creó como ${nuevo.codigo}`);
+    }
+  });
+
+  render();
+</script>

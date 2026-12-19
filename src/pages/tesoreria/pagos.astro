@@ -1,0 +1,295 @@
+---
+/**
+ * Tesorería · Órdenes por pagar (en NORIA: "Tesorería").
+ * "Ver detalle" y "Pagar" eran dos acciones separadas; aquí son un solo drawer:
+ * se ve la orden y se paga cada pago con su comprobante desde el mismo lugar.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { estadosOrden } from '../../data/pagos';
+
+const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con su comprobante.';
+---
+
+<Layout title="Órdenes por pagar · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="pagos" {descripcion} />
+
+    <Lista
+      que="órdenes"
+      placeholder="Orden, cliente, ejecutivo o beneficiario"
+      estados={Object.entries(estadosOrden).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'porPagar', nombre: 'Por pagar', punto: 'bg-warn' },
+        { clave: 'pagos', nombre: 'Pagos pendientes', punto: 'bg-sky' },
+        { clave: 'comision', nombre: 'Comisiones', punto: 'bg-violet-fg' },
+        { clave: 'antigua', nombre: 'La más antigua', punto: 'bg-danger' },
+      ]}
+      encabezados={[{ nombre: 'Orden y cliente' }, { nombre: 'Ejecutivo' }, { nombre: 'Fecha' }, { nombre: 'Estado' }, { nombre: 'Comisión', derecha: true }, { nombre: 'Por pagar', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.8fr) minmax(0,1fr) 7rem 9rem 7.5rem 9rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Ejecutivo</span>
+          <select data-filtro-ejecutivo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Cualquier ejecutivo</option></select>
+        </label>
+        <label class={labelClass}>
+          <span>Grupo</span>
+          <select data-filtro-grupo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Todos los grupos</option></select>
+        </label>
+      </Fragment>
+    </Lista>
+
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/12 text-brand-soft"><Icon name="receipt" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" class="m-0 text-lg leading-tight font-bold">Orden <span data-f-orden class="tabular-nums"></span></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span data-f-estado></span>
+              <span data-f-cliente class="truncate"></span>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Montos" class="rounded-xl border border-line bg-well p-4">
+              <dl data-f-montos class="m-0 grid grid-cols-2 gap-3"></dl>
+              <div data-f-barra class="mt-3"></div>
+              <p data-f-avance class="m-0 mt-1.5 text-[0.6875rem] text-muted"></p>
+            </section>
+            <section aria-labelledby="f-orden">
+              <h3 id="f-orden" class={subtitulo}><Icon name="doc" size={14} />Orden</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center gap-2 border-b border-line-soft px-5">
+              <h3 id="f-pagos" class:list={[subtitulo, 'mb-0']}><Icon name="card" size={14} />Pagos</h3>
+              <span data-f-pagos-cuenta class="ml-auto text-[0.6875rem] text-muted"></span>
+            </div>
+            <div class={drawerPanel}>
+              <ol data-f-pagos aria-labelledby="f-pagos" class="m-0 flex list-none flex-col gap-2 p-0"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar, formatoClabe } from '../../lib/directorio';
+  import { montarLista, esc, chip, barra, pedirArchivo, dato, cifra } from '../../lib/listaTesoreria';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { ordenesEjemplo, estadosOrden, estadoOrden, totalPagos, pagado, porPagar, pagosPendientes, type OrdenPago, type Pago, type EstadoOrdenPago } from '../../data/pagos';
+
+  const CLAVE = 'flujo:pagos:v1';
+  const USUARIO = 'Paola Felix';
+  let ordenes: OrdenPago[] = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return JSON.parse(s) as OrdenPago[];
+    } catch {}
+    return structuredClone(ordenesEjemplo);
+  })();
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(ordenes));
+  const buscarOrden = (id: string) => ordenes.find((o) => o.orden === id)!;
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const dias = (o: OrdenPago) => Math.max(0, Math.floor((hoy.getTime() - new Date(`${o.fecha}T00:00:00`).getTime()) / 86400000));
+  const espera = (o: OrdenPago) => {
+    if (estadoOrden(o) === 'pagada') return '';
+    const d = dias(o);
+    return d ? `<span class="block text-[0.6875rem] ${d > 30 ? 'text-danger-fg/90' : 'text-muted'}">Espera ${d} ${d === 1 ? 'día' : 'días'}</span>` : '<span class="block text-[0.6875rem] text-muted">Hoy</span>';
+  };
+  const icono = (tam = 'size-9') => `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg bg-brand/12 text-brand-soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>`;
+  const principal = (o: OrdenPago): [string, number] => (estadoOrden(o) === 'pagada' ? ['Pagado', pagado(o)] : ['Por pagar', porPagar(o)]);
+  const nPagos = (o: OrdenPago) => {
+    const n = pagosPendientes(o);
+    return n ? `${n} ${n === 1 ? 'pago pendiente' : 'pagos pendientes'}` : 'Todo pagado';
+  };
+
+  // ---------- Filtros ----------
+  const fEjecutivo = q<HTMLSelectElement>('[data-filtro-ejecutivo]');
+  const fGrupo = q<HTMLSelectElement>('[data-filtro-grupo]');
+  for (const [sel, campo] of [[fEjecutivo, 'ejecutivo'], [fGrupo, 'grupo']] as const) {
+    const valores = [...new Set(ordenes.map((o) => o[campo]))].sort((a, b) => a.localeCompare(b, 'es'));
+    sel.append(...valores.map((v) => new Option(v, v)));
+  }
+
+  const orden: Record<EstadoOrdenPago, number> = { pendiente: 0, parcial: 1, pagada: 2 };
+  const { render } = montarLista<OrdenPago>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => ordenes,
+    id: (o) => o.orden,
+    nombre: (o) => `la orden ${o.orden}`,
+    estado: estadoOrden,
+    estados: estadosOrden,
+    texto: (o) => [o.orden, o.cliente, o.ejecutivo, o.grupo, ...o.pagos.map((p) => p.beneficiario)],
+    filtros: [
+      { el: fEjecutivo, pasa: (o, v) => o.ejecutivo === v },
+      { el: fGrupo, pasa: (o, v) => o.grupo === v },
+    ],
+    ordenar: (a, b) => orden[estadoOrden(a)] - orden[estadoOrden(b)] || a.fecha.localeCompare(b.fecha),
+    fila: (o) => {
+      const [etq, monto] = principal(o);
+      return `
+      <span class="flex min-w-0 items-center gap-3">${icono()}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">Orden <span class="tabular-nums">${esc(o.orden)}</span></span><span class="block truncate text-[0.6875rem] text-muted">${esc(o.cliente)}</span></span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(o.ejecutivo)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(o.grupo)}</span></span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(o.fecha)}${espera(o)}</span>
+      <span class="hidden @4xl:block">${chip(estadosOrden[estadoOrden(o)])}<span class="mt-1 block text-[0.6875rem] text-muted">${nPagos(o)}</span></span>
+      <span class="hidden text-right text-xs @4xl:block"><span class="block text-fg-2 tabular-nums">${mxn(o.comision.monto)}</span><span class="block text-[0.6875rem] text-muted">${o.comision.tipo}</span></span>
+      <span class="text-right"><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(monto)}</span></span>
+      <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chip(estadosOrden[estadoOrden(o)])}<span class="text-[0.6875rem] text-muted">${nPagos(o)} · ${fechaCorta(o.fecha)}</span></span>`;
+    },
+    cuadro: (o) => {
+      const [etq, monto] = principal(o);
+      return `
+      <span class="flex items-center gap-3">${icono('size-10')}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-fg">Orden <span class="tabular-nums">${esc(o.orden)}</span></span><span class="line-clamp-1 text-[0.6875rem] text-muted">${esc(o.cliente)}</span></span></span>
+      <span><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(monto)}</span></span>
+      <span>${barra(pagado(o) / (totalPagos(o) || 1))}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted"><span>${nPagos(o)}</span><span class="tabular-nums">Comisión ${mxn(o.comision.monto)}</span></span></span>
+      <span class="flex flex-col gap-1 text-xs text-fg-2"><span class="truncate"><span class="text-muted">Ejecutivo:</span> ${esc(o.ejecutivo)} · ${esc(o.grupo)}</span><span class="truncate"><span class="text-muted">Fecha:</span> ${fechaCorta(o.fecha)}</span>${espera(o)}</span>
+      <span class="mt-auto flex border-t border-line-soft pt-3">${chip(estadosOrden[estadoOrden(o)])}</span>`;
+    },
+    mini: (o) => {
+      const [etq, monto] = principal(o);
+      return `
+      <span class="flex items-center gap-2.5">${icono('size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">Orden ${esc(o.orden)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(o.cliente)}</span></span></span>
+      ${barra(pagado(o) / (totalPagos(o) || 1))}
+      <span class="flex justify-between text-[0.6875rem] text-muted"><span>${etq} <span class="text-fg-2 tabular-nums">${mxn(monto)}</span></span><span>${fechaCorta(o.fecha)}</span></span>`;
+    },
+    kpis: (lista) => {
+      const abiertas = lista.filter((o) => estadoOrden(o) !== 'pagada');
+      const vieja = abiertas.reduce((m, o) => Math.max(m, dias(o)), 0);
+      return {
+        porPagar: mxn(lista.reduce((a, o) => a + porPagar(o), 0)),
+        pagos: `${lista.reduce((a, o) => a + pagosPendientes(o), 0)} <span class="text-xs font-normal text-muted">en ${abiertas.length} ${abiertas.length === 1 ? 'orden' : 'órdenes'}</span>`,
+        comision: mxn(lista.reduce((a, o) => a + o.comision.monto, 0)),
+        antigua: abiertas.length ? `<span class="${vieja > 30 ? 'text-danger-fg' : ''}">${vieja} ${vieja === 1 ? 'día' : 'días'}</span> <span class="text-xs font-normal text-muted">esperando</span>` : '—',
+      };
+    },
+    vacio: (t) => (t ? `No hay órdenes que coincidan con “${t}” con estos filtros.` : 'No hay órdenes con pagos en este estado.'),
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+  const boton = 'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+  const iconoArchivo = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-3.5 shrink-0 text-muted"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>';
+
+  function tarjetaPago(o: OrdenPago, p: Pago) {
+    const li = document.createElement('li');
+    const hecho = p.estado === 'pagado';
+    li.className = `rounded-xl border p-3.5 ${hecho ? 'border-line-soft bg-well/60' : 'border-line bg-well'}`;
+    li.innerHTML = `
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p data-benef class="m-0 truncate text-sm font-semibold text-fg"></p>
+          <p data-banco class="m-0 mt-0.5 text-[0.6875rem] text-muted"></p>
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="m-0 text-sm font-semibold tabular-nums ${hecho ? 'text-ok-fg' : 'text-fg'}">${mxn(p.monto)}</p>
+          <p data-concepto class="m-0 text-[0.6875rem] text-muted"></p>
+        </div>
+      </div>
+      <div data-accion class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3"></div>`;
+    q('[data-benef]', li).textContent = p.beneficiario;
+    q('[data-banco]', li).innerHTML = `${esc(p.banco)} · <span class="font-mono">${esc(formatoClabe(p.cuenta))}</span>`;
+    q('[data-concepto]', li).textContent = p.concepto;
+    const accion = q('[data-accion]', li);
+    if (hecho) {
+      accion.innerHTML = `<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-2">${iconoArchivo}<span class="truncate">${esc(p.comprobante ?? 'Sin comprobante')}</span></span><span class="text-[0.6875rem] text-ok-fg">✓ Pagado${p.fechaPago ? ` · ${fechaHora(p.fechaPago)}` : ''}${p.pagadoPor ? ` · ${esc(p.pagadoPor)}` : ''}</span>`;
+    } else if (puedeAdministrar()) {
+      accion.innerHTML = `<span class="text-xs text-muted">Se paga con el comprobante de la transferencia</span><button type="button" data-pagar class="${boton} bg-ok text-ink hover:brightness-110">Pagar</button>`;
+      q('[data-pagar]', li).addEventListener('click', () => pagar(o, p));
+    } else {
+      accion.innerHTML = '<span class="text-xs text-muted">Pendiente · lo paga tesorería</span>';
+    }
+    return li;
+  }
+
+  function llenarDetalle(o: OrdenPago) {
+    const k = estadoOrden(o);
+    q('[data-f-orden]').textContent = o.orden;
+    q('[data-f-estado]').innerHTML = chip(estadosOrden[k]);
+    q('[data-f-cliente]').textContent = o.cliente;
+
+    const dl = q('[data-f-montos]');
+    dl.replaceChildren();
+    cifra(dl, 'Total de pagos', mxn(totalPagos(o)), 'text-fg', `${o.pagos.length} ${o.pagos.length === 1 ? 'pago' : 'pagos'}`);
+    cifra(dl, 'Pagado', mxn(pagado(o)), 'text-ok-fg');
+    cifra(dl, 'Por pagar', mxn(porPagar(o)), porPagar(o) ? 'text-warn-fg' : 'text-muted');
+    cifra(dl, 'Comisión', mxn(o.comision.monto), 'text-fg-2', o.comision.tipo);
+    const p = pagado(o) / (totalPagos(o) || 1);
+    q('[data-f-barra]').innerHTML = barra(p);
+    const d = dias(o);
+    q('[data-f-avance]').textContent = `${Math.round(p * 100)}% pagado${k !== 'pagada' && d ? ` · espera desde hace ${d} ${d === 1 ? 'día' : 'días'}` : ''}`;
+
+    const datos = q('[data-f-datos]');
+    datos.replaceChildren();
+    dato(datos, 'Cliente', o.cliente);
+    dato(datos, 'Ejecutivo', o.ejecutivo);
+    dato(datos, 'Grupo', o.grupo);
+    dato(datos, 'Fecha', fechaCorta(o.fecha));
+
+    q('[data-f-pagos-cuenta]').textContent = nPagos(o);
+    const ord = (x: Pago) => (x.estado === 'pendiente' ? 0 : 1);
+    q('[data-f-pagos]').replaceChildren(...[...o.pagos].sort((a, b) => ord(a) - ord(b)).map((x) => tarjetaPago(o, x)));
+  }
+
+  function abrirDetalle(id: string) {
+    actual = id;
+    llenarDetalle(buscarOrden(id));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  async function pagar(o: OrdenPago, p: Pago) {
+    const archivo = await pedirArchivo();
+    if (!archivo) return;
+    const ok = await confirmar({
+      titulo: 'Registrar pago',
+      mensaje: 'Confirmas que la transferencia ya se hizo. El pago queda registrado con este comprobante.',
+      aceptar: 'Registrar pago',
+      tono: 'normal',
+      detalle: [
+        ['Orden', o.orden],
+        ['Beneficiario', p.beneficiario],
+        ['Cuenta', `${p.banco} ${formatoClabe(p.cuenta)}`],
+        ['Monto', mxn(p.monto)],
+        ['Comprobante', archivo.name],
+      ],
+    });
+    if (!ok) return;
+    p.estado = 'pagado';
+    p.comprobante = archivo.name;
+    p.fechaPago = new Date().toISOString();
+    p.pagadoPor = USUARIO;
+    guardar();
+    llenarDetalle(o);
+    render();
+    avisar(estadoOrden(o) === 'pagada' ? `Orden ${o.orden} pagada por completo.` : `Pago registrado. Falta ${nPagos(o)}.`);
+  }
+
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarOrden(actual)));
+  render();
+  const pedido = new URLSearchParams(location.search).get('orden');
+  if (pedido && ordenes.some((o) => o.orden === pedido)) abrirDetalle(pedido);
+</script>

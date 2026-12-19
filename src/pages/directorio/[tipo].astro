@@ -1,0 +1,788 @@
+---
+/**
+ * Pestañas Empresas, Proveedores, Sindicatos y Comisionistas del Directorio.
+ * Misma información que cada pantalla de NORIA (columnas e indicadores en data/contrapartes.ts),
+ * con la lista, la ficha y el formulario de Clientes.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import FichaContacto from '../../components/directorio/FichaContacto.astro';
+import FichaPie from '../../components/directorio/FichaPie.astro';
+import CamposContacto from '../../components/directorio/CamposContacto.astro';
+import CamposFiscales from '../../components/directorio/CamposFiscales.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/directorio/Pestanas.astro';
+import VistaSelector from '../../components/directorio/VistaSelector.astro';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, errorCampo, soloAdministra } from '../../components/directorio/estilos';
+import { tiposContraparte, columnas, indicadores, tiposEmpresa, type InfoTipo } from '../../data/contrapartes';
+
+export function getStaticPaths() {
+  return tiposContraparte.map((info) => ({ params: { tipo: info.slug }, props: { info } }));
+}
+
+interface Props {
+  info: InfoTipo;
+}
+const { info } = Astro.props;
+const cols = columnas[info.clave];
+const kpis = indicadores[info.clave];
+const a = info.femenino ? 'a' : 'o';
+const nuevo = `${info.femenino ? 'Nueva' : 'Nuevo'} ${info.nombre.toLowerCase()}`;
+const ordenable = 'group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg';
+const iconoOrden =
+  'opacity-40 group-hover/o:opacity-100 in-aria-[sort=ascending]:text-brand-soft in-aria-[sort=ascending]:opacity-100 in-aria-[sort=descending]:text-brand-soft in-aria-[sort=descending]:opacity-100';
+---
+
+<Layout title={`${info.plural} · Directorio · NORIA`} description={info.descripcion}>
+  <AppShell>
+    <Pestanas actual={info.slug} descripcion={info.descripcion}>
+      <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />{nuevo}</button>
+    </Pestanas>
+
+    <main data-tipo={info.clave} data-femenino={String(info.femenino)} class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="relative flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_18rem]">
+            <span class="sr-only">Buscar en {info.plural.toLowerCase()}</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              data-buscar
+              autocomplete="off"
+              placeholder={info.clave === 'empresa' ? 'Nombre, código, RFC, grupo, correo o teléfono' : 'Nombre, código, RFC, correo o teléfono'}
+              class={campoBusqueda}
+            />
+            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+          </label>
+          <fieldset class="m-0 flex border-0 p-0">
+            <legend class="sr-only">Estado</legend>
+            <span class={grupoSegmentos}>
+              <label class={segmento}><input type="radio" name="estado" value="activos" checked class="sr-only" />Activ{a}s<span data-cuenta="activos" class={conteo}></span></label>
+              <label class={segmento}><input type="radio" name="estado" value="inactivos" class="sr-only" />Inactiv{a}s<span data-cuenta="inactivos" class={conteo}></span></label>
+              <label class={segmento}><input type="radio" name="estado" value="todos" class="sr-only" />Tod{a}s<span data-cuenta="todos" class={conteo}></span></label>
+            </span>
+          </fieldset>
+          <!-- Filtros secundarios, agrupados para no saturar la barra -->
+          <details data-filtros class="group/f sm:relative">
+            <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
+              <Icon name="sliders" size={15} />Filtros
+              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+            </summary>
+            <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-72">
+              <label class="flex cursor-pointer items-center justify-between gap-3 text-[0.8125rem] text-fg-2">
+                Solo con transacciones
+                <input type="checkbox" data-con-transacciones class="peer sr-only" /><span aria-hidden="true" class={interruptor}></span>
+              </label>
+              {
+                info.clave === 'empresa' && (
+                  <>
+                    <label class={labelClass}>
+                      <span>Grupo empresarial</span>
+                      <select data-filtro-grupo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+                        <option value="">Todos los grupos</option>
+                      </select>
+                    </label>
+                    <label class={labelClass}>
+                      <span>Tipo de empresa</span>
+                      <select data-filtro-tipo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+                        <option value="">Todos los tipos</option>
+                        {tiposEmpresa.map((t) => <option>{t}</option>)}
+                      </select>
+                    </label>
+                  </>
+                )
+              }
+              <button type="button" data-quitar-filtros class="self-start cursor-pointer rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar filtros</button>
+            </div>
+          </details>
+          <span class="ml-auto"></span>
+          <VistaSelector />
+        </div>
+
+        <!-- Indicadores de NORIA, calculados con lo que se está mostrando: una sola franja, sin cajas -->
+        <ul aria-label="Indicadores" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 sm:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] sm:divide-x sm:divide-line-soft']}>
+          {
+            kpis.map((k, i) => (
+              <li class="min-w-0 px-4 py-3">
+                <span class="flex items-center gap-1.5 truncate text-[0.6875rem] text-muted" title={k.nota ? `${k.titulo} · ${k.nota}` : k.titulo}>
+                  <span aria-hidden="true" class:list={['size-1.5 shrink-0 rounded-full bg-current', k.texto ?? 'text-line-strong']} />
+                  {k.titulo}
+                  {k.nota && <span class="truncate text-muted/60">· {k.nota}</span>}
+                </span>
+                <span data-indicador={i} class="mt-0.5 block truncate text-base font-semibold tracking-tight text-fg tabular-nums" />
+              </li>
+            ))
+          }
+        </ul>
+
+        <section data-lista data-vista="lista" aria-label={`Lista de ${info.plural.toLowerCase()}`} class:list={[tarjeta, 'group/lista @container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
+            <table class="w-full border-collapse text-left @max-5xl:block">
+              <caption class="sr-only">{info.plural}. Elige un registro para ver su ficha.</caption>
+              <thead class="@max-5xl:hidden">
+                <tr class="*:sticky *:top-0 *:z-10 *:border-b *:border-line *:bg-panel-hi *:py-2">
+                  <th scope="col" data-col="nombre" aria-sort="ascending" class="px-4">
+                    <button type="button" data-ordenar="nombre" class={ordenable}>Nombre<Icon name="sort" size={12} class={iconoOrden} /></button>
+                  </th>
+                  {
+                    cols.map((c) => (
+                      <th scope="col" data-col={c.clave} aria-sort="none" class:list={['px-3', c.dinero || c.numero ? 'w-[7.5rem] text-right' : '', c.ancho]}>
+                        {c.dinero || c.numero ? (
+                          <button type="button" data-ordenar={c.clave} class={ordenable}>
+                            {c.titulo}
+                            <Icon name="sort" size={12} class={iconoOrden} />
+                          </button>
+                        ) : (
+                          <span class="text-xs font-medium whitespace-nowrap text-muted">{c.titulo}</span>
+                        )}
+                      </th>
+                    ))
+                  }
+                  <th scope="col" class="w-[9.5rem] px-3 text-xs font-medium text-muted @max-7xl:hidden">Cuentas</th>
+                  <th scope="col" class="w-[6.5rem] px-3 text-xs font-medium text-muted group-data-[estado=activos]/lista:hidden group-data-[estado=inactivos]/lista:hidden">Estado</th>
+                </tr>
+              </thead>
+              <tbody data-filas class="@max-5xl:block @max-5xl:divide-y @max-5xl:divide-line-soft"></tbody>
+            </table>
+            <ul data-tarjetas hidden class="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3 p-3"></ul>
+            <div data-kanban hidden class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch"></div>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" data-limpiar class={botonSecundario}>Limpiar filtros</button>
+                <button type="button" data-crear-desde-busqueda class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} /><span data-crear-texto>{nuevo}</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ============ Ficha ============ -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, 'max-w-[30rem]']}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg bg-chip', info.texto]}><Icon name={info.icono} size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 text-lg leading-tight font-bold"></h2>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span data-f-estado class="rounded-full border px-2 text-[0.6875rem] leading-5 font-semibold"></span>
+              <button type="button" data-copiar data-f-codigo class={chipCopiar} title="Copiar código"></button>
+              <button type="button" data-copiar data-f-rfc class={chipCopiar} title="Copiar RFC"></button>
+              <span data-f-sin-rfc hidden class="rounded-md border border-dashed border-line-strong px-2 py-0.5 text-[0.6875rem] text-muted">Sin RFC</span>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar ficha" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class:list={['px-5 pb-4', soloAdministra]}>
+          <button type="button" data-f-editar class:list={[botonSecundario, 'w-full']}><Icon name="pencil" size={15} />Editar</button>
+        </div>
+
+        <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4">
+          <section aria-labelledby="f-saldos">
+            <h3 id="f-saldos" class={subtitulo}>Saldos y movimientos</h3>
+            <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
+              {
+                cols
+                  .filter((c) => c.dinero || c.numero)
+                  .map((c) => (
+                    <li data-f-valor={c.clave} class="group/s rounded-lg border border-line bg-well px-3 py-2 data-[cero=true]:border-dashed">
+                      <span class="block text-[0.6875rem] text-muted">{c.titulo}</span>
+                      <span data-valor class:list={['block text-sm font-bold tabular-nums group-data-[cero=true]/s:font-medium group-data-[cero=true]/s:text-muted', c.texto]} />
+                    </li>
+                  ))
+              }
+            </ul>
+          </section>
+
+          <section aria-labelledby="f-datos">
+            <h3 id="f-datos" class={subtitulo}>Datos</h3>
+            <dl data-f-datos class="m-0 flex flex-col divide-y divide-line-soft rounded-lg border border-line bg-well px-3 text-[0.8125rem]"></dl>
+          </section>
+
+          <FichaContacto />
+        </div>
+
+        <FichaPie que={`est${a} ${info.nombre.toLowerCase()}`} />
+      </div>
+    </dialog>
+
+    <!-- ============ Nuevo / editar ============ -->
+    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, 'max-w-[32rem]']}>
+      <form data-form novalidate class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg bg-chip', info.texto]}><Icon name={info.icono} size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="form-titulo" data-form-titulo class="m-0 text-lg font-bold">{nuevo}</h2>
+            <p class="m-0 text-xs text-muted">Los campos con <span class="text-danger">*</span> son obligatorios.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar sin guardar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4">
+          <CamposFiscales mayusculas={false} rfcObligatorio={info.clave === 'empresa'}>
+            {
+              info.clave === 'empresa' && (
+                <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                  <label class={labelClass}>
+                    <span>Grupo empresarial<span class="text-danger"> *</span></span>
+                    <input name="grupo" list="lista-grupos" autocomplete="off" class={fieldClass} aria-describedby="ayuda-grupo err-grupo" />
+                    <datalist id="lista-grupos" />
+                    <span id="ayuda-grupo" class="text-[0.6875rem] text-muted">Elige uno o escribe un nombre nuevo para crearlo.</span>
+                    <span id="err-grupo" data-error-de="grupo" hidden class={errorCampo} />
+                  </label>
+                  <label class={labelClass}>
+                    <span>Tipo</span>
+                    <select name="tipoEmpresa" class={fieldClass}>
+                      {tiposEmpresa.map((t) => <option>{t}</option>)}
+                    </select>
+                  </label>
+                </div>
+              )
+            }
+            {
+              info.clave === 'sindicato' && (
+                <label class={labelClass}>
+                  <span>Representante</span>
+                  <input name="representante" autocomplete="name" class={fieldClass} />
+                </label>
+              )
+            }
+            {
+              info.clave === 'comisionista' && (
+                <div class="grid gap-3">
+                  <label class={labelClass}>
+                    <span>Comisión habitual</span>
+                    <span class="relative block">
+                      <input name="comision" inputmode="decimal" placeholder="1" class:list={[fieldClass, 'pr-8']} aria-describedby="ayuda-comision err-comision" />
+                      <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.8125rem] text-muted">%</span>
+                    </span>
+                    <span id="ayuda-comision" class="text-[0.6875rem] text-muted">Se propone al agregarlo a una orden; ahí se puede ajustar.</span>
+                    <span id="err-comision" data-error-de="comision" hidden class={errorCampo} />
+                  </label>
+                  <fieldset class="m-0 border-0 p-0">
+                    <legend class="mb-1.5 p-0 text-[0.8125rem] text-fg-2">
+                      Clientes que lleva <span class="text-muted">(<span data-clientes-marcados>0</span>)</span>
+                    </legend>
+                    <input type="search" data-filtrar-clientes placeholder="Filtrar clientes…" aria-label="Filtrar clientes" class:list={[fieldClass, 'h-9 text-[0.8125rem]']} />
+                    <ul data-clientes-form class="m-0 mt-1.5 max-h-40 list-none overflow-y-auto rounded-lg border border-line-strong bg-field p-1" />
+                  </fieldset>
+                </div>
+              )
+            }
+          </CamposFiscales>
+
+          <CamposContacto />
+        </div>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-3 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-form-guardar class={botonPrimario}>Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, animar } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, copiar, coincide, normalizar, RFC_VALIDO, PARECE_RFC, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, formulario, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta } from '../../lib/directorio';
+  import { cargarContrapartes, guardarContrapartes, cargarGrupos, guardarGrupos, cargarClientes } from '../../lib/directorioDatos';
+  import { columnas, indicadores, infoTipo, fijaEn, estrategiasPorTipo, conTransacciones, comisionGrupo, colorTipoEmpresa, pct, mxn, GRUPO_PRINCIPAL, type Contraparte, type TipoContraparte, type TipoEmpresa } from '../../data/contrapartes';
+
+  const main = q('main');
+  const tipo = main.dataset.tipo as TipoContraparte;
+  const info = infoTipo(tipo);
+  const cols = columnas[tipo];
+  const kpis = indicadores[tipo];
+  const fem = info.femenino;
+  const ao = (txt: string) => (fem ? txt.replace(/o(s?)$/, 'a$1') : txt); // "activo" → "activa"
+
+  // ---------- Datos ----------
+  let todas = cargarContrapartes();
+  let grupos = cargarGrupos();
+  const delTipo = () => todas.filter((c) => c.tipo === tipo);
+  const buscarReg = (codigo: string) => todas.find((c) => c.codigo === codigo)!;
+  const guardar = () => guardarContrapartes(todas);
+  const grupoDe = (nombre?: string) => grupos.find((g) => g.nombre === nombre);
+
+  // ---------- Filtros y orden ----------
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const conTx = q<HTMLInputElement>('[data-con-transacciones]');
+  const filtroGrupo = document.querySelector<HTMLSelectElement>('[data-filtro-grupo]');
+  const filtroTipo = document.querySelector<HTMLSelectElement>('[data-filtro-tipo]');
+  type Estado = 'activos' | 'inactivos' | 'todos';
+  let estado: Estado = 'activos';
+  let ordenPor = 'nombre';
+  let dir = 1;
+
+  // ?grupo=… (desde la pestaña Grupos) filtra directo
+  const grupoPedido = new URLSearchParams(location.search).get('grupo');
+
+  function llenarGrupos() {
+    if (!filtroGrupo) return;
+    const actual = filtroGrupo.value || grupoPedido || '';
+    const nombres = grupos.map((g) => g.nombre).sort((a, b) => (a === GRUPO_PRINCIPAL ? -1 : b === GRUPO_PRINCIPAL ? 1 : a.localeCompare(b, 'es')));
+    filtroGrupo.replaceChildren(new Option('Todos los grupos', ''), ...nombres.map((g) => new Option(g, g)));
+    filtroGrupo.value = nombres.includes(actual) ? actual : '';
+    document.querySelector('#lista-grupos')?.replaceChildren(...nombres.filter((g) => grupoDe(g)?.activo).map((g) => new Option(g)));
+  }
+
+  const valorNum = (c: Contraparte, clave: string) => Number(cols.find((x) => x.clave === clave)!.valor(c)) || 0;
+
+  const tbody = q('[data-filas]');
+  const celdaBase = 'px-3 py-2 @max-5xl:p-0';
+
+  function fila(c: Contraparte) {
+    const tr = document.createElement('tr');
+    tr.dataset.fila = '';
+    tr.dataset.codigo = c.codigo;
+    tr.className = 'cursor-pointer border-b border-line-soft transition last:border-b-0 hover:bg-white/[0.03] @5xl:*:py-2.5 @max-5xl:flex @max-5xl:flex-wrap @max-5xl:items-center @max-5xl:gap-x-2 @max-5xl:gap-y-1.5 @max-5xl:border-b-0 @max-5xl:px-3 @max-5xl:py-2.5';
+
+    // Nombre: código · RFC · correo debajo
+    const tdNombre = document.createElement('td');
+    tdNombre.className = 'max-w-0 px-4 py-2 @max-5xl:max-w-none @max-5xl:min-w-0 @max-5xl:basis-[calc(100%-6.5rem)] @max-5xl:p-0';
+    tdNombre.innerHTML =
+      '<button type="button" data-ver class="block max-w-full cursor-pointer truncate rounded text-left text-[0.8125rem] font-semibold text-fg hover:text-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"></button>' +
+      '<span class="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted"><span class="font-mono whitespace-nowrap"></span></span>';
+    const ver = q('[data-ver]', tdNombre);
+    ver.textContent = c.nombre;
+    ver.setAttribute('aria-label', `Ver ficha de ${c.nombre}`);
+    q('span', tdNombre).firstElementChild!.textContent = c.codigo;
+    tr.append(tdNombre);
+
+    for (const col of cols) {
+      const td = document.createElement('td');
+      const v = col.valor(c);
+      if (col.dinero || col.numero) {
+        const num = Number(v);
+        td.className = `${celdaBase} text-right text-[0.8125rem] whitespace-nowrap tabular-nums data-[cero=true]:text-line-strong @max-5xl:order-last @max-5xl:rounded-md @max-5xl:bg-well @max-5xl:px-2 @max-5xl:py-0.5 @max-5xl:text-xs @max-5xl:data-[cero=true]:hidden text-fg-2`;
+        td.dataset.cero = String(!num);
+        td.innerHTML = '<span class="hidden text-muted @max-5xl:inline"></span><span></span>';
+        td.children[0].textContent = `${col.titulo} `;
+        td.children[1].textContent = !num ? '—' : col.dinero ? mxn(num) : String(num);
+      } else if (col.clave === 'grupo') {
+        td.className = `${celdaBase} @max-5xl:order-1`;
+        const g = grupoDe(String(v));
+        td.innerHTML = '<span class="block max-w-full truncate text-xs text-fg-2"></span>';
+        td.firstElementChild!.textContent = String(v) + (g && !g.activo ? ' (inactivo)' : '');
+      } else if (col.clave === 'tipoEmpresa') {
+        td.className = `${celdaBase} @max-5xl:order-1`;
+        td.innerHTML = '<span class="inline-flex items-center gap-1.5 align-middle text-xs whitespace-nowrap text-fg-2"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span><span class="text-fg-2"></span></span>';
+        const chip = td.firstElementChild as HTMLElement;
+        chip.lastElementChild!.textContent = String(v);
+        chip.className += ` ${(colorTipoEmpresa[v as TipoEmpresa] ?? '').split(' ').filter((c) => c.startsWith('text-')).join(' ')}`;
+        chip.hidden = !v;
+      } else {
+        td.className = `${celdaBase} truncate text-xs text-fg-2 @max-5xl:order-1 @max-5xl:max-w-full @max-5xl:text-muted`;
+        td.textContent = String(v) || '—';
+        if (!v) td.classList.add('text-muted', '@max-5xl:hidden');
+      }
+      tr.append(td);
+    }
+
+    // Cuentas: hasta dos bancos y "+N más" (en tarjetas, en una línea al final)
+    const tdC = document.createElement('td');
+    tdC.className = 'max-w-0 px-3 py-2 text-xs text-fg-2 @max-7xl:hidden @max-5xl:block @max-5xl:order-last @max-5xl:max-w-full @max-5xl:basis-full @max-5xl:p-0 @max-5xl:text-muted @max-5xl:*:mr-2 @max-5xl:*:inline';
+    celdaCuentas(tdC, c.cuentas);
+    const tdEstado = document.createElement('td');
+    tdEstado.className = 'px-3 py-2 @max-5xl:p-0 group-data-[estado=activos]/lista:hidden group-data-[estado=inactivos]/lista:hidden';
+    celdaEstado(tdEstado, c.activo, fem);
+    tr.append(tdC, tdEstado);
+    return tr;
+  }
+
+  // ---------- Vistas: lista, tarjetas, kanban ----------
+  const tarjetas = q('[data-tarjetas]');
+  const kanban = q('[data-kanban]');
+  // En kanban las columnas ya separan activos e inactivos: el filtro de estado no aplica
+  const filtroEstado = q('input[name="estado"]').closest('fieldset')!;
+  const vistaActual = selectorVista(() => render());
+  function datosDe(c: Contraparte): DatosTarjeta {
+    // Monto principal: el balance si lo hay; si no, el primer monto con valor
+    const dinero = cols.filter((x) => x.dinero).map((x) => [x.titulo, Number(x.valor(c)) || 0] as [string, number]);
+    const monto = dinero.find(([t, v]) => t === 'Balance' && v) ?? dinero.find(([, v]) => v);
+    const empresa =
+      tipo === 'empresa' && c.grupo
+        ? { texto: [c.grupo, c.tipoEmpresa].filter(Boolean).join(' · '), icono: 'building' as const }
+        : tipo === 'sindicato' && c.representante
+          ? { texto: c.representante, icono: 'user' as const }
+          : tipo === 'comisionista' && c.clientes?.length
+            ? { texto: c.clientes.join(', '), icono: 'building' as const }
+            : c.contacto?.nombre
+              ? { texto: c.contacto.nombre, icono: 'user' as const }
+              : undefined;
+    return { codigo: c.codigo, nombre: c.nombre, estatus: !c.activo ? 'inactivo' : conTransacciones(c) ? 'movimientos' : 'sin', femenino: fem, contacto: c.contacto, empresa, monto };
+  }
+  for (const caja of [tarjetas, kanban]) {
+    caja.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('[data-codigo]');
+      if (li) abrirFicha(li.dataset.codigo!);
+    });
+  }
+
+  function render() {
+    const texto = buscar.value.trim();
+    const todosTipo = delTipo();
+    const base = todosTipo.filter(
+      (c) =>
+        coincide(texto, [c.nombre, c.codigo, c.rfc, c.grupo, c.representante, c.contacto?.nombre, c.contacto?.email], c.contacto?.telefono) &&
+        (!conTx.checked || conTransacciones(c)) &&
+        (!filtroGrupo?.value || c.grupo === filtroGrupo.value) &&
+        (!filtroTipo?.value || c.tipoEmpresa === filtroTipo.value),
+    );
+    const cuenta = { activos: base.filter((c) => c.activo).length, inactivos: base.filter((c) => !c.activo).length, todos: base.length };
+    for (const el of qa('[data-cuenta]')) el.textContent = String(cuenta[el.dataset.cuenta as Estado]);
+
+    const lista = base
+      .filter((c) => vistaActual() === 'kanban' || estado === 'todos' || (estado === 'activos') === c.activo)
+      .sort((a, b) => (ordenPor === 'nombre' ? dir * a.nombre.localeCompare(b.nombre, 'es') : dir * (valorNum(b, ordenPor) - valorNum(a, ordenPor))) || a.nombre.localeCompare(b.nombre, 'es'));
+
+    // "Estado" solo se ve con Todas/Todos (con Activos o Inactivos sería la misma palabra en cada fila)
+    q('[data-lista]').dataset.estado = estado;
+    const vista = vistaActual();
+    if (vista === 'tarjetas') pintarTarjetas(tarjetas, lista.map(datosDe));
+    else if (vista === 'kanban') pintarKanban(kanban, lista.map(datosDe));
+    else tbody.replaceChildren(...lista.map(fila));
+    q('table').hidden = !lista.length || vista !== 'lista';
+    tarjetas.hidden = !lista.length || vista !== 'tarjetas';
+    kanban.hidden = !lista.length || vista !== 'kanban';
+    filtroEstado.hidden = vista === 'kanban';
+    q('[data-vacio]').hidden = !!lista.length;
+    q('[data-lista]').setAttribute('aria-description', `${lista.length} ${lista.length === 1 ? info.nombre.toLowerCase() : info.plural.toLowerCase()}`);
+    kpis.forEach((k, i) => (q(`[data-indicador="${i}"]`).textContent = k.valor(lista, todosTipo)));
+
+    if (!lista.length) {
+      q('[data-vacio-texto]').textContent = texto ? `No hay ${info.plural.toLowerCase()} que coincidan con “${texto}” con estos filtros.` : `No hay ${info.plural.toLowerCase()} con estos filtros.`;
+      q('[data-crear-texto]').textContent = texto ? `Crear “${texto}”` : `${fem ? 'Nueva' : 'Nuevo'} ${info.nombre.toLowerCase()}`;
+    }
+    // Cuántos filtros secundarios hay puestos (globo en el botón "Filtros")
+    const nFiltros = [conTx.checked, !!filtroGrupo?.value, !!filtroTipo?.value].filter(Boolean).length;
+    const globo = q('[data-filtros-n]');
+    globo.hidden = !nFiltros;
+    globo.textContent = String(nFiltros);
+    for (const th of qa('th[data-col]')) {
+      th.setAttribute('aria-sort', th.dataset.col !== ordenPor ? 'none' : (ordenPor === 'nombre') === (dir === 1) ? 'ascending' : 'descending');
+    }
+  }
+
+  atajosBusqueda(buscar, render);
+  conTx.addEventListener('change', render);
+  filtroGrupo?.addEventListener('change', render);
+  filtroTipo?.addEventListener('change', render);
+  for (const r of qa<HTMLInputElement>('input[name="estado"]')) {
+    r.addEventListener('change', () => {
+      estado = r.value as Estado;
+      render();
+    });
+  }
+  for (const b of qa('[data-ordenar]')) {
+    b.addEventListener('click', () => {
+      const col = b.dataset.ordenar!;
+      dir = ordenPor === col ? -dir : 1;
+      ordenPor = col;
+      render();
+    });
+  }
+  function limpiarFiltros() {
+    buscar.value = '';
+    conTx.checked = false;
+    if (filtroGrupo) filtroGrupo.value = '';
+    if (filtroTipo) filtroTipo.value = '';
+    q<HTMLInputElement>('input[name="estado"][value="activos"]').checked = true;
+    estado = 'activos';
+    render();
+  }
+  const filtros = q<HTMLDetailsElement>('[data-filtros]');
+  q('[data-quitar-filtros]').addEventListener('click', () => {
+    conTx.checked = false;
+    if (filtroGrupo) filtroGrupo.value = '';
+    if (filtroTipo) filtroTipo.value = '';
+    filtros.open = false;
+    render();
+  });
+  // El panel de filtros se cierra al hacer clic fuera o con Esc
+  document.addEventListener('click', (e) => {
+    if (filtros.open && !filtros.contains(e.target as Node)) filtros.open = false;
+  });
+  filtros.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      filtros.open = false;
+      q('summary', filtros).focus();
+    }
+  });
+  q('[data-limpiar]').addEventListener('click', () => {
+    limpiarFiltros();
+    buscar.focus();
+  });
+
+  tbody.addEventListener('click', (e) => {
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('[data-fila]');
+    if (tr) abrirFicha(tr.dataset.codigo!);
+  });
+
+  // ---------- Ficha ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  const formDialogo = q<HTMLDialogElement>('[data-form-dialogo]');
+  cerrables(ficha, formDialogo);
+  let actual = '';
+
+  function dato(dl: HTMLElement, etiqueta: string, valor: string | Node[], extra?: HTMLElement) {
+    const fila = document.createElement('div');
+    fila.className = 'flex items-start justify-between gap-4 py-2';
+    const dt = document.createElement('dt');
+    dt.className = 'shrink-0 text-muted';
+    dt.textContent = etiqueta;
+    const dd = document.createElement('dd');
+    dd.className = 'm-0 flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-right font-medium';
+    if (typeof valor === 'string') dd.textContent = valor;
+    else dd.append(...valor);
+    if (extra) dd.append(extra);
+    fila.append(dt, dd);
+    dl.append(fila);
+  }
+  const chip = (txt: string, clase = 'border-line-strong bg-chip text-fg-2') => {
+    const s = document.createElement('span');
+    s.className = `rounded-md border px-1.5 text-[0.6875rem] leading-5 font-semibold ${clase}`;
+    s.textContent = txt;
+    return s;
+  };
+
+  function llenarFicha(c: Contraparte) {
+    llenarCabecera(c.nombre, c.codigo, c.rfc ?? '', c.activo, fem);
+    q('[data-f-rfc]').hidden = !c.rfc;
+    q('[data-f-sin-rfc]').hidden = !!c.rfc;
+
+    for (const col of cols.filter((x) => x.dinero || x.numero)) {
+      const li = q(`[data-f-valor="${col.clave}"]`);
+      const v = Number(col.valor(c));
+      li.dataset.cero = String(!v);
+      q('[data-valor]', li).textContent = col.dinero ? (v ? mxn(v) : 'Sin saldo') : String(v);
+    }
+
+    const dl = q('[data-f-datos]');
+    dl.replaceChildren();
+    if (tipo === 'empresa') {
+      const g = grupoDe(c.grupo);
+      const enlace = document.createElement('a');
+      enlace.href = `/directorio/grupos?grupo=${encodeURIComponent(c.grupo ?? '')}`;
+      enlace.className = 'text-brand-soft no-underline hover:underline';
+      enlace.textContent = c.grupo ?? '—';
+      dato(dl, 'Grupo empresarial', [enlace, ...(c.grupo === GRUPO_PRINCIPAL ? [chip('Principal', 'border-brand/50 bg-brand-tint text-brand-soft')] : []), ...(g && !g.activo ? [chip('Inactivo')] : [])]);
+      if (g) dato(dl, 'Comisión del grupo', comisionGrupo(g));
+      dato(dl, 'Tipo', c.tipoEmpresa ? [chip(c.tipoEmpresa, colorTipoEmpresa[c.tipoEmpresa])] : '—');
+    }
+    if (tipo === 'sindicato') dato(dl, 'Representante', c.representante || '—');
+    if (tipo === 'comisionista') {
+      dato(dl, 'Comisión habitual', c.comision != null ? pct(c.comision) : 'Sin definir');
+      const cs = c.clientes ?? [];
+      dato(dl, 'Clientes que lleva', cs.length ? cs.map((n) => chip(n)) : 'Ninguno');
+    }
+    // Dónde se usa
+    const fija = tipo === 'empresa' ? fijaEn(c.nombre) : [];
+    const uso = fija.length
+      ? `Empresa fija en ${fija.join(', ')}`
+      : tipo === 'empresa'
+        ? `Como ${(c.tipoEmpresa ?? 'empresa').toLowerCase()} en las estrategias${c.grupo === GRUPO_PRINCIPAL ? '' : `, con cambio de grupo a ${GRUPO_PRINCIPAL}`}`
+        : tipo === 'comisionista'
+          ? 'Paso de Comisiones de la orden'
+          : `Estrategia ${estrategiasPorTipo[tipo]?.join(', ') || '—'}`;
+    dato(dl, 'Dónde se usa', uso);
+
+    llenarContacto(c.contacto);
+    llenarCuentas(c.cuentas);
+
+    q('[data-f-activar]').textContent = c.activo ? 'Desactivar' : 'Reactivar';
+    // Se elimina solo si no tiene transacciones; una empresa fija en una estrategia tampoco se desactiva.
+    const motivo = fija.length ? `es la empresa fija en ${fija.join(', ')}` : conTransacciones(c) ? 'tiene transacciones' : '';
+    q<HTMLButtonElement>('[data-f-eliminar]').disabled = !!motivo;
+    q<HTMLButtonElement>('[data-f-activar]').disabled = !!fija.length && c.activo;
+    const nota = q('[data-f-eliminar-nota]');
+    nota.hidden = !motivo;
+    nota.textContent = !motivo ? '' : fija.length ? `No se puede eliminar ni desactivar porque ${motivo}. Cámbiala primero en Estrategias.` : `No se puede eliminar porque ${motivo}.${c.activo ? ' Desactíva' + (fem ? 'la' : 'lo') + ' para que ya no aparezca.' : ''}`;
+  }
+
+  function abrirFicha(codigo: string) {
+    actual = codigo;
+    llenarFicha(buscarReg(codigo));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => abrirForm(buscarReg(actual)));
+  for (const b of qa('[data-copiar]')) b.addEventListener('click', () => copiar(b.textContent!, b.hasAttribute('data-f-rfc') ? 'RFC' : 'Código'));
+
+  q('[data-f-activar]').addEventListener('click', async () => {
+    if (!puedeAdministrar()) return;
+    const c = buscarReg(actual);
+    if (c.activo) {
+      const ok = await confirmar({
+        titulo: `¿Desactivar ${info.nombre.toLowerCase()}?`,
+        mensaje: `Ya no aparecerá como opción en estrategias ni órdenes nuevas. Lo ya registrado no cambia y puedes reactivar${fem ? 'la' : 'lo'} cuando quieras.`,
+        aceptar: 'Desactivar',
+        tono: 'normal',
+        detalle: [['Nombre', c.nombre]],
+      });
+      if (!ok) return;
+    }
+    c.activo = !c.activo;
+    guardar();
+    render();
+    llenarFicha(c);
+    avisar(c.activo ? `${c.nombre} se reactivó` : `${c.nombre} se desactivó · Está en “${ao('Inactivos')}”`);
+  });
+
+  q('[data-f-eliminar]').addEventListener('click', async () => {
+    if (!puedeAdministrar()) return;
+    const c = buscarReg(actual);
+    const ok = await confirmar({
+      titulo: `¿Eliminar ${info.nombre.toLowerCase()}?`,
+      mensaje: 'Se borrará del directorio. Esta acción no se puede deshacer.',
+      aceptar: 'Eliminar',
+      detalle: [['Nombre', c.nombre], ['Código', c.codigo], ...(c.rfc ? [['RFC', c.rfc] as [string, string]] : [])],
+    });
+    if (!ok) return;
+    todas = todas.filter((x) => x.codigo !== c.codigo);
+    guardar();
+    ficha.close();
+    render();
+    avisar(`${c.nombre} se eliminó`);
+  });
+
+  // ---------- Nuevo / editar ----------
+  const form = q<HTMLFormElement>('[data-form]');
+  const f = formulario(form);
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement | null;
+  let editando: string | null = null;
+
+  // Comisionistas: clientes con casillas y filtro
+  const ulClientes = document.querySelector<HTMLElement>('[data-clientes-form]');
+  const contarClientes = () => (q('[data-clientes-marcados]').textContent = String(qa('input:checked', ulClientes!).length));
+  function llenarClientes(marcados: string[]) {
+    if (!ulClientes) return;
+    const nombres = cargarClientes().filter((c) => c.activo).map((c) => c.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+    ulClientes.replaceChildren(
+      ...[...new Set([...marcados, ...nombres])].map((n) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-fg-2 hover:bg-chip has-checked:text-fg"><input type="checkbox" class="size-3.5 accent-brand" /><span></span></label>';
+        const cb = q<HTMLInputElement>('input', li);
+        cb.value = n;
+        cb.checked = marcados.includes(n);
+        q('span', li).textContent = n;
+        return li;
+      }),
+    );
+    contarClientes();
+  }
+  ulClientes?.addEventListener('change', contarClientes);
+  document.querySelector<HTMLInputElement>('[data-filtrar-clientes]')?.addEventListener('input', (e) => {
+    const t = normalizar((e.target as HTMLInputElement).value);
+    for (const li of qa('li', ulClientes!)) li.hidden = !normalizar(li.textContent ?? '').includes(t);
+  });
+
+  function abrirForm(c?: Contraparte, sugerido = '') {
+    if (!puedeAdministrar()) return;
+    editando = c?.codigo ?? null;
+    f.limpiar();
+    llenarGrupos();
+    const filtro = document.querySelector<HTMLInputElement>('[data-filtrar-clientes]');
+    if (filtro) filtro.value = '';
+    q('[data-etiqueta-nombre]', form).textContent = tipo === 'comisionista' ? 'Nombre completo' : 'Razón social';
+    q('[data-form-titulo]').textContent = c ? `Editar ${info.nombre.toLowerCase()}` : `${fem ? 'Nueva' : 'Nuevo'} ${info.nombre.toLowerCase()}`;
+    q('[data-form-guardar]').textContent = c ? 'Guardar cambios' : 'Crear';
+    if (c) {
+      f.campo('nombre').value = c.nombre;
+      f.campo('rfc').value = c.rfc ?? '';
+      if (campo('grupo')) campo('grupo')!.value = c.grupo ?? '';
+      if (campo('tipoEmpresa')) campo('tipoEmpresa')!.value = c.tipoEmpresa ?? 'Receptora';
+      if (campo('representante')) campo('representante')!.value = c.representante ?? '';
+      if (campo('comision')) campo('comision')!.value = c.comision != null ? String(c.comision) : '';
+      f.llenarContacto(c.contacto);
+      for (const cu of c.cuentas) f.agregarCuenta(cu.banco, cu.clabe);
+    } else {
+      if (campo('grupo') && filtroGrupo?.value) campo('grupo')!.value = filtroGrupo.value;
+      if (campo('tipoEmpresa')) campo('tipoEmpresa')!.value = filtroTipo?.value || 'Receptora';
+      if (sugerido) {
+        if (PARECE_RFC.test(sugerido)) f.campo('rfc').value = sugerido.toUpperCase();
+        else f.campo('nombre').value = sugerido;
+      }
+    }
+    llenarClientes(c?.clientes ?? []);
+    formDialogo.showModal();
+    f.campo(c || !f.campo('nombre').value ? 'nombre' : 'rfc').focus();
+  }
+
+  q('[data-nuevo]').addEventListener('click', () => abrirForm());
+  q('[data-crear-desde-busqueda]').addEventListener('click', () => abrirForm(undefined, buscar.value.trim()));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nombre = f.campo('nombre').value.trim().replace(/\s+/g, ' ');
+    const rfc = f.campo('rfc').value.trim().toUpperCase();
+    const grupoTxt = campo('grupo')?.value.trim().replace(/\s+/g, ' ') ?? '';
+    // Si el grupo ya existe con otra escritura (mayúsculas, acentos), se usa el existente
+    const grupo = grupos.find((g) => normalizar(g.nombre) === normalizar(grupoTxt))?.nombre ?? grupoTxt;
+    const comTxt = campo('comision')?.value.replace(',', '.').replace('%', '').trim() ?? '';
+    const comision = Number(comTxt);
+
+    if (!nombre) f.marcar('nombre', tipo === 'comisionista' ? 'Escribe el nombre.' : 'Escribe la razón social.', f.campo('nombre'));
+    else {
+      const dup = delTipo().find((c) => c.codigo !== editando && normalizar(c.nombre) === normalizar(nombre));
+      if (dup) f.marcar('nombre', `Ya existe con ese nombre (${dup.codigo}).`, f.campo('nombre'));
+    }
+    if (!rfc && tipo === 'empresa') f.marcar('rfc', 'Escribe el RFC.', f.campo('rfc'));
+    else if (rfc && !RFC_VALIDO.test(rfc)) f.marcar('rfc', 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).', f.campo('rfc'));
+    else if (rfc) {
+      const dup = delTipo().find((c) => c.codigo !== editando && c.rfc === rfc);
+      if (dup) f.marcar('rfc', `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`, f.campo('rfc'));
+    }
+    if (tipo === 'empresa' && !grupo) f.marcar('grupo', 'Elige o escribe el grupo empresarial.', campo('grupo')!);
+    if (tipo === 'comisionista' && comTxt && (!(comision > 0) || comision > 100)) f.marcar('comision', 'Escribe un porcentaje entre 0 y 100, o déjalo vacío.', campo('comision')!);
+    const previo = editando ? buscarReg(editando) : undefined;
+    const cuentas = f.leerCuentas(previo?.cuentas);
+    if (f.hayErrores()) return;
+
+    const datos: Partial<Contraparte> = { nombre, rfc: rfc || undefined, contacto: f.leerContacto(), cuentas };
+    if (tipo === 'empresa') Object.assign(datos, { grupo, tipoEmpresa: campo('tipoEmpresa')!.value });
+    if (tipo === 'sindicato') datos.representante = campo('representante')!.value.trim() || undefined;
+    if (tipo === 'comisionista') Object.assign(datos, { comision: comTxt ? comision : undefined, clientes: qa<HTMLInputElement>('input:checked', ulClientes!).map((cb) => cb.value) });
+
+    // Grupo nuevo: se crea aquí mismo (comisión variable hasta que se defina en la pestaña Grupos)
+    const grupoNuevo = tipo === 'empresa' && !grupoDe(grupo);
+    if (grupoNuevo) {
+      grupos.push({ nombre: grupo, comision: null, activo: true });
+      guardarGrupos(grupos);
+    }
+
+    if (previo) {
+      Object.assign(previo, datos);
+      guardar();
+      llenarGrupos();
+      render();
+      formDialogo.close();
+      if (ficha.open) llenarFicha(previo);
+      avisar(grupoNuevo ? `Cambios guardados · Se creó el grupo ${grupo}` : 'Cambios guardados');
+    } else {
+      const max = Math.max(0, ...todas.filter((c) => c.tipo === tipo).map((c) => Number(c.codigo.split('-')[1])));
+      const nueva = { codigo: `${info.prefijo}-${String(max + 1).padStart(5, '0')}`, tipo, activo: true, montos: {}, ...datos } as Contraparte;
+      todas.push(nueva);
+      guardar();
+      llenarGrupos();
+      limpiarFiltros();
+      formDialogo.close();
+      const tr = tbody.querySelector<HTMLElement>(`[data-codigo="${nueva.codigo}"]`);
+      tr?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      animar(tr, 'animate-flash');
+      avisar(`${nombre} se creó como ${nueva.codigo}${grupoNuevo ? ` · Nuevo grupo: ${grupo}` : ''}`);
+    }
+  });
+
+  llenarGrupos();
+  render();
+</script>

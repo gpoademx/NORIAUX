@@ -1,11 +1,28 @@
 ---
+/**
+ * Acciones del encabezado de la orden: "Editar" a la vista y lo demás en el menú ⋮,
+ * para que el encabezado quepa en una línea y deje el alto de la pantalla al contenido.
+ */
 import Icon from './Icon.astro';
 
 const btn =
-  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3.5 text-[0.8125rem] font-medium text-fg no-underline transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+  'inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3.5 text-[0.8125rem] font-medium text-fg no-underline transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+const item =
+  'flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-[0.8125rem] text-fg-2 transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
 ---
 
-<a href="/" class={btn}><Icon name="pencil" size={14} strokeWidth={1.8} />Editar</a>
-<button type="button" class={btn}><Icon name="dollar" size={14} strokeWidth={1.8} />Solicitar financiamiento</button>
-<button type="button" class={btn}><Icon name="arrows" size={14} strokeWidth={1.8} />Cambio de grupo</button>
-<button type="button" onclick="window.print()" class={btn}><Icon name="printer" size={14} strokeWidth={1.8} />Imprimir</button>
+<a href="/orden" class={btn}><Icon name="pencil" size={14} strokeWidth={1.8} />Editar</a>
+<button type="button" popovertarget="mas-opciones" aria-label="Más opciones" title="Más opciones" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-strong transition [anchor-name:--mas-opciones] hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring">
+  <Icon name="kebab" size={16} />
+</button>
+<div
+  id="mas-opciones"
+  popover
+  role="menu"
+  aria-label="Más opciones de la orden"
+  class="m-0 mt-2 w-60 rounded-xl border border-line bg-panel p-1.5 text-fg shadow-2xl shadow-black/60 [position-anchor:--mas-opciones] [position-area:bottom_span-left]"
+>
+  <button type="button" role="menuitem" class={item}><Icon name="dollar" size={15} strokeWidth={1.8} class="text-muted" />Solicitar financiamiento</button>
+  <button type="button" role="menuitem" class={item}><Icon name="arrows" size={15} strokeWidth={1.8} class="text-muted" />Cambio de grupo</button>
+  <button type="button" role="menuitem" onclick="window.print()" class={item}><Icon name="printer" size={15} strokeWidth={1.8} class="text-muted" />Imprimir</button>
+</div>

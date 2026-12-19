@@ -10,7 +10,7 @@ import NumerosOrden from '../components/NumerosOrden.astro';
 
 /** Movimientos a revisar. Textos y montos se llenan en el navegador. */
 const movimientos: { id: string; icon: IconName; tag: string; tagClass: string; href: string; paso: string }[] = [
-  { id: 'resumen', icon: 'list', tag: 'MXN', tagClass: 'bg-brand-tint text-[#c7d6ff] border-brand/60', href: '/', paso: 'Ingresos' },
+  { id: 'resumen', icon: 'list', tag: 'MXN', tagClass: 'bg-brand-tint text-[#c7d6ff] border-brand/60', href: '/orden', paso: 'Ingresos' },
   { id: 'traslado', icon: 'arrows', tag: 'Traslado', tagClass: 'bg-[#3b2a63] text-[#d6c4ff] border-[#7c5cc4]', href: '/traslados', paso: 'Traslados' },
   { id: 'comision', icon: 'percent', tag: 'Comisión', tagClass: 'bg-ok-bg text-ok-fg border-ok', href: '/comisiones', paso: 'Comisiones' },
   { id: 'retorno', icon: 'pawn', tag: 'Retorno', tagClass: 'bg-ok-bg text-ok-fg border-ok', href: '/dispersiones', paso: 'Dispersiones' },
@@ -27,8 +27,8 @@ const outline =
     </OrderHeader>
     <Stepper current={6} />
 
-    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section class="min-w-0 rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel p-4 sm:p-6" aria-labelledby="rev-title">
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_320px] md:grid-rows-[minmax(0,1fr)] md:pb-4 md:*:max-h-full md:*:min-h-0 md:*:overflow-y-auto md:*:overscroll-contain">
+      <section class="min-w-0 rounded-xl border border-line-soft bg-panel p-4 sm:p-6" aria-labelledby="rev-title">
         <!-- Encabezado -->
         <div class="flex items-center gap-4 border-b border-line-soft pb-4 sm:gap-5">
           <span class="grid size-14 shrink-0 place-items-center rounded-xl bg-[#3a4559] text-fg"><Icon name="check-square" size={30} strokeWidth={2} /></span>

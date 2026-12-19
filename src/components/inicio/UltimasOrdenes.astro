@@ -1,0 +1,71 @@
+---
+/**
+ * Últimas órdenes. El ejecutivo ve las suyas; el aprobador, las del equipo (con la columna de ejecutivo).
+ * Las columnas responden al ancho de la propia tarjeta (container queries), no al de la pantalla:
+ *  - angosta: 2 columnas (cliente | monto, y debajo número | estado)
+ *  - @lg: número | cliente | monto | estado      - @3xl: + fecha      - @4xl (equipo): + ejecutivo
+ * En escritorio ocupa el alto que quede libre y la lista hace scroll por dentro; fuera de escritorio
+ * se muestran solo las 5 más recientes para no alargar la página.
+ */
+import Icon from '../Icon.astro';
+import { recientes, estiloEstado, mxn } from '../../data/inicio';
+import EtiquetasEstrategia from './EtiquetasEstrategia.astro';
+
+interface Props {
+  equipo?: boolean;
+  class?: string;
+}
+
+const { equipo = false, class: className } = Astro.props;
+const uid = equipo ? 'recientes-equipo' : 'recientes-propias';
+
+// Columna de cada dato en las vistas anchas (literales para que Tailwind las genere).
+const col = equipo
+  ? { monto: '@lg:col-start-3 @4xl:col-start-4', fecha: '@3xl:col-start-4 @4xl:col-start-5', estado: '@lg:col-start-4 @3xl:col-start-5 @4xl:col-start-6' }
+  : { monto: '@lg:col-start-3', fecha: '@3xl:col-start-4', estado: '@lg:col-start-4 @3xl:col-start-5' };
+---
+
+<section aria-labelledby={uid} class:list={['@container flex flex-col rounded-xl border border-line-soft bg-panel p-3 sm:p-4', className]}>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <h2 id={uid} class="m-0 flex flex-1 items-center gap-2 text-[0.9375rem] font-bold">
+      <Icon name="doc" size={16} class="text-muted" />{equipo ? 'Últimas órdenes del equipo' : 'Tus últimas órdenes'}
+    </h2>
+    <span title="Esta pantalla es la siguiente por rediseñar" class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-soft opacity-60">
+      Ver historial<span class="rounded-full border border-line-strong px-1.5 text-[0.625rem] text-muted">Próximamente</span>
+    </span>
+  </div>
+  <ul class="-mx-1 m-0 mt-1.5 list-none divide-y divide-line-soft p-0 px-1 escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto escritorio:overscroll-contain">
+    {
+      recientes.map((o, i) => (
+        <li class:list={[i >= 5 && 'hidden escritorio:block']}>
+          <a
+            href="/aprobacion"
+            data-abrir-orden
+            data-orden={o.orden}
+            data-cliente={o.cliente}
+            data-monto={o.monto}
+            class:list={[
+              'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-md px-1.5 py-2 no-underline transition hover:bg-card focus-visible:outline-2 focus-visible:outline-brand-ring',
+              '@lg:grid-cols-[5rem_minmax(0,1fr)_7.5rem_6.5rem]',
+              '@3xl:grid-cols-[5rem_minmax(0,1fr)_7.5rem_5.5rem_6.5rem]',
+              equipo && '@4xl:grid-cols-[5rem_minmax(0,1fr)_8.5rem_7.5rem_5.5rem_6.5rem]',
+            ]}
+          >
+            <span class="flex min-w-0 items-center gap-2 @lg:col-start-2 @lg:row-start-1">
+              <span class="truncate text-[0.8125rem] font-medium text-fg">{o.cliente}</span>
+              <EtiquetasEstrategia estrategias={o.estrategias} />
+              {equipo && <span class="hidden shrink-0 text-xs text-muted @lg:inline @4xl:hidden">· {o.ejecutivo}</span>}
+            </span>
+            <span class:list={['text-right text-[0.8125rem] font-semibold text-fg tabular-nums @lg:row-start-1', col.monto]}>{mxn(o.monto)}</span>
+            <span class="min-w-0 truncate text-xs text-muted tabular-nums @lg:col-start-1 @lg:row-start-1 @lg:text-[0.8125rem] @lg:font-semibold @lg:text-fg">
+              <span class="@lg:hidden">Orden </span>{o.orden}{equipo && <span class="@lg:hidden"> · {o.ejecutivo}</span>}
+            </span>
+            <span class:list={['justify-self-end rounded-full border px-2 py-px text-[0.6875rem] font-medium @lg:row-start-1', col.estado, estiloEstado[o.estado]]}>{o.estado}</span>
+            <span class:list={['hidden text-xs text-muted @3xl:row-start-1 @3xl:block', col.fecha]}>{o.fecha}</span>
+            {equipo && <span class="hidden truncate text-xs text-fg-2 @4xl:col-start-3 @4xl:row-start-1 @4xl:block">{o.ejecutivo}</span>}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>

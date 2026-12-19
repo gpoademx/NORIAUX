@@ -1,0 +1,45 @@
+---
+/** Formulario (Clientes y Contrapartes): contacto y cuentas bancarias. La lógica está en formulario() de lib/directorio. */
+import Icon from '../Icon.astro';
+import { fieldClass, labelClass } from '../field';
+import { errorCampo } from './estilos';
+import { bancosDirectorio } from '../../data/contrapartes';
+---
+
+<fieldset class="m-0 grid gap-3 rounded-xl border border-line bg-well p-4 sm:grid-cols-2">
+  <legend class="float-left mb-1 w-full p-0 text-[0.8125rem] font-semibold">Contacto <span class="font-normal text-muted">(opcional)</span></legend>
+  <label class:list={[labelClass, 'sm:col-span-2']}>
+    <span>Nombre</span>
+    <input name="contactoNombre" autocomplete="name" class={fieldClass} />
+  </label>
+  <label class={labelClass}>
+    <span>Correo</span>
+    <input name="email" type="email" autocomplete="email" class={fieldClass} aria-describedby="err-email" />
+    <span id="err-email" data-error-de="email" hidden class={errorCampo}></span>
+  </label>
+  <label class={labelClass}>
+    <span>Teléfono</span>
+    <input name="telefono" type="tel" autocomplete="tel" class={fieldClass} />
+  </label>
+</fieldset>
+
+<fieldset class="m-0 rounded-xl border border-line bg-well p-4">
+  <legend class="float-left mb-2 w-full p-0 text-[0.8125rem] font-semibold">Cuentas bancarias <span class="font-normal text-muted">(opcional)</span></legend>
+  <ul data-cuentas-form class="m-0 flex list-none flex-col gap-2 p-0 empty:hidden"></ul>
+  <span data-error-de="cuentas" hidden class:list={[errorCampo, 'mt-2 block']}></span>
+  <button type="button" data-agregar-cuenta class="mt-2 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring">
+    <Icon name="plus" size={14} strokeWidth={2.2} />Agregar cuenta
+  </button>
+</fieldset>
+
+<datalist id="lista-bancos">{bancosDirectorio.map((b) => <option value={b} />)}</datalist>
+
+<template id="tpl-cuenta">
+  <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-start gap-2">
+    <input name="banco" list="lista-bancos" autocomplete="off" placeholder="Banco" aria-label="Banco" class:list={[fieldClass, 'h-10 px-2 text-[0.8125rem]']} />
+    <input name="clabe" inputmode="numeric" maxlength="18" placeholder="CLABE (18 dígitos)" aria-label="CLABE" class:list={[fieldClass, 'h-10 font-mono text-[0.8125rem]']} />
+    <button type="button" data-quitar-cuenta aria-label="Quitar cuenta" class="grid size-10 cursor-pointer place-items-center rounded-lg text-muted hover:bg-chip hover:text-red-400 focus-visible:outline-2 focus-visible:outline-brand-ring">
+      <Icon name="x" size={16} strokeWidth={2.2} />
+    </button>
+  </li>
+</template>

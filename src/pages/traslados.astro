@@ -39,9 +39,9 @@ const badge =
     </OrderHeader>
     <Stepper current={4} />
 
-    <main data-layout class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:data-[panel=open]:grid-cols-[minmax(0,1fr)_340px] lg:data-[panel=open]:grid-cols-[minmax(0,1fr)_380px]">
+    <main data-layout class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:data-[panel=open]:grid-cols-[minmax(0,1fr)_340px] lg:data-[panel=open]:grid-cols-[minmax(0,1fr)_380px] md:grid-rows-[minmax(0,1fr)] md:pb-4 md:*:max-h-full md:*:min-h-0 md:*:overflow-y-auto md:*:overscroll-contain">
       <!-- Diagrama -->
-      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel">
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line-soft bg-panel">
         <div class="flex items-center gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
           <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="arrows" size={24} /></span>
           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -115,7 +115,7 @@ const badge =
       </section>
 
       <!-- Panel de configuración (columna a la derecha) -->
-      <aside data-panel hidden aria-labelledby="panel-title" class="animate-slide-left rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel md:sticky md:top-4">
+      <aside data-panel hidden aria-labelledby="panel-title" class="animate-slide-left rounded-xl border border-line-soft bg-panel md:sticky md:top-4">
         <div class="flex items-start gap-3.5 px-4 pt-4 pb-2 sm:px-5">
           <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="arrows" size={24} /></span>
           <div class="min-w-0 flex-1">

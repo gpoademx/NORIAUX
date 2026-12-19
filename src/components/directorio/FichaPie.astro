@@ -1,0 +1,22 @@
+---
+/** Pie de la ficha: desactivar / eliminar (solo aprobación y admins) o, para el ejecutivo, a quién pedírselo. */
+import Icon from '../Icon.astro';
+import { botonSecundario, botonEliminar, soloAdministra } from './estilos';
+
+interface Props {
+  /** p. ej. "este cliente" */
+  que: string;
+}
+const { que } = Astro.props;
+---
+
+<div class:list={['flex flex-col gap-2 border-t border-line-soft px-5 py-3', soloAdministra]}>
+  <div class="flex flex-wrap gap-2">
+    <button type="button" data-f-activar class:list={[botonSecundario, 'flex-1']}></button>
+    <button type="button" data-f-eliminar class={botonEliminar}><Icon name="trash" size={15} />Eliminar</button>
+  </div>
+  <p data-f-eliminar-nota hidden class="m-0 text-[0.6875rem] text-muted"></p>
+</div>
+<p class="m-0 hidden border-t border-line-soft px-5 py-3 text-xs text-muted in-data-[rol=ejecutivo]:block">
+  Para corregir datos o dar de baja {que}, pídeselo a alguien de aprobación o a un admin.
+</p>

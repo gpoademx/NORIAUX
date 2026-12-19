@@ -1,35 +1,39 @@
 @import "tailwindcss";
 
+/* Desde tablet: el contenido ocupa exactamente la pantalla y nunca hace scroll la página;
+   lo que no cabe hace scroll dentro de su propia caja. En celular la página hace scroll normal. */
+@custom-variant escritorio (@media (min-width: 48rem));
+
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
 
   /* Superficies */
-  --color-ink: #0a1120;
-  --color-band: #0c1424;
-  --color-rail: #0d1526;
-  --color-panel-hi: #121d31;
-  --color-panel: #0f182a;
-  --color-card: #111b2e;
-  --color-well: #0e1729;
-  --color-field: #0c1526;
-  --color-chip: #23304a;
+  --color-ink: #05070d;
+  --color-band: #080b14;
+  --color-rail: #070a12;
+  --color-panel-hi: #172135;
+  --color-panel: #111a2b;
+  --color-card: #131c2e;
+  --color-well: #0c1321;
+  --color-field: #0d1524;
+  --color-chip: #1f2a40;
 
   /* Bordes */
-  --color-line: #2b3954;
-  --color-line-soft: #24314b;
-  --color-line-strong: #3a4763;
+  --color-line: #26324a;
+  --color-line-soft: #1e283b;
+  --color-line-strong: #36445f;
   --color-line-open: #3a4d73;
 
   /* Texto */
-  --color-fg: #e8edf7;
-  --color-fg-2: #dce3f0;
-  --color-muted: #c9d3e6;
+  --color-fg: #f5f7fb;
+  --color-fg-2: #d3dae7;
+  --color-muted: #9ba7bd;
 
   /* Marca y estados */
-  --color-brand: #2563eb;
-  --color-brand-ring: #5b93ff;
-  --color-brand-soft: #6aa2ff;
-  --color-brand-tint: #16264a;
+  --color-brand: #2f6bff;
+  --color-brand-ring: #6b9bff;
+  --color-brand-soft: #7fa8ff;
+  --color-brand-tint: #121d38;
   --color-step: #4a5670;
   --color-ok: #3fa36b;
   --color-ok-bg: #12301f;
@@ -78,6 +82,8 @@
   --animate-toast: toast 0.3s var(--ease-salida) both;
   --animate-marcha: marcha 0.7s linear infinite;         /* línea punteada que "fluye" */
   --animate-latido: latido 1.8s ease-in-out infinite;    /* algo listo para continuar */
+  --animate-campana: campana 4s ease-in-out infinite;    /* hay notificaciones sin leer: se balancea y descansa */
+  --animate-aviso: aviso 2s ease-out infinite;           /* onda que sale del contador de la campana */
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(10px); }
@@ -119,10 +125,30 @@
     0%, 100% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0.45); }
     50% { box-shadow: 0 0 0 8px rgb(74 222 128 / 0); }
   }
+  @keyframes campana {
+    0%, 14%, 100% { transform: none; }
+    2% { transform: rotate(16deg); }
+    4% { transform: rotate(-14deg); }
+    6% { transform: rotate(10deg); }
+    8% { transform: rotate(-6deg); }
+    10% { transform: rotate(3deg); }
+  }
+  @keyframes aviso {
+    0% { box-shadow: 0 0 0 0 rgb(91 147 255 / 0.6); }
+    70%, 100% { box-shadow: 0 0 0 7px rgb(91 147 255 / 0); }
+  }
   @keyframes toast {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
+}
+
+/* Fondo: un brillo muy tenue de la marca arriba a la derecha (da profundidad sin distraer). */
+body {
+  background-image:
+    radial-gradient(56rem 28rem at 100% -8%, rgb(47 107 255 / 0.09), transparent 65%),
+    radial-gradient(40rem 22rem at 0% 108%, rgb(34 211 238 / 0.04), transparent 60%);
+  background-attachment: fixed;
 }
 
 /* Transición entre pasos (navegadores que la soportan): la barra lateral, el encabezado y los

@@ -1,39 +1,151 @@
 ---
 import Icon, { type IconName } from './Icon.astro';
 
-const items: { label: string; icon: IconName; href?: string }[] = [
-  { label: 'Inicio', icon: 'home' },
-  { label: 'Órdenes', icon: 'doc', href: '/' },
-  { label: 'Clientes', icon: 'user' },
-  { label: 'Transferencias', icon: 'arrows' },
-  { label: 'Estrategias', icon: 'branch', href: '/estrategias' },
-  { label: 'Reportes', icon: 'chart' },
-  { label: 'Base de datos', icon: 'database' },
-  { label: '[SECCIÓN]', icon: 'circle' },
+/**
+ * Menú principal, agrupado por lo que la persona viene a hacer.
+ * En celular es una barra superior con íconos; en tablet, un riel de íconos;
+ * en escritorio (≥ 80rem), un menú con nombres y grupos.
+ *
+ * `solo`: la opción solo la ve ese rol (el rol está en <html data-rol>, ver Layout).
+ * Pendientes: solo el aprobador. Incidencias: solo los administradores de sistemas.
+ * Las opciones sin `href` aún no existen en FLUJO: se muestran tenues con "Pronto".
+ */
+type Item = { label: string; icon: IconName; href?: string; solo?: 'aprobador' | 'admin' };
+const grupos: { titulo: string; items: Item[] }[] = [
+  {
+    titulo: 'Operación',
+    items: [
+      { label: 'Inicio', icon: 'home', href: '/' },
+      { label: 'Órdenes', icon: 'doc', href: '/orden' },
+      { label: 'Pendientes', icon: 'check-square', solo: 'aprobador' },
+      { label: 'Tesorería', icon: 'wallet', href: '/tesoreria' },
+      { label: 'Transferencias', icon: 'arrows' },
+    ],
+  },
+  {
+    titulo: 'Catálogos',
+    items: [
+      { label: 'Directorio', icon: 'user', href: '/directorio' },
+      { label: 'Estrategias', icon: 'branch', href: '/estrategias' },
+    ],
+  },
+  {
+    titulo: 'Análisis y sistema',
+    items: [
+      { label: 'Reportes', icon: 'chart' },
+      { label: 'Incidencias', icon: 'lifebuoy', solo: 'admin' },
+      { label: 'Base de datos', icon: 'database' },
+    ],
+  },
+];
+const items = grupos.flatMap((g) => g.items);
+
+// Inicio es "/"; las secciones con página propia se reconocen por su ruta;
+// cualquier otra ruta pertenece al flujo de Órdenes.
+const ruta = Astro.url.pathname.replace(/\/$/, '');
+const secciones = items.map((it) => it.href).filter((h): h is string => !!h && h !== '/' && h !== '/orden');
+const activa = ruta === '' ? '/' : (secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? '/orden');
+
+// Clases literales para que Tailwind las genere.
+const soloClass = {
+  aprobador: 'in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden',
+  admin: 'in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden',
+};
+
+const roles = [
+  { valor: 'ejecutivo', nombre: 'Ejecutivo' },
+  { valor: 'aprobador', nombre: 'Aprobador' },
+  { valor: 'admin', nombre: 'Admin' },
 ];
 
-// Secciones con página propia; cualquier otra ruta pertenece al flujo de Órdenes.
-const ruta = Astro.url.pathname.replace(/\/$/, '');
-const secciones = items.map((it) => it.href).filter((h): h is string => !!h && h !== '/');
-const activa = secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? '/';
-
-const linkClass = 'grid size-11 shrink-0 place-items-center rounded-[0.625rem] text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
+const linkClass =
+  'group/link relative flex size-11 shrink-0 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring xl:h-9 xl:w-full xl:justify-start xl:px-3';
+const activoClass =
+  'bg-brand/12 text-fg hover:bg-brand/15 before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:rounded-full before:bg-brand-soft before:shadow-[0_0_12px] before:shadow-brand max-md:before:hidden md:max-xl:before:-left-3.5';
 ---
 
 <nav
   aria-label="Navegación principal"
-  class="flex shrink-0 items-center gap-2 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail px-3 py-2 md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:gap-2.5 md:overflow-visible md:border-r md:border-b-0 md:px-0 md:pt-5 md:pb-6"
+  class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-y-auto md:border-r md:border-b-0 md:px-0 md:py-5 xl:w-60 xl:items-stretch xl:px-4"
 >
-  <a href="/" aria-label="Inicio de la aplicación" class="grid size-11 shrink-0 place-items-center text-[1.625rem] font-extrabold text-brand-soft no-underline md:mb-4">K</a>
+  <!-- Marca -->
+  <a href="/" aria-label="Inicio de la aplicación" class="flex shrink-0 items-center gap-2.5 no-underline md:mb-6 xl:px-1">
+    <span class="grid size-9 place-items-center rounded-[0.625rem] bg-linear-to-br from-brand-soft to-brand text-base font-extrabold text-white shadow-[0_0_24px] shadow-brand/35 ring-1 ring-white/15">K</span>
+    <span class="hidden xl:block">
+      <span class="block text-[0.9375rem] leading-tight font-bold tracking-tight text-fg">NORIA</span>
+      <span class="block text-[0.6875rem] leading-tight text-muted">Operación financiera</span>
+    </span>
+  </a>
+
   {
-    items.map((it) => (
-      <a href={it.href ?? '#'} aria-label={it.label} title={it.label} aria-current={it.href === activa ? 'page' : undefined} class:list={[linkClass, it.href === activa && 'bg-brand text-white hover:bg-brand hover:text-white']}>
-        <Icon name={it.icon} />
-      </a>
+    grupos.map((g, i) => (
+      <div class="contents xl:mb-5 xl:flex xl:flex-col xl:gap-0.5">
+        {i > 0 && <span aria-hidden="true" class="hidden h-px w-7 shrink-0 bg-line-soft md:my-2 md:block xl:hidden" />}
+        <p class="hidden px-3 pb-1.5 text-[0.6875rem] font-semibold tracking-wider text-muted/70 uppercase xl:block">{g.titulo}</p>
+        {g.items.map((it) => (
+          <a
+            href={it.href ?? '#'}
+            aria-label={it.label}
+            title={it.href ? it.label : `${it.label} · Próximamente`}
+            aria-disabled={it.href ? undefined : 'true'}
+            aria-current={it.href === activa ? 'page' : undefined}
+            class:list={[linkClass, it.href === activa && activoClass, !it.href && 'opacity-55', it.solo && soloClass[it.solo]]}
+          >
+            <Icon name={it.icon} class:list={['size-5 shrink-0 xl:size-[1.125rem]', it.href === activa && 'text-brand-soft']} />
+            <span class="hidden flex-1 truncate xl:block">{it.label}</span>
+          </a>
+        ))}
+      </div>
     ))
   }
+
   <div class="flex-1"></div>
-  <button type="button" aria-label="Perfil de usuario" class="grid size-11 shrink-0 place-items-center rounded-full">
-    <span class="grid size-9 place-items-center rounded-full border border-line-strong bg-chip text-xs font-semibold">PF</span>
-  </button>
+
+  <!-- Perfil + vista de ejemplo (mientras no hay inicio de sesión, el rol se elige aquí) -->
+  <div class="flex shrink-0 items-center xl:flex-col xl:items-stretch xl:gap-3 xl:rounded-xl xl:border xl:border-line-soft xl:bg-white/[0.02] xl:p-3">
+    <div class="flex items-center gap-2.5">
+      <button type="button" popovertarget="vista-rol" aria-label="Paola Felix · cambiar vista" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong focus-visible:outline-2 focus-visible:outline-brand-ring xl:pointer-events-none">PF</button>
+      <span class="hidden min-w-0 xl:block">
+        <span class="block truncate text-sm font-medium text-fg">Paola Felix</span>
+        <span class="block text-xs text-muted">
+          Vista: <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden">Ejecutivo</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden">Aprobador</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">Admin. sistemas</span>
+        </span>
+      </span>
+    </div>
+    <!-- En escritorio va fijo en la tarjeta; en pantallas chicas se abre al tocar el avatar -->
+    <fieldset
+      id="vista-rol"
+      popover
+      class="m-auto w-64 rounded-xl border border-line bg-panel p-4 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/40 xl:static xl:inset-auto xl:m-0 xl:block xl:h-auto xl:w-auto xl:overflow-visible xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
+    >
+      <legend class="float-left mb-3 w-full text-sm font-semibold xl:sr-only">Ver la aplicación como</legend>
+      <span class="clear-both grid grid-cols-3 rounded-lg bg-ink/60 p-0.5 ring-1 ring-line-soft">
+        {
+          roles.map((r) => (
+            <label class="cursor-pointer rounded-md py-1 text-center text-[0.6875rem] font-medium text-muted transition-colors hover:text-fg has-checked:bg-chip has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-brand-ring">
+              <input type="radio" name="rol" value={r.valor} class="sr-only" />
+              {r.nombre}
+            </label>
+          ))
+        }
+      </span>
+    </fieldset>
+  </div>
 </nav>
+
+<script>
+  // Vista de ejemplo: cambia el rol de toda la app y lo recuerda. Avisa con el evento "flujo:rol".
+  const html = document.documentElement;
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="rol"]')) {
+    r.checked = r.value === html.dataset.rol;
+    r.addEventListener('change', () => {
+      html.dataset.rol = r.value;
+      localStorage.setItem('flujo:rol', r.value);
+      document.dispatchEvent(new CustomEvent('flujo:rol', { detail: r.value }));
+    });
+  }
+  // Las opciones que aún no existen no navegan.
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('nav a[aria-disabled="true"]')) {
+    a.addEventListener('click', (e) => e.preventDefault());
+  }
+</script>

@@ -1,217 +1,521 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import AppShell from '../components/AppShell.astro';
-import OrderHeader from '../components/OrderHeader.astro';
-import OrderFooter from '../components/OrderFooter.astro';
-import Stepper from '../components/Stepper.astro';
-import SectionCard from '../components/SectionCard.astro';
-import TextField from '../components/TextField.astro';
-import SelectField from '../components/SelectField.astro';
-import IngresosOrden from '../components/IngresosOrden.astro';
-import IngresosDrawer from '../components/IngresosDrawer.astro';
-import Button from '../components/Button.astro';
 import Icon from '../components/Icon.astro';
-import NumerosOrden from '../components/NumerosOrden.astro';
-import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../data/orden';
+import NuevaOrdenForm from '../components/NuevaOrdenForm.astro';
+import Notificaciones from '../components/inicio/Notificaciones.astro';
+import UltimasOrdenes from '../components/inicio/UltimasOrdenes.astro';
+import EtiquetasEstrategia from '../components/inicio/EtiquetasEstrategia.astro';
+import { usuario, borradores, porAprobar, embudo, equipo, pasosNombre, pasosHref, mxn } from '../data/inicio';
+
+const frecuentes = ['360 CONFORT', 'A.C. POLLO NORESTE', 'COMERCIAL NORTEÑA'];
+
+const tarjeta = 'rounded-xl border border-line-soft bg-panel';
+const titulo = 'm-0 flex items-center gap-2 text-[0.9375rem] font-bold';
+const botonFila =
+  'inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg no-underline transition hover:border-brand-ring hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+const botonContinuar =
+  'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white no-underline transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+/** Ancho del contenido: crece con el monitor (la letra base también crece, ver Layout). */
+const ancho = 'mx-auto w-full max-w-[96rem]';
+
+const montoPorAprobar = porAprobar.reduce((a, o) => a + o.monto, 0);
+const atrasadas = porAprobar.filter((o) => o.horas >= 24).length;
+const conIncidencias = porAprobar.filter((o) => o.incidencias > 0).length;
+const maxEmbudo = Math.max(...embudo.map((e) => e.cantidad));
+const espera = (h: number) => (h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h`);
+const tonoEspera = (h: number) =>
+  h >= 48 ? 'border-transparent bg-danger/12 text-danger-fg' : h >= 24 ? 'border-transparent bg-warn/12 text-warn-fg' : 'border-transparent bg-white/5 text-fg-2';
 ---
 
-<Layout title="Gestión de orden · Paso 1 · Datos, origen e ingresos" description="Registro de una orden: datos generales, origen de los recursos e ingresos recibidos.">
+<Layout title="Inicio · NORIA" description="Empieza una orden nueva, retoma las que dejaste a medias y revisa tus notificaciones.">
   <AppShell>
-    <OrderHeader />
-    <Stepper current={1} />
+    <header class="px-4 pt-4 pb-3 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2']}>
+        <div class="min-w-0">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl"><span data-saludo>Hola</span>, {usuario.nombre}</h1>
+          <p class="m-0 text-xs text-muted">
+            <span data-hoy></span>
+            <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden"> · Esto es lo que tienes hoy.</span>
+            <span class="in-data-[rol=ejecutivo]:hidden"> · Así van las órdenes del equipo.</span>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Campana: abre el drawer de notificaciones. Con pendientes se balancea cada pocos segundos. -->
+          <button
+            type="button"
+            data-campana
+            data-pendientes="false"
+            aria-haspopup="dialog"
+            aria-label="Notificaciones"
+            class="group relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-strong text-fg transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring data-[pendientes=true]:border-brand/60 data-[pendientes=true]:bg-brand-tint/50"
+          >
+            <span class="grid origin-top group-data-[pendientes=true]:animate-campana group-hover:animate-none"><Icon name="bell" size={18} /></span>
+            <span data-campana-badge hidden class="animate-aviso absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-5 font-bold text-white tabular-nums ring-2 ring-ink"></span>
+          </button>
+          <button
+            type="button"
+            data-abrir-nueva
+            class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring in-data-[rol=ejecutivo]:hidden"
+          >
+            <Icon name="plus" size={16} strokeWidth={2.2} />Nueva orden
+          </button>
+        </div>
+      </div>
+    </header>
 
-    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div class="flex min-w-0 flex-col gap-3">
-        <!-- Datos de la orden -->
-        <SectionCard id="datos" title="Datos de la orden" description="Información general de la operación." icon="list" open>
-          <form data-form="datos" novalidate class="flex flex-col gap-4">
-            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
-              <TextField label="Orden" name="orden" value="20.20.20" required />
-              <SelectField label="Cliente" name="cliente" options={clientes} value="360 CONFORT" required />
-              <SelectField label="Tipo de operación" name="tipo" options={tiposOperacion} value="Comisión" required />
-              <TextField label="Fecha de la orden" name="fecha" type="date" value="2026-11-19" required />
-              <TextField label="Monto de la orden" name="monto" value="$2,300,000.00" inputmode="decimal" required monto />
-              <SelectField label="Moneda" name="moneda" options={monedas} value="MXN" required />
+    <main class="flex-1 px-4 pb-4 sm:px-6">
+      <!-- ================= VISTA EJECUTIVO ================= -->
+      <div class:list={[ancho, 'flex flex-col gap-3 in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden escritorio:h-full *:animate-rise *:nth-2:[animation-delay:70ms]']}>
+        <!-- Nueva orden: barra delgada; en pantallas anchas todo cabe en una línea -->
+        <section aria-labelledby="nueva-titulo" class="@container shrink-0 rounded-xl border border-brand/50 bg-linear-to-r from-brand-tint to-panel p-3 sm:px-4">
+          <div class="flex flex-col gap-2.5 @3xl:flex-row @3xl:items-center @3xl:gap-4">
+            <h2 id="nueva-titulo" class="m-0 flex shrink-0 items-center gap-2.5 text-[0.9375rem] font-bold">
+              <span class="grid size-8 place-items-center rounded-lg bg-brand text-white shadow-md shadow-brand/30"><Icon name="plus" size={18} strokeWidth={2.4} /></span>
+              Nueva orden
+            </h2>
+            <div class="min-w-0 flex-1">
+              <NuevaOrdenForm id="nueva-ejecutivo" frecuentes={frecuentes} />
             </div>
-            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Completa todos los campos obligatorios.</p>
-            <div class="flex flex-wrap justify-end gap-3">
-              <Button variant="ghost" data-cancel>Cancelar</Button>
-              <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
-            </div>
-          </form>
-        </SectionCard>
+          </div>
+        </section>
 
-        <!-- Origen -->
-        <SectionCard id="origen" title="Origen" description="Define la empresa y la cuenta bancaria de origen de los recursos." icon="columns">
-          <form data-form="origen" novalidate class="flex flex-col gap-4">
-            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
-              <SelectField label="Empresa de origen" name="origenEmpresa" options={empresas} placeholder="Selecciona una empresa" required />
-              <SelectField label="Cuenta bancaria" name="origenCuenta" options={cuentasOrigen} placeholder="Selecciona una cuenta" required />
-            </div>
-            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Selecciona la empresa y la cuenta de origen.</p>
-            <div class="flex flex-wrap justify-end gap-3">
-              <Button variant="ghost" data-cancel>Cancelar</Button>
-              <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
-            </div>
-          </form>
-        </SectionCard>
+        <!-- Continuar arriba; últimas órdenes ocupa el resto del alto. Las notificaciones viven en el drawer. -->
+        <div class="flex min-w-0 flex-col gap-3 escritorio:min-h-0 escritorio:flex-1">
+          <!-- Continúa donde te quedaste: filas compactas -->
+          <section aria-labelledby="continua-titulo" class:list={[tarjeta, '@container shrink-0 p-3 sm:p-4']}>
+            <h2 id="continua-titulo" class={titulo}>
+              <Icon name="clock" size={16} class="text-muted" />Continúa donde te quedaste
+              <span data-borradores-total class="rounded-full bg-chip px-2 py-px text-[0.6875rem] font-semibold text-fg-2">{borradores.length}</span>
+            </h2>
+            <ul data-borradores class="m-0 mt-1 list-none divide-y divide-line-soft p-0">
+              {
+                borradores.map((b) => (
+                  <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2 @2xl:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]">
+                    <div class="min-w-0">
+                      <p class="m-0 flex items-center gap-2">
+                        <span class="truncate text-[0.8125rem] font-semibold">{b.cliente}</span>
+                        <EtiquetasEstrategia estrategias={b.estrategias} />
+                      </p>
+                      <p class="m-0 truncate text-xs text-muted">Orden {b.orden} · {mxn(b.monto)} · Editada {b.editado.toLowerCase()}</p>
+                    </div>
+                    <div class="col-span-2 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
+                      <div class="flex gap-0.5" aria-hidden="true">
+                        {pasosNombre.map((_, i) => <span class:list={['h-1 flex-1 rounded-full', i < b.paso - 1 ? 'bg-brand' : i === b.paso - 1 ? 'bg-brand/40' : 'bg-line']} />)}
+                      </div>
+                      <p class="m-0 mt-1 text-[0.6875rem] text-fg-2">Sigue: <strong class="font-semibold text-fg">Paso {b.paso} · {pasosNombre[b.paso - 1]}</strong></p>
+                    </div>
+                    <a href={pasosHref[b.paso - 1]} data-abrir-orden data-orden={b.orden} data-cliente={b.cliente} data-monto={b.monto} class:list={[botonContinuar, 'col-start-2 row-start-1 @2xl:col-start-3']}>
+                      Continuar<Icon name="arrow-right" size={14} strokeWidth={2.2} />
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+            <p data-borradores-vacio hidden class="m-0 mt-2 rounded-lg border border-dashed border-line-strong px-4 py-3 text-center text-xs text-muted">
+              No tienes órdenes a medias. Las que guardes como borrador aparecerán aquí.
+            </p>
+          </section>
 
-        <!-- Ingresos -->
-        <SectionCard id="ingresos" title="Ingresos" description="Transferencias, depósitos y comprobantes recibidos." icon="waves">
-          <IngresosOrden />
-        </SectionCard>
+          <UltimasOrdenes class="escritorio:min-h-0 escritorio:flex-1" />
+        </div>
       </div>
 
-      <NumerosOrden paso={1} />
-    </main>
+      <!-- ================= VISTA APROBADOR ================= -->
+      <div class:list={[ancho, 'flex flex-col gap-3 in-data-[rol=ejecutivo]:hidden escritorio:h-full *:animate-rise *:nth-2:[animation-delay:70ms]']}>
+        <!-- Indicadores compactos -->
+        <!-- "Con incidencias" solo para admins de sistemas; el aprobador ve 3 indicadores -->
+        <ul class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 md:grid-cols-4 md:divide-x md:divide-line-soft md:in-data-[rol=aprobador]:grid-cols-3']}>
+          <li class="px-4 py-3">
+            <span class="block text-xs text-muted">Por aprobar</span>
+            <span class="text-xl font-semibold tracking-tight tabular-nums">{porAprobar.length}</span>
+            <span class="text-xs text-fg-2"> órdenes</span>
+          </li>
+          <li class="px-4 py-3">
+            <span class="block text-xs text-muted">Esperan más de 24 h</span>
+            <span class:list={['text-xl font-semibold tracking-tight tabular-nums', atrasadas > 0 && 'text-danger-fg']}>{atrasadas}</span>
+            <span class="text-xs text-fg-2"> atiéndelas primero</span>
+          </li>
+          <li class="px-4 py-3 in-data-[rol=aprobador]:hidden">
+            <span class="block text-xs text-muted">Con incidencias</span>
+            <span class:list={['text-xl font-semibold tracking-tight tabular-nums', conIncidencias > 0 && 'text-warn-fg']}>{conIncidencias}</span>
+            <span class="text-xs text-fg-2"> por revisar</span>
+          </li>
+          <li class="px-4 py-3">
+            <span class="block text-xs text-muted">Monto por aprobar</span>
+            <span class="text-xl font-semibold tracking-tight tabular-nums">{mxn(montoPorAprobar)}</span>
+          </li>
+        </ul>
 
-    <OrderFooter nextLabel="Continuar a estrategias" hint="Completa datos, origen y registra al menos un ingreso para continuar." />
+        <!--
+          Desde lg: 2 columnas (cola y últimas | flujo, equipo y captura). Tableta: el lateral en 2 columnas
+          debajo. Celular: una columna. Las notificaciones viven en el drawer.
+        -->
+        <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)] md:grid-rows-[auto_1fr] escritorio:min-h-0 escritorio:flex-1 escritorio:grid-rows-[auto_minmax(0,1fr)] escritorio:items-stretch">
+          <!-- Cola de aprobación -->
+          <section aria-labelledby="cola-titulo" class:list={[tarjeta, '@container p-3 sm:p-4 md:col-start-1 md:row-start-1']}>
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <h2 id="cola-titulo" class={titulo}><Icon name="check-square" size={16} class="text-muted" />Por aprobar</h2>
+              <p class="m-0 text-xs text-muted">· de la que más lleva esperando a la más reciente</p>
+            </div>
+            <ul class="m-0 mt-1 list-none divide-y divide-line-soft p-0">
+              {
+                porAprobar.map((o) => (
+                  <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 @lg:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto] @3xl:grid-cols-[4.5rem_minmax(0,1fr)_auto_7.5rem_auto]">
+                    <span class:list={['col-span-2 justify-self-start rounded-full border px-2 py-px text-center text-[0.6875rem] font-semibold tabular-nums @lg:col-span-1 @lg:justify-self-stretch', tonoEspera(o.horas)]} title="Tiempo esperando aprobación">
+                      <span class="@lg:hidden">Esperando </span>{espera(o.horas)}
+                    </span>
+                    <span class="flex min-w-0 flex-col">
+                      <span class="flex min-w-0 items-center gap-2">
+                        <span class="truncate text-[0.8125rem] font-semibold">{o.cliente}</span>
+                        <EtiquetasEstrategia estrategias={o.estrategias} />
+                        {/* Incidencias: solo admins de sistemas */}
+                        {o.incidencias > 0 && (
+                          <span class="shrink-0 rounded-full border border-warn/60 in-data-[rol=aprobador]:hidden bg-warn-bg px-1.5 py-px text-[0.6875rem] font-medium text-warn-fg @lg:hidden">
+                            {o.incidencias} inc.
+                          </span>
+                        )}
+                      </span>
+                      <span class="truncate text-xs text-muted">
+                        Orden {o.orden} · {o.ejecutivo}<span class="font-semibold text-fg-2 @3xl:hidden"> · {mxn(o.monto)}</span>
+                      </span>
+                    </span>
+                    <span class="hidden @lg:block">
+                      {/* Incidencias: solo admins de sistemas */}
+                      {o.incidencias > 0 && (
+                        <span class="rounded-full border border-warn/60 in-data-[rol=aprobador]:hidden bg-warn-bg px-2 py-px text-[0.6875rem] font-medium whitespace-nowrap text-warn-fg">
+                          {o.incidencias} incidencia{o.incidencias > 1 ? 's' : ''}
+                        </span>
+                      )}
+                    </span>
+                    <span class="hidden text-right text-[0.8125rem] font-bold tabular-nums @3xl:block">{mxn(o.monto)}</span>
+                    <a href="/aprobacion" data-abrir-orden data-orden={o.orden} data-cliente={o.cliente} data-monto={o.monto} class={botonFila}>
+                      Revisar<Icon name="arrow-right" size={14} strokeWidth={2} />
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+
+          <UltimasOrdenes equipo class="md:col-start-1 md:row-start-2 escritorio:min-h-0" />
+
+          <!-- Lateral: flujo, equipo y captura -->
+            <div class="grid grid-cols-[minmax(0,1fr)] gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:grid-cols-1 md:content-start escritorio:min-h-0 escritorio:overflow-y-auto">
+              <!-- Dónde están las órdenes abiertas -->
+              <section aria-labelledby="embudo-titulo" class:list={[tarjeta, 'p-3 sm:p-4']}>
+                <h2 id="embudo-titulo" class={titulo}><Icon name="chart" size={16} class="text-muted" />Dónde están las órdenes</h2>
+                <p class="m-0 mb-2 text-[0.6875rem] text-muted">Abiertas por paso. En ámbar, donde más se acumulan.</p>
+                <ol class="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {
+                    embudo.map((e, i) => (
+                      <li class="grid grid-cols-[6.5rem_minmax(0,1fr)_1.25rem] items-center gap-2 text-[0.6875rem]">
+                        <span class="truncate text-fg-2">{i + 1}. {e.paso}</span>
+                        <span class="h-1.5 overflow-hidden rounded-full bg-line-soft">
+                          <span class:list={['block h-full rounded-full', e.cantidad === maxEmbudo ? 'bg-warn' : 'bg-brand']} style={`width:${(e.cantidad / maxEmbudo) * 100}%`} />
+                        </span>
+                        <span class:list={['text-right font-semibold tabular-nums', e.cantidad === maxEmbudo && 'text-warn-fg']}>{e.cantidad}</span>
+                      </li>
+                    ))
+                  }
+                </ol>
+              </section>
+
+              <!-- Equipo -->
+              <section aria-labelledby="equipo-titulo" class:list={[tarjeta, 'p-3 sm:p-4']}>
+                <h2 id="equipo-titulo" class={titulo}><Icon name="user" size={16} class="text-muted" />Equipo</h2>
+                <!-- Si el equipo crece, la lista hace scroll dentro del recuadro (caben ~5 personas a la vista) -->
+                <ul class="-mx-1 m-0 mt-2 flex max-h-[9.5rem] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0 px-1">
+                  {
+                    equipo.map((p) => (
+                      <li class="flex items-center gap-2 py-0.5">
+                        <span class="min-w-0 flex-1 truncate text-xs font-medium">{p.nombre}</span>
+                        {p.devueltas > 0 && <span class="shrink-0 rounded-full bg-[#3a1418] px-1.5 py-px text-[0.625rem] text-danger-fg">{p.devueltas} devuelta{p.devueltas === 1 ? '' : 's'}</span>}
+                        <span class="shrink-0 text-[0.6875rem] text-muted tabular-nums">{p.abiertas} abierta{p.abiertas === 1 ? '' : 's'}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+              </section>
+
+              <!-- Sus propias órdenes en captura: también crea, pero no es su tarea principal -->
+              <section aria-labelledby="mis-borradores-titulo" class:list={[tarjeta, 'p-3 sm:p-4']}>
+                <h2 id="mis-borradores-titulo" class={titulo}><Icon name="clock" size={16} class="text-muted" />Tus órdenes en captura</h2>
+                <ul data-borradores-compacto class="m-0 mt-1 flex list-none flex-col p-0">
+                  {
+                    borradores.map((b) => (
+                      <li>
+                        <a
+                          href={pasosHref[b.paso - 1]}
+                          data-abrir-orden
+                          data-orden={b.orden}
+                          data-cliente={b.cliente}
+                          data-monto={b.monto}
+                          class="group -mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1.5 no-underline transition hover:bg-card focus-visible:outline-2 focus-visible:outline-brand-ring"
+                        >
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate text-xs font-medium text-fg">{b.cliente}</span>
+                            <span class="text-[0.6875rem] text-muted">Paso {b.paso} de 6 · {pasosNombre[b.paso - 1]}</span>
+                          </span>
+                          <Icon name="chevron-right" size={16} class="shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-fg" />
+                        </a>
+                      </li>
+                    ))
+                  }
+                </ul>
+              </section>
+            </div>
+        </div>
+      </div>
+    </main>
   </AppShell>
-  <IngresosDrawer />
+
+  <!-- Drawer de notificaciones (entra desde la derecha, como el de Ingresos) -->
+  <dialog
+    data-drawer-notif
+    aria-labelledby="drawer-notif-titulo"
+    class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[26rem] translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-all transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+  >
+    <div class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
+      <div class="flex items-center gap-3 px-5 pt-5 pb-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="bell" size={20} /></span>
+        <div class="min-w-0 flex-1">
+          <h2 id="drawer-notif-titulo" class="m-0 text-lg font-bold">Notificaciones</h2>
+          <p class="m-0 text-xs text-muted">Avisos de tus órdenes y respuestas de soporte.</p>
+        </div>
+        <button type="button" data-cerrar-notif aria-label="Cerrar notificaciones" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+          <Icon name="x" size={18} strokeWidth={2.4} />
+        </button>
+      </div>
+      <div class="flex min-h-0 flex-1 flex-col border-t border-line-soft px-5 pt-3 pb-5">
+        <!-- Una por rol; solo se ve la del rol actual -->
+        <Notificaciones rol="ejecutivo" class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden" />
+        <Notificaciones rol="aprobador" class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden" />
+        <Notificaciones rol="admin" class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden" />
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Nueva orden desde la vista de aprobador -->
+  <dialog
+    data-dialogo-nueva
+    aria-labelledby="dialogo-nueva-titulo"
+    class="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/60 open:animate-pop"
+  >
+    <div class="flex items-center gap-3 border-b border-line-soft px-5 py-3">
+      <h2 id="dialogo-nueva-titulo" class="m-0 flex-1 text-base font-bold">Nueva orden</h2>
+      <button type="button" data-cerrar-nueva aria-label="Cerrar" class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg">
+        <Icon name="x" size={18} strokeWidth={2} />
+      </button>
+    </div>
+    <div class="p-5">
+      <p class="m-0 mb-3 text-[0.8125rem] text-fg-2">Elige el cliente y pasas directo a capturar datos, origen e ingresos.</p>
+      <NuevaOrdenForm id="nueva-aprobador" frecuentes={frecuentes} />
+    </div>
+  </dialog>
 </Layout>
 
 <script>
-  import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
-  import { loadOrden, saveOrden, toNum, comisionistasEjemplo, type Ingreso, type Orden } from '../lib/orden';
+  import { q, qa, animar } from '../lib/ui';
+  import { loadOrden, saveOrden, ordenEjemplo, toNum, money, empezarOrden, type Orden } from '../lib/orden';
+  import { clientes } from '../data/orden';
+  import { pasosNombre, pasosHref } from '../data/inicio';
 
-  const saved = loadOrden();
-  const state = {
-    datos: false,
-    origen: false,
-    ingresos: structuredClone(saved?.ingresos ?? []) as Ingreso[],
-  };
+  const html = document.documentElement;
 
-  const datosForm = q<HTMLFormElement>('[data-form="datos"]');
-  const origenForm = q<HTMLFormElement>('[data-form="origen"]');
-  const field = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(form: HTMLFormElement, name: string) => form.elements.namedItem(name) as T;
+  // ---------- Saludo y fecha ----------
+  const ahora = new Date();
+  const h = ahora.getHours();
+  q('[data-saludo]').textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const hoy = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  q('[data-hoy]').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
 
-  // ---------- Acordeones ----------
-  const sections = qa('[data-section]');
-  function setOpen(id: string | null) {
-    for (const s of sections) {
-      const open = s.dataset.section === id;
-      s.dataset.open = String(open);
-      q('[data-toggle]', s).setAttribute('aria-expanded', String(open));
-      q('[data-body]', s).hidden = !open;
+  // ---------- Vista (se elige en el menú lateral) ----------
+  document.addEventListener('flujo:rol', () => actualizarNotificaciones());
+
+  // ---------- Notificaciones ----------
+  // Las leídas se recuerdan en el navegador. Una misma notificación (p. ej. un ticket) puede estar en las
+  // dos vistas: se marca en ambas a la vez.
+  const LEIDAS = 'flujo:notif-leidas';
+  const leidas = new Set<string>(JSON.parse(localStorage.getItem(LEIDAS) ?? '[]'));
+  const items = () => qa('[data-notificaciones] li[data-id]');
+  for (const li of items()) if (leidas.has(li.dataset.id!)) li.dataset.leida = 'true';
+
+  function marcar(ids: string[]) {
+    for (const id of ids) {
+      leidas.add(id);
+      for (const li of qa(`[data-notificaciones] li[data-id="${id}"]`)) li.dataset.leida = 'true';
+    }
+    localStorage.setItem(LEIDAS, JSON.stringify([...leidas]));
+    actualizarNotificaciones();
+  }
+
+  function filtrar(panel: HTMLElement) {
+    const filtro = q<HTMLInputElement>('[data-filtro]:checked', panel).value;
+    let visibles = 0;
+    for (const li of qa('li[data-id]', panel)) {
+      li.hidden = filtro !== 'todas' && li.dataset.tipo !== filtro;
+      if (!li.hidden) visibles++;
+    }
+    q('[data-vacio]', panel).hidden = visibles > 0;
+    q('[data-vacio-texto]', panel).textContent = filtro === 'todas' ? 'No tienes notificaciones.' : 'No hay notificaciones de este tipo.';
+  }
+
+  function actualizarNotificaciones() {
+    for (const panel of qa('[data-notificaciones]')) {
+      const sinLeer = qa('li[data-leida="false"]', panel).length;
+      const badge = q('[data-no-leidas]', panel);
+      badge.textContent = `${sinLeer} sin leer`;
+      badge.hidden = sinLeer === 0;
+      q('[data-al-dia]', panel).hidden = sinLeer > 0;
+      q<HTMLButtonElement>('[data-marcar-todas]', panel).disabled = sinLeer === 0;
+    }
+    // La campana cuenta solo las de la vista actual.
+    const panel = q(`#notif-${html.dataset.rol}`);
+    const n = qa('li[data-leida="false"]', panel).length;
+    const badge = q('[data-campana-badge]');
+    // Si cambió el número, el contador "rebota" una vez y luego vuelve a su onda continua (animate-aviso).
+    // (En la primera carga no rebota.)
+    if (badge.textContent && badge.textContent !== String(n)) {
+      animar(badge, 'animate-pop');
+      setTimeout(() => badge.classList.remove('animate-pop'), 400);
+    }
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+    const campana = q('[data-campana]');
+    campana.dataset.pendientes = String(n > 0); // activa el balanceo de la campana
+    campana.setAttribute('aria-label', n ? `Notificaciones, ${n} sin leer` : 'Notificaciones');
+  }
+
+  for (const panel of qa('[data-notificaciones]')) {
+    for (const r of qa<HTMLInputElement>('[data-filtro]', panel)) r.addEventListener('change', () => filtrar(panel));
+    q('[data-marcar-todas]', panel).addEventListener('click', () => marcar(qa('li[data-id]', panel).map((li) => li.dataset.id!)));
+    for (const li of qa('li[data-id]', panel)) {
+      const el = q('[data-marcar]', li);
+      // Órdenes: se marca al abrirla. Tickets: al desplegar la respuesta.
+      if (el instanceof HTMLDetailsElement) el.addEventListener('toggle', () => el.open && marcar([li.dataset.id!]));
+      else el.addEventListener('click', () => marcar([li.dataset.id!]));
+    }
+    filtrar(panel);
+  }
+  actualizarNotificaciones();
+
+  // Drawer: se abre con la campana; se cierra con la X, con Esc o con un clic fuera del panel.
+  const drawerNotif = q<HTMLDialogElement>('[data-drawer-notif]');
+  q('[data-campana]').addEventListener('click', () => {
+    drawerNotif.showModal();
+    q(`#notif-${html.dataset.rol}`).focus();
+  });
+  q('[data-cerrar-notif]').addEventListener('click', () => drawerNotif.close());
+  drawerNotif.addEventListener('click', (e) => e.target === drawerNotif && drawerNotif.close());
+
+  // ---------- Nueva orden ----------
+  const conocidos = clientes.filter((c) => !c.startsWith('['));
+
+  const empezar = (cliente: string) => empezarOrden(cliente);
+
+  for (const form of qa<HTMLFormElement>('[data-nueva-orden]')) {
+    const input = form.elements.namedItem('cliente') as HTMLInputElement;
+    const error = q('[data-error]', form);
+    const mostrarError = (msg: string) => {
+      error.textContent = msg;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    };
+    input.addEventListener('input', () => {
+      error.hidden = true;
+      input.removeAttribute('aria-invalid');
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const texto = input.value.trim();
+      if (!texto) return mostrarError('Escribe o elige un cliente para empezar.');
+      // Acepta el nombre aunque no respete mayúsculas o acentos exactos.
+      const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim().toUpperCase();
+      const cliente = conocidos.find((c) => norm(c) === norm(texto));
+      if (!cliente) return mostrarError(`No encontramos a "${texto}". Revisa el nombre o da de alta al cliente en Clientes.`);
+      empezar(cliente);
+    });
+    for (const b of qa<HTMLButtonElement>('[data-cliente-rapido]', form)) {
+      b.addEventListener('click', () => empezar(b.dataset.clienteRapido!));
     }
   }
-  for (const s of sections) {
-    q('[data-toggle]', s).addEventListener('click', () => setOpen(s.dataset.open === 'true' ? null : s.dataset.section!));
-  }
-  for (const b of qa('[data-cancel]')) b.addEventListener('click', () => setOpen(null));
 
-  function markDone(id: string, done: boolean, text = 'Completado') {
-    const s = q(`[data-section="${id}"]`);
-    s.dataset.done = String(done);
-    q('[data-badge]', s).hidden = !done;
-    q('[data-badge-text]', s).textContent = text;
-  }
-
-  // ---------- Datos ----------
-  const montoInput = field(datosForm, 'monto');
-  const monedaSelect = field<HTMLSelectElement>(datosForm, 'moneda');
-  const clienteSelect = field<HTMLSelectElement>(datosForm, 'cliente');
-
-  const fmtMonto = () => {
-    montoInput.value = '$' + toNum(montoInput.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-  montoInput.addEventListener('blur', fmtMonto);
-  montoInput.addEventListener('input', render);
-  monedaSelect.addEventListener('change', render);
-  clienteSelect.addEventListener('change', () => (q('[data-client-name]').textContent = clienteSelect.value));
-
-  datosForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const ok = ['orden', 'cliente', 'tipo', 'fecha', 'moneda'].every((n) => field(datosForm, n).value.trim()) && toNum(montoInput.value) > 0;
-    q('[data-error]', datosForm).hidden = ok;
-    if (!ok) return;
-    fmtMonto();
-    state.datos = true;
-    markDone('datos', true);
-    setOpen(state.origen ? 'ingresos' : 'origen');
-    render();
+  const dialogo = q<HTMLDialogElement>('[data-dialogo-nueva]');
+  q('[data-abrir-nueva]').addEventListener('click', () => {
+    dialogo.showModal();
+    q<HTMLInputElement>('input[name="cliente"]', dialogo).focus();
   });
+  q('[data-cerrar-nueva]').addEventListener('click', () => dialogo.close());
+  dialogo.addEventListener('click', (e) => e.target === dialogo && dialogo.close()); // clic fuera la cierra
 
-  // ---------- Origen ----------
-  origenForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const ok = !!field(origenForm, 'origenEmpresa').value && !!field(origenForm, 'origenCuenta').value;
-    q('[data-error]', origenForm).hidden = ok;
-    if (!ok) return;
-    state.origen = true;
-    markDone('origen', true);
-    setOpen('ingresos');
-    render();
-  });
-
-  // ---------- Ingresos (los maneja IngresosOrden; aquí solo se guardan) ----------
-  addEventListener('ingresos:cambio', (e) => {
-    state.ingresos = (e as CustomEvent<Ingreso[]>).detail;
-    render();
-  });
-
-  // ---------- Persistencia ----------
-  function toOrden(): Orden {
-    // Conserva lo capturado en otros pasos (estrategias, traslados…) y actualiza lo de este paso.
-    const actual = loadOrden();
-    return {
-      ...actual,
-      orden: field(datosForm, 'orden').value,
-      cliente: clienteSelect.value,
-      tipo: field(datosForm, 'tipo').value,
-      fecha: field(datosForm, 'fecha').value,
-      monto: montoInput.value,
-      moneda: monedaSelect.value,
-      origenEmpresa: field(origenForm, 'origenEmpresa').value,
-      origenCuenta: field(origenForm, 'origenCuenta').value,
-      datosDone: state.datos,
-      origenDone: state.origen,
-      estrategias: actual?.estrategias ?? [],
-      ingresos: state.ingresos,
-      comisionistas: actual?.comisionistas ?? structuredClone(comisionistasEjemplo),
-    };
+  // ---------- Abrir una orden de ejemplo ----------
+  // Las órdenes de la lista son de ejemplo: se carga la orden de muestra con su número y cliente.
+  for (const a of qa<HTMLAnchorElement>('[data-abrir-orden]')) {
+    a.addEventListener('click', () => {
+      const { orden, cliente, monto } = a.dataset;
+      if (!orden || !cliente) return;
+      saveOrden({
+        ...structuredClone(ordenEjemplo),
+        orden,
+        cliente,
+        monto: monto ? money(Number(monto)) : ordenEjemplo.monto,
+      });
+    });
   }
 
-  function restore(o: Orden) {
-    const set = (form: HTMLFormElement, name: string, v: string) => v && (field(form, name).value = v);
-    set(datosForm, 'orden', o.orden);
-    set(datosForm, 'cliente', o.cliente);
-    set(datosForm, 'tipo', o.tipo);
-    set(datosForm, 'fecha', o.fecha);
-    set(datosForm, 'monto', o.monto);
-    set(datosForm, 'moneda', o.moneda);
-    set(origenForm, 'origenEmpresa', o.origenEmpresa);
-    set(origenForm, 'origenCuenta', o.origenCuenta);
-    state.datos = o.datosDone;
-    state.origen = o.origenDone;
-    markDone('datos', o.datosDone);
-    markDone('origen', o.origenDone);
-    setOpen(!o.datosDone ? 'datos' : !o.origenDone ? 'origen' : 'ingresos');
+  // ---------- La orden que este navegador tiene en captura ----------
+  /** Siguiente paso por completar según lo que ya tiene la orden. */
+  function pasoDe(o: Orden) {
+    if (!(o.datosDone && o.origenDone && o.ingresos.length)) return 1;
+    if (!o.estrategias.length) return 2;
+    if (o.partesDispersion?.length) return 6;
+    if (Object.values(o.traslados ?? {}).some((t) => t?.done)) return 5;
+    return 3;
   }
 
-  // ---------- Render ----------
-  function render() {
-    const moneda = monedaSelect.value;
-    const n = state.ingresos.length;
-    markDone('ingresos', n > 0, `${n} registrado${n === 1 ? '' : 's'}`);
+  const propia = loadOrden();
+  if (propia && !propia.aprobacion?.aprobada) {
+    const paso = pasoDe(propia);
+    const cliente = propia.cliente || 'Sin cliente';
+    const sub = `${propia.orden ? `Orden ${propia.orden}` : 'Sin número'}${toNum(propia.monto) ? ` · ${money(toNum(propia.monto), propia.moneda || 'MXN')}` : ''}`;
+    const barras = pasosNombre
+      .map((_, i) => `<span class="h-1 flex-1 rounded-full ${i < paso - 1 ? 'bg-brand' : i === paso - 1 ? 'bg-brand/40' : 'bg-line'}"></span>`)
+      .join('');
+    const flecha = '<svg viewBox="0 0 24 24" width="14" height="14" style="width:0.875rem;height:0.875rem" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+    // Misma fila compacta que las de ejemplo (ver el marcado de "Continúa donde te quedaste").
+    const fila = document.createElement('li');
+    fila.className = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2 @2xl:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]';
+    fila.innerHTML = `
+      <div class="min-w-0">
+        <p class="m-0 flex items-center gap-2">
+          <span class="truncate text-[0.8125rem] font-semibold">${esc(cliente)}</span>
+          <span class="shrink-0 rounded-full bg-brand-tint px-1.5 py-px text-[0.625rem] font-medium text-brand-soft">La última que abriste</span>
+        </p>
+        <p class="m-0 truncate text-xs text-muted">${esc(sub)}</p>
+      </div>
+      <div class="col-span-2 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
+        <div class="flex gap-0.5" aria-hidden="true">${barras}</div>
+        <p class="m-0 mt-1 text-[0.6875rem] text-fg-2">Sigue: <strong class="font-semibold text-fg">Paso ${paso} · ${pasosNombre[paso - 1]}</strong></p>
+      </div>
+      <a href="${pasosHref[paso - 1]}" class="col-start-2 row-start-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white no-underline transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring @2xl:col-start-3">Continuar${flecha}</a>`;
+    q('[data-borradores]').prepend(fila);
+    const total = q('[data-borradores-total]');
+    total.textContent = String(Number(total.textContent) + 1);
 
-    dispatchEvent(new CustomEvent('orden:moneda', { detail: moneda })); // la tabla de ingresos usa la misma moneda
-    fillHeader(field(datosForm, 'orden').value, clienteSelect.value, state.datos);
-    setReady(state.datos && state.origen && n > 0);
-    saveOrden(toOrden());
+    const compacto = document.createElement('li');
+    compacto.innerHTML = `
+      <a href="${pasosHref[paso - 1]}" class="group -mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1.5 no-underline transition hover:bg-card focus-visible:outline-2 focus-visible:outline-brand-ring">
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="truncate text-xs font-medium text-fg">${esc(cliente)}</span>
+          <span class="text-[0.6875rem] text-muted">Paso ${paso} de 6 · ${pasosNombre[paso - 1]}</span>
+        </span>
+        <span class="rounded-full bg-brand-tint px-1.5 py-px text-[0.625rem] text-brand-soft">Última</span>
+      </a>`;
+    q('[data-borradores-compacto]').prepend(compacto);
   }
-
-  // ---------- Acciones ----------
-  q('[data-draft]').addEventListener('click', () => {
-    saveOrden(toOrden());
-    toast('Borrador guardado');
-  });
-  q('[data-continue]').addEventListener('click', () => {
-    saveOrden(toOrden());
-    location.href = '/estrategias-orden';
-  });
-
-  if (saved) restore(saved);
-  render();
+  q('[data-borradores-vacio]').hidden = q('[data-borradores]').children.length > 0;
 </script>

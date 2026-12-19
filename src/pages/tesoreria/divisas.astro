@@ -1,0 +1,329 @@
+---
+/**
+ * Tesorería · Divisas.
+ * Solicitudes creadas desde la estrategia Divisas de una orden. Tesorería confirma cada operación
+ * bancaria del recorrido con su comprobante; la solicitud guarda su cotización y el historial
+ * de pagos y devoluciones (en un drawer con dos pestañas).
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, pestanaDrawer, datosCaja } from '../../components/directorio/estilos';
+import { estadosDivisa } from '../../data/divisas';
+
+const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operación bancaria con su comprobante.';
+---
+
+<Layout title="Divisas · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="divisas" {descripcion} />
+
+    <Lista
+      que="solicitudes"
+      placeholder="Orden, cliente o banco"
+      estados={Object.entries(estadosDivisa).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'operaciones', nombre: 'Operaciones por confirmar', punto: 'bg-warn' },
+        { clave: 'divisa', nombre: 'Divisa en proceso', punto: 'bg-sky' },
+        { clave: 'pesos', nombre: 'Equivalente en pesos', punto: 'bg-violet-fg' },
+        { clave: 'devuelto', nombre: 'Devoluciones', punto: 'bg-s-caja' },
+      ]}
+      encabezados={[{ nombre: 'Cliente' }, { nombre: 'Operación' }, { nombre: 'Fecha' }, { nombre: 'Estado' }, { nombre: 'Recorrido' }, { nombre: 'Equivalente', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.7fr) minmax(0,1.2fr) 7rem 8.5rem 8rem 9.5rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Operación</span>
+          <select data-filtro-operacion class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Compra y venta</option>
+            <option value="compra">Compra de divisa</option>
+            <option value="venta">Venta de divisa</option>
+          </select>
+        </label>
+        <label class={labelClass}>
+          <span>Divisa</span>
+          <select data-filtro-divisa class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Todas</option>
+            <option value="USD">USD · Dólar</option>
+            <option value="EUR">EUR · Euro</option>
+          </select>
+        </label>
+        <label class={labelClass}>
+          <span>Ejecutivo</span>
+          <select data-filtro-ejecutivo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Cualquier ejecutivo</option></select>
+        </label>
+      </Fragment>
+    </Lista>
+
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-sky/12 text-sky-fg"><Icon name="globe" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span data-f-estado></span>
+              <span data-f-sub></span>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Cotización" class="rounded-xl border border-line bg-well p-4">
+              <dl data-f-cotizacion class="m-0 grid grid-cols-3 gap-3"></dl>
+              <p data-f-cotizada class="m-0 mt-3 border-t border-line-soft pt-2.5 text-[0.6875rem] text-muted"></p>
+            </section>
+            <section aria-labelledby="f-orden">
+              <h3 id="f-orden" class={subtitulo}><Icon name="doc" size={14} />Orden</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+            <section aria-label="Pagos y devoluciones">
+              <dl data-f-totales class="m-0 grid grid-cols-2 gap-3 rounded-xl border border-line bg-well p-4"></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div role="tablist" aria-label="Vista de la solicitud" class="flex shrink-0 items-center gap-1 border-b border-line-soft px-5">
+              <button type="button" role="tab" id="tab-recorrido" data-tab="recorrido" aria-controls="panel-recorrido" aria-selected="true" class={pestanaDrawer}><Icon name="arrows" size={15} />Operaciones</button>
+              <button type="button" role="tab" id="tab-movimientos" data-tab="movimientos" aria-controls="panel-movimientos" aria-selected="false" class={pestanaDrawer}>
+                <Icon name="repeat" size={15} />Pagos y devoluciones<span data-f-n-mov class="rounded-full bg-white/5 px-1.5 text-[0.625rem] text-muted tabular-nums"></span>
+              </button>
+              <span data-f-ruta-cuenta class="ml-auto truncate pl-2 text-[0.6875rem] text-muted"></span>
+            </div>
+            <div id="panel-recorrido" role="tabpanel" aria-labelledby="tab-recorrido" data-panel="recorrido" class={drawerPanel}>
+              <ol data-f-ruta class="m-0 flex list-none flex-col p-0"></ol>
+            </div>
+            <div id="panel-movimientos" role="tabpanel" aria-labelledby="tab-movimientos" data-panel="movimientos" hidden class={drawerPanel}>
+              <ol data-f-movs class="m-0 flex list-none flex-col divide-y divide-line-soft rounded-xl border border-line-soft p-0"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { montarLista, esc, chip, barra, pedirArchivo, dato, cifra, pestanasDrawer } from '../../lib/listaTesoreria';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { divisasEjemplo, estadosDivisa, estadoDivisa, pesos, confirmadas, porConfirmar, dinero, type SolicitudDivisa, type Operacion, type EstadoDivisa, type Moneda } from '../../data/divisas';
+
+  const CLAVE = 'flujo:divisas:v1';
+  const USUARIO = 'Paola Felix';
+  let solicitudes: SolicitudDivisa[] = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return JSON.parse(s) as SolicitudDivisa[];
+    } catch {}
+    return structuredClone(divisasEjemplo);
+  })();
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(solicitudes));
+  const buscarSol = (id: string) => solicitudes.find((s) => s.id === id)!;
+
+  const icono = (s: SolicitudDivisa, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg bg-sky/12 text-[0.6875rem] font-bold text-sky-fg">${s.divisa === 'EUR' ? '€' : 'US$'}</span>`;
+  const operacionTxt = (s: SolicitudDivisa) => `${s.operacion === 'compra' ? 'Compra' : 'Venta'} ${dinero(s.monto, s.divisa)}`;
+  const avanceTxt = (s: SolicitudDivisa) => `${confirmadas(s)} de ${s.recorrido.length} confirmadas`;
+  const devuelto = (s: SolicitudDivisa) => s.movimientos.filter((m) => m.tipo === 'devolucion' && m.moneda === 'MXN').reduce((a, m) => a + m.monto, 0);
+
+  const fOperacion = q<HTMLSelectElement>('[data-filtro-operacion]');
+  const fDivisa = q<HTMLSelectElement>('[data-filtro-divisa]');
+  const fEjecutivo = q<HTMLSelectElement>('[data-filtro-ejecutivo]');
+  fEjecutivo.append(...[...new Set(solicitudes.map((s) => s.ejecutivo))].sort((a, b) => a.localeCompare(b, 'es')).map((v) => new Option(v, v)));
+
+  const orden: Record<EstadoDivisa, number> = { confirmar: 0, proceso: 1, confirmada: 2 };
+  const { render } = montarLista<SolicitudDivisa>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => solicitudes,
+    id: (s) => s.id,
+    nombre: (s) => `${s.cliente}, ${s.id}`,
+    estado: estadoDivisa,
+    estados: estadosDivisa,
+    texto: (s) => [s.id, s.orden, s.cliente, s.ejecutivo, ...s.recorrido.flatMap((o) => [o.de, o.a, o.banco])],
+    filtros: [
+      { el: fOperacion, pasa: (s, v) => s.operacion === v },
+      { el: fDivisa, pasa: (s, v) => s.divisa === v },
+      { el: fEjecutivo, pasa: (s, v) => s.ejecutivo === v },
+    ],
+    ordenar: (a, b) => orden[estadoDivisa(a)] - orden[estadoDivisa(b)] || a.fecha.localeCompare(b.fecha),
+    fila: (s) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(s)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(s.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">Orden ${esc(s.orden)} · <span class="font-mono">${s.id}</span></span></span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2 tabular-nums">${operacionTxt(s)}</span><span class="block truncate text-[0.6875rem] text-muted">T.C. ${s.tipoCambio.toFixed(4)}</span></span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(s.fecha)}<span class="block text-[0.6875rem] text-muted">${esc(s.ejecutivo)}</span></span>
+      <span class="hidden @4xl:block">${chip(estadosDivisa[estadoDivisa(s)])}</span>
+      <span class="hidden @4xl:block">${barra(confirmadas(s) / s.recorrido.length)}<span class="mt-1 block text-[0.6875rem] text-muted">${avanceTxt(s)}</span></span>
+      <span class="text-right"><span class="block text-[0.6875rem] text-muted @4xl:hidden">${operacionTxt(s)}</span><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(pesos(s))}</span></span>
+      <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chip(estadosDivisa[estadoDivisa(s)])}<span class="min-w-0 flex-1">${barra(confirmadas(s) / s.recorrido.length)}</span><span class="text-[0.6875rem] text-muted">${fechaCorta(s.fecha)}</span></span>`,
+    cuadro: (s) => `
+      <span class="flex items-center gap-3">${icono(s, 'size-10')}<span class="min-w-0 flex-1"><span class="line-clamp-2 text-sm leading-snug font-semibold text-fg">${esc(s.cliente)}</span><span class="block text-[0.6875rem] text-muted">Orden ${esc(s.orden)}</span></span></span>
+      <span><span class="block text-[0.6875rem] text-muted">${s.operacion === 'compra' ? 'Compra' : 'Venta'} · T.C. ${s.tipoCambio.toFixed(4)}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${dinero(s.monto, s.divisa)}</span><span class="block text-xs text-muted tabular-nums">${mxn(pesos(s))} MXN</span></span>
+      <span>${barra(confirmadas(s) / s.recorrido.length)}<span class="mt-1 block text-[0.6875rem] text-muted">${avanceTxt(s)}</span></span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosDivisa[estadoDivisa(s)])}<span class="text-[0.6875rem] text-muted">${fechaCorta(s.fecha)}</span></span>`,
+    mini: (s) => `
+      <span class="flex items-center gap-2.5">${icono(s, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(s.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted tabular-nums">${operacionTxt(s)}</span></span></span>
+      ${barra(confirmadas(s) / s.recorrido.length)}
+      <span class="flex justify-between text-[0.6875rem] text-muted"><span>${avanceTxt(s)}</span><span>${fechaCorta(s.fecha)}</span></span>`,
+    kpis: (lista) => {
+      const abiertas = lista.filter((s) => estadoDivisa(s) !== 'confirmada');
+      const porDivisa = new Map<string, number>();
+      for (const s of abiertas) porDivisa.set(s.divisa, (porDivisa.get(s.divisa) ?? 0) + s.monto);
+      const ops = lista.reduce((a, s) => a + porConfirmar(s), 0);
+      return {
+        operaciones: `${ops} <span class="text-xs font-normal text-muted">en ${abiertas.length} ${abiertas.length === 1 ? 'solicitud' : 'solicitudes'}</span>`,
+        divisa: porDivisa.size ? [...porDivisa].map(([m, n]) => dinero(n, m as Moneda)).join(' · ') : '—',
+        pesos: mxn(abiertas.reduce((a, s) => a + pesos(s), 0)),
+        devuelto: mxn(lista.reduce((a, s) => a + devuelto(s), 0)),
+      };
+    },
+    vacio: (t) =>
+      t ? `No hay solicitudes que coincidan con “${t}” con estos filtros.` : 'No hay solicitudes aquí. Se crean al guardar una orden con estrategia Divisas y un recorrido habilitado.',
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  const verPestana = pestanasDrawer(ficha);
+  let actual = '';
+  const boton = 'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" class="size-3.5"><path d="m5 12 5 5 9-10"/></svg>';
+
+  function pasoRuta(s: SolicitudDivisa, o: Operacion, i: number, siguiente: boolean) {
+    const ultima = i === s.recorrido.length - 1;
+    const li = document.createElement('li');
+    li.className = 'grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3';
+    const marca = o.confirmada ? 'bg-ok/15 text-ok-fg ring-ok/40' : siguiente ? 'bg-warn/15 text-warn-fg ring-warn/50' : 'bg-well text-muted ring-line-strong';
+    li.innerHTML = `
+      <div class="flex flex-col items-center">
+        <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ring-1 ${marca}">${o.confirmada ? check : i + 1}</span>
+        ${ultima ? '' : `<span aria-hidden="true" class="w-px flex-1 ${o.confirmada ? 'bg-ok/40' : 'bg-line'}"></span>`}
+      </div>
+      <div class="min-w-0 ${ultima ? '' : 'pb-4'}">
+        <div class="rounded-xl border ${siguiente ? 'border-line' : 'border-line-soft'} bg-well p-3">
+          <div class="flex items-start justify-between gap-3">
+            <p class="m-0 min-w-0 text-[0.8125rem] font-medium text-fg"><span data-de></span> <span aria-label="a" class="text-muted">→</span> <span data-a></span></p>
+            <p class="m-0 shrink-0 text-sm font-semibold tabular-nums ${o.confirmada ? 'text-ok-fg' : 'text-fg'}">${dinero(o.monto, o.moneda)}</p>
+          </div>
+          <p data-banco class="m-0 mt-0.5 text-[0.6875rem] text-muted"></p>
+          <div data-accion class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5"></div>
+        </div>
+      </div>`;
+    q('[data-de]', li).textContent = o.de;
+    q('[data-a]', li).textContent = o.a;
+    q('[data-banco]', li).innerHTML = `${esc(o.banco)} · <span class="font-mono">${esc(o.cuenta)}</span>`;
+    const accion = q('[data-accion]', li);
+    if (o.confirmada) {
+      accion.innerHTML = `<span class="min-w-0 truncate text-xs text-fg-2">${esc(o.comprobante ?? 'Sin comprobante')}</span><span class="text-[0.6875rem] text-ok-fg">✓ ${o.fecha ? fechaHora(o.fecha) : 'Confirmada'}${o.por ? ` · ${esc(o.por)}` : ''}</span>`;
+    } else if (!siguiente) {
+      accion.innerHTML = '<span class="text-xs text-muted">Espera a que se confirme la operación anterior</span>';
+    } else if (puedeAdministrar()) {
+      accion.innerHTML = `<span class="text-xs text-muted">Falta el comprobante del banco</span><button type="button" data-confirmar-op class="${boton} bg-brand text-white hover:bg-brand-soft">Confirmar con comprobante</button>`;
+      q('[data-confirmar-op]', li).addEventListener('click', () => confirmarOperacion(s, o));
+    } else {
+      accion.innerHTML = '<span class="text-xs text-muted">Pendiente · la confirma tesorería</span>';
+    }
+    return li;
+  }
+
+  function llenarDetalle(s: SolicitudDivisa) {
+    const k = estadoDivisa(s);
+    q('[data-f-nombre]').textContent = s.cliente;
+    q('[data-f-estado]').innerHTML = chip(estadosDivisa[k]);
+    q('[data-f-sub]').innerHTML = `Orden ${esc(s.orden)} · <span class="font-mono">${s.id}</span>`;
+
+    const cot = q('[data-f-cotizacion]');
+    cot.replaceChildren();
+    cifra(cot, s.operacion === 'compra' ? 'Compra de divisa' : 'Venta de divisa', dinero(s.monto, s.divisa).replace(` ${s.divisa}`, ''), 'text-fg', s.divisa);
+    cifra(cot, 'Tipo de cambio', s.tipoCambio.toFixed(4), 'text-fg-2', `MXN por ${s.divisa}`);
+    cifra(cot, 'Equivalente', mxn(pesos(s)), 'text-violet-fg', 'MXN');
+    q('[data-f-cotizada]').textContent = `Cotizada el ${fechaHora(s.cotizadaEl)} · la solicitud conserva esta cotización aunque cambie el tipo de cambio.`;
+
+    q('[data-f-ruta-cuenta]').textContent = `${confirmadas(s)} de ${s.recorrido.length}`;
+    q('[data-f-ruta-cuenta]').title = avanceTxt(s);
+    const sig = s.recorrido.findIndex((o) => !o.confirmada);
+    q('[data-f-ruta]').replaceChildren(...s.recorrido.map((o, i) => pasoRuta(s, o, i, i === sig)));
+
+    const datos = q('[data-f-datos]');
+    datos.replaceChildren();
+    dato(datos, 'Orden', s.orden);
+    dato(datos, 'Ejecutivo', s.ejecutivo);
+    dato(datos, 'Fecha de la solicitud', fechaCorta(s.fecha));
+
+    // Pagos y devoluciones
+    const sumar = (tipo: 'pago' | 'devolucion') => {
+      const m = new Map<Moneda, number>();
+      for (const x of s.movimientos.filter((x) => x.tipo === tipo)) m.set(x.moneda, (m.get(x.moneda) ?? 0) + x.monto);
+      return m.size ? [...m].map(([mon, n]) => dinero(n, mon)).join(' · ') : '—';
+    };
+    const tot = q('[data-f-totales]');
+    tot.replaceChildren();
+    cifra(tot, 'Pagos', sumar('pago'), 'text-ok-fg');
+    cifra(tot, 'Devoluciones', sumar('devolucion'), 'text-s-caja');
+    q('[data-f-n-mov]').textContent = s.movimientos.length ? String(s.movimientos.length) : '';
+    const movs = q('[data-f-movs]');
+    movs.innerHTML = s.movimientos.length
+      ? [...s.movimientos]
+          .sort((a, b) => b.fecha.localeCompare(a.fecha))
+          .map(
+            (m) => `<li class="flex items-start gap-3 px-3.5 py-3">
+              <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg ${m.tipo === 'pago' ? 'bg-ok/12 text-ok-fg' : 'bg-s-caja/12 text-s-caja'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="size-4">${m.tipo === 'pago' ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'}</svg></span>
+              <span class="min-w-0 flex-1"><span class="block text-[0.8125rem] font-medium text-fg">${m.tipo === 'pago' ? 'Pago' : 'Devolución'} · ${esc(m.nota)}</span><span class="block text-[0.6875rem] text-muted">${fechaHora(m.fecha)}${m.por ? ` · ${esc(m.por)}` : ' · Responsable no registrado'}</span></span>
+              <span class="shrink-0 text-sm font-semibold tabular-nums ${m.tipo === 'pago' ? 'text-fg' : 'text-s-caja'}">${dinero(m.monto, m.moneda)}</span>
+            </li>`,
+          )
+          .join('')
+      : '<li class="px-4 py-8 text-center text-xs text-muted">Todavía no hay pagos ni devoluciones. Aparecen aquí al confirmar las operaciones con el cliente.</li>';
+  }
+
+  function abrirDetalle(id: string, vista = 'recorrido') {
+    actual = id;
+    llenarDetalle(buscarSol(id));
+    verPestana(vista);
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  async function confirmarOperacion(s: SolicitudDivisa, o: Operacion) {
+    const archivo = await pedirArchivo();
+    if (!archivo) return;
+    const ok = await confirmar({
+      titulo: 'Confirmar operación bancaria',
+      mensaje: 'Confirmas que el banco ya hizo esta operación. Queda registrada con este comprobante.',
+      aceptar: 'Confirmar',
+      tono: 'normal',
+      detalle: [
+        ['De', o.de],
+        ['A', o.a],
+        ['Cuenta', `${o.banco} ${o.cuenta}`],
+        ['Monto', dinero(o.monto, o.moneda)],
+        ['Comprobante', archivo.name],
+      ],
+    });
+    if (!ok) return;
+    const ahora = new Date().toISOString();
+    Object.assign(o, { confirmada: true, comprobante: archivo.name, fecha: ahora, por: USUARIO });
+    // Lo que entra del cliente o sale hacia él queda en el historial de pagos
+    if (o.de === s.cliente) s.movimientos.push({ tipo: 'pago', fecha: ahora, monto: o.monto, moneda: o.moneda, nota: 'Recibido del cliente', por: USUARIO });
+    if (o.a === s.cliente) s.movimientos.push({ tipo: 'pago', fecha: ahora, monto: o.monto, moneda: o.moneda, nota: 'Pagado al cliente', por: USUARIO });
+    guardar();
+    llenarDetalle(s);
+    render();
+    avisar(estadoDivisa(s) === 'confirmada' ? `Solicitud ${s.id} confirmada por completo.` : 'Operación confirmada.');
+  }
+
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarSol(actual)));
+  render();
+  const params = new URLSearchParams(location.search);
+  const pedido = params.get('solicitud');
+  if (pedido && solicitudes.some((s) => s.id === pedido)) abrirDetalle(pedido, params.get('ver') === 'movimientos' ? 'movimientos' : 'recorrido');
+</script>

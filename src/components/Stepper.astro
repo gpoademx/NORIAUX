@@ -10,7 +10,7 @@ interface Props {
 const { current } = Astro.props;
 ---
 
-<ol aria-label="Pasos de la orden" class="m-0 flex [view-transition-name:pasos] list-none items-center gap-3 overflow-x-auto border-y border-line-soft bg-band px-4 py-2.5 sm:px-6">
+<ol aria-label="Pasos de la orden" class="relative m-0 flex [view-transition-name:pasos] list-none items-center gap-3 overflow-x-auto border-y border-line-soft bg-band px-4 py-2.5 sm:px-6">
   {
     pasos.map((p, i) => {
       const n = i + 1;

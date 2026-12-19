@@ -21,14 +21,14 @@ const first = lista[0];
 
 <Layout title="Gestión de orden · Paso 2 · Estrategias" description="Estrategias de comisión de la orden: tipo, base de cálculo, empresa y porcentaje.">
   <AppShell>
-    <OrderHeader backHref="/">
+    <OrderHeader backHref="/orden">
       <OrderActions slot="actions" />
     </OrderHeader>
     <Stepper current={2} />
 
-    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_320px]">
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_320px] md:grid-rows-[minmax(0,1fr)] md:pb-4 md:*:max-h-full md:*:min-h-0 md:*:overflow-y-auto md:*:overscroll-contain">
       <!-- Estrategias -->
-      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel">
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line-soft bg-panel">
         <div class="flex items-center gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
           <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="diamond" strokeWidth={1.6} /></span>
           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -206,7 +206,7 @@ const first = lista[0];
       <NumerosOrden paso={2} />
     </main>
 
-    <OrderFooter nextLabel="Continuar a comisiones" hint="Agrega al menos una estrategia para continuar." backHref="/" />
+    <OrderFooter nextLabel="Continuar a comisiones" hint="Agrega al menos una estrategia para continuar." backHref="/orden" />
   </AppShell>
 </Layout>
 

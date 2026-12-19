@@ -29,8 +29,8 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
       <Button data-nueva-abrir><Icon name="plus" size={14} strokeWidth={2.4} />Nueva estrategia</Button>
     </header>
 
-    <main class="*:animate-rise flex-1 px-4 pt-4 pb-6 sm:px-6">
-      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel">
+    <main class="*:animate-rise flex-1 px-4 pt-4 pb-6 sm:px-6 md:flex md:flex-col md:overflow-hidden md:pb-4">
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line-soft bg-panel md:flex md:min-h-0 md:flex-col">
         <div class="flex items-center justify-between gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
           <h2 class="m-0 text-[0.9375rem] font-bold">Estrategias</h2>
           <span class="flex items-center gap-3">
@@ -39,9 +39,9 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
           </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
           <table class="w-full min-w-160 border-collapse text-[0.8125rem]">
-            <thead class="bg-chip/60">
+            <thead class="bg-panel-hi md:sticky md:top-0 md:z-10">
               <tr>
                 <th scope="col" class={th}>Opción</th>
                 <th scope="col" class={th}>Módulos</th>
@@ -115,7 +115,7 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
       aria-labelledby="nueva-titulo"
       class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full md:w-[min(48vw,60rem)] md:min-w-[40rem] max-w-none translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-all transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
     >
-      <form data-nueva-form novalidate class="flex h-full flex-col border-line-strong bg-linear-to-b from-panel-hi to-ink shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
+      <form data-nueva-form novalidate class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
         <div class="flex items-start gap-4 px-5 pt-5 pb-4 sm:px-6">
           <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip text-brand-soft"><Icon name="branch" size={24} /></span>
           <div class="min-w-0 flex-1">
@@ -237,7 +237,7 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
     <!-- Flujo de la estrategia (solo lectura), con el mismo diagrama de Traslados -->
     <dialog
       data-flujo-modal
-      class="m-auto max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100%-2rem))] scale-95 overflow-y-auto md:h-[min(50rem,calc(100dvh-2rem))] md:overflow-hidden overscroll-contain rounded-2xl border border-line-strong bg-linear-to-b from-panel-hi to-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+      class="m-auto max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100%-2rem))] scale-95 overflow-y-auto md:h-[min(50rem,calc(100dvh-2rem))] md:overflow-hidden overscroll-contain rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
     >
       {
         lista.map((e) => (

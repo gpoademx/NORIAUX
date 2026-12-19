@@ -1,0 +1,35 @@
+---
+/**
+ * Estrategias de una orden como etiquetas con nombre corto, cada una en el color de su estrategia.
+ * Muestra hasta `max` y agrupa el resto en "+N" (con los nombres completos al pasar el mouse).
+ */
+import { colorEstrategia } from '../../data/inicio';
+
+interface Props {
+  estrategias: string[];
+  max?: number;
+  class?: string;
+}
+
+const { estrategias, max = 2, class: className } = Astro.props;
+const visibles = estrategias.slice(0, max);
+const resto = estrategias.slice(max);
+const etiqueta = 'shrink-0 rounded px-1.5 text-[0.625rem] leading-4 font-medium whitespace-nowrap';
+---
+
+{
+  estrategias.length > 0 && (
+    <span class:list={['flex shrink-0 items-center gap-1', className]}>
+      {visibles.map((k) => (
+        <span title={colorEstrategia[k].nombre} class:list={[etiqueta, 'bg-current/10', colorEstrategia[k].texto]}>
+          {colorEstrategia[k].corto}
+        </span>
+      ))}
+      {resto.length > 0 && (
+        <span title={resto.map((k) => colorEstrategia[k].nombre).join(', ')} class:list={[etiqueta, 'bg-white/5 text-muted']}>
+          +{resto.length}
+        </span>
+      )}
+    </span>
+  )
+}

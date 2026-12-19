@@ -1,0 +1,23 @@
+---
+/**
+ * Encabezado de Tesorería con sus pestañas. Se van agregando conforme se rediseña cada pantalla de NORIA.
+ */
+import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
+
+interface Props {
+  /** slug de la pestaña activa */
+  actual: string;
+  descripcion?: string;
+}
+const { actual, descripcion } = Astro.props;
+
+const pestanas: Pestana[] = [
+  { href: '/tesoreria/pagos', label: 'Órdenes por pagar', icono: 'receipt', texto: 'text-brand-soft' },
+  { href: '/tesoreria/divisas', label: 'Divisas', icono: 'globe', texto: 'text-sky-fg' },
+  { href: '/tesoreria/efectivos', label: 'Efectivos en proceso', icono: 'cash', texto: 'text-s-caja' },
+];
+---
+
+<EncabezadoPestanas titulo="Tesorería" etiqueta="Secciones de tesorería" {descripcion} {pestanas} actual={`/tesoreria/${actual}`}>
+  <slot />
+</EncabezadoPestanas>
