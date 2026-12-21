@@ -8,6 +8,15 @@ export interface Cuenta {
   titular?: string;
   /** Saldo de la cuenta según el sistema (no se edita a mano) */
   saldo?: number;
+  /** Con esto se identifica la cuenta al dispersar (en NORIA: Alias) */
+  alias?: string;
+  /** false = Inactiva */
+  activa?: boolean;
+  moneda?: 'MXN' | 'USD';
+  /** Límites de ingresos (opcionales): por operación, acumulado del mes y del año */
+  limites?: { operacion?: number; mensual?: number; anual?: number };
+  /** Datos bancarios internacionales */
+  internacional?: { swift?: string; aba?: string; iban?: string; bancoIntermediario?: string };
 }
 const mxn = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
 export interface Contacto {

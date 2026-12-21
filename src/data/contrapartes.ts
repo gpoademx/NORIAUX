@@ -66,6 +66,22 @@ export interface Contraparte {
   movimientos?: number;
   montos?: Partial<Record<Monto, number>>;
   contacto?: Contacto;
+  /** Dirección (en NORIA aparece en la información general de la empresa) */
+  direccion?: string;
+  ciudad?: string;
+  estado?: string;
+  cp?: string;
+  /** Empresas (en NORIA: Editar empresa) */
+  representanteLegal?: string;
+  regimen?: string;
+  giro?: string;
+  /** A qué intermediarias puede trasladar: sin valor = cualquiera del grupo; lista = sólo esas (códigos) */
+  trasladosA?: string[];
+  /** Comisionistas de la empresa y su porcentaje */
+  comisionistasEmpresa?: { codigo: string; comision?: number }[];
+  /** Bloquear comisiones de traslado: no se queda con la comisión de paso al mandar fondos a otra empresa */
+  bloquearComisionTraslado?: boolean;
+  documentos?: { id: string; nombre: string; tamano: number; fecha: string }[];
   cuentas: Cuenta[];
 }
 
@@ -211,7 +227,16 @@ export const contrapartesDirectorio: Contraparte[] = [
   { codigo: 'EMP-00005', tipo: 'empresa', nombre: 'Comercializadora', rfc: 'COM110707HJ1', activo: true, grupo: 'Grupo Río', tipoEmpresa: 'Pagadora', cuentas: [cta('BBVA', '012580005000600070', 133400)], montos: { ingresos: 320000, egresos: 98000, comisionRetenida: 4800 } },
   { codigo: 'EMP-00041', tipo: 'empresa', nombre: 'ADMINISTRACION Y FINANZAS ICF, S.A. DE C.V.', rfc: 'AFI2502243K9', activo: true, grupo: 'Grupo Río', tipoEmpresa: 'Receptora', cuentas: [cta('Banorte', '072580004100200030', 64000)], montos: { ingresos: 612034.41, egresos: 230693.44, comisionRetenida: 91805.16 } },
   { codigo: 'EMP-00030', tipo: 'empresa', nombre: 'ADMINISTRADORA DE PROFESIONISTAS INTELIGENTES, S.C.', rfc: 'API220412D51', activo: true, grupo: 'Grupo Río', tipoEmpresa: 'Pagadora', cuentas: [], montos: {} },
-  { codigo: 'EMP-00031', tipo: 'empresa', nombre: 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.', rfc: 'AMM2307108J7', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Receptora', cuentas: [cta('BBVA', '012580003100200030', 120500)], montos: { ingresos: 905000, egresos: 410000, comisionRetenida: 244307.48 } },
+  { codigo: 'EMP-00031', tipo: 'empresa', nombre: 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.', rfc: 'AMM2307108J7', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Receptora', direccion: 'AV. FUNDIDORA, EXT. 501, INT. 35A, COL. OBRERA', ciudad: 'MONTERREY', estado: 'NUEVO LEON', cp: '64010', regimen: '601 - General de Ley Personas Morales', cuentas: [{ ...cta('SANTANDER', '014580655101468907', 153823.09), alias: 'SANTANDER MXN', moneda: 'MXN' }, { ...cta('AFIRME', '062580001951203662'), alias: 'AFIRME MXN', moneda: 'MXN', activa: false }, { ...cta('Citibanamex', '002130912830192830'), moneda: 'MXN', activa: false }], montos: { ingresos: 193650.68, egresos: 39827.59, comisionRetenida: 153823.09 } },
+  { codigo: 'EMP-00101', tipo: 'empresa', nombre: 'DISEÑO & PUBLICIDAD MTY, S.A. DE C.V.', rfc: 'DPM210115A0K', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00102', tipo: 'empresa', nombre: 'DESARROLLADORA INMOBILIARIA XDP, S.A. DE C.V.', rfc: 'DIX220215B1L', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00103', tipo: 'empresa', nombre: 'CONSORCIO PLANTINUM, COBRANZA Y MAS, S.A. DE C.V.', rfc: 'CPC230315C2M', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00104', tipo: 'empresa', nombre: 'BF C&C CONSULTING, S.A. DE C.V.', rfc: 'BCC240115D3N', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00105', tipo: 'empresa', nombre: 'ELDAK CONSTRUCCIONES, S.A. DE C.V.', rfc: 'ECO250215E4O', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00106', tipo: 'empresa', nombre: 'ALMACENES INDUSTRIALES VINAYAK, S.A. DE C.V.', rfc: 'AIV260315F5P', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00107', tipo: 'empresa', nombre: 'MTY MEET LOGISTICS, S.A. DE C.V.', rfc: 'MML270115G6Q', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00108', tipo: 'empresa', nombre: 'COMERCIALIZADORA MOBILE P21, S.A. DE C.V.', rfc: 'CMP280215H7R', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
+  { codigo: 'EMP-00109', tipo: 'empresa', nombre: 'COMERCIALIZADORA ACEMTY, S.A. DE C.V.', rfc: 'CAC290315I8S', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Intermediaria', cuentas: [], montos: {} },
   { codigo: 'EMP-00056', tipo: 'empresa', nombre: 'ACEROS PERFILES MTY, S.A. DE C.V.', rfc: 'APM230117HJA', activo: true, grupo: 'GRUPO MTY', tipoEmpresa: 'Receptora', cuentas: [cta('Santander', '014580005600200030', 88000)], montos: { ingresos: 350000, egresos: 150000, comisionRetenida: 52500 } },
   { codigo: 'EMP-00062', tipo: 'empresa', nombre: 'Grupo Industrial Vértice', rfc: 'GIV090118MN4', activo: true, grupo: 'Grupo Vértice', tipoEmpresa: 'Receptora', contacto: { nombre: 'Andrea Vela', email: 'avela@vertice.mx', telefono: '81 3000 4000' }, cuentas: [cta('HSBC', '021580006000700080', 41000)], montos: { ingresos: 0, egresos: 0, comisionRetenida: 0 } },
   { codigo: 'EMP-00063', tipo: 'empresa', nombre: 'Comercializadora Nébula', rfc: 'CNE160330ZX9', activo: true, grupo: 'Grupo Vértice', tipoEmpresa: 'Pagadora', cuentas: [], montos: {} },

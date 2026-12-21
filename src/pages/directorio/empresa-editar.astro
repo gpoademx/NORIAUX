@@ -1,0 +1,913 @@
+---
+/**
+ * Directorio · Editar empresa / Nueva empresa (en NORIA: Empresas → Editar). Página con 5 pestañas:
+ * - Datos generales: "Llenar con la Constancia de Situación Fiscal"; razón social (obligatoria), RFC, teléfono,
+ *   correo, dirección fiscal, ciudad, estado, código postal, representante legal, régimen fiscal, giro, grupo
+ *   empresarial y tipo de empresa (obligatorio).
+ * - Traslados: a qué empresas puede trasladar (cualquier intermediaria del grupo o sólo las seleccionadas) y los
+ *   destinos autorizados.
+ * - Cuentas bancarias: banco (se conserva para esta cuenta, no modifica el catálogo), moneda, CLABE, alias, activa o
+ *   inactiva, datos bancarios internacionales y límites de ingresos (por operación, mensual y anual acumulado).
+ * - Comisiones y cargos: comisionistas de la empresa con su porcentaje y el ajuste "Bloquear comisiones de traslado".
+ * - Documentos.
+ * En el encabezado: "Unificar con otro registro" y "Guardar".
+ * Cambia la forma: los datos van en dos tarjetas para no desplazar; las cuentas se eligen en una lista a la izquierda
+ * y se editan a la derecha (en NORIA van todas una debajo de otra); los destinos se eligen sólo cuando aplica.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, cerrar, errorCampo, interruptor, grupoSegmentos, segmento } from '../../components/directorio/estilos';
+import { bancosSpei } from '../../data/bancos';
+import { tiposEmpresa } from '../../data/contrapartes';
+
+const pestanas = [
+  { id: 'datos', label: 'Datos generales', icono: 'building' as const },
+  { id: 'traslados', label: 'Traslados', icono: 'arrows' as const },
+  { id: 'cuentas', label: 'Cuentas bancarias', icono: 'card' as const },
+  { id: 'comisiones', label: 'Comisiones y cargos', icono: 'percent' as const },
+  { id: 'documentos', label: 'Documentos', icono: 'file' as const },
+];
+const regimenes = [
+  '601 - General de Ley Personas Morales',
+  '603 - Personas Morales con Fines no Lucrativos',
+  '620 - Sociedades Cooperativas de Producción que optan por diferir sus ingresos',
+  '622 - Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras',
+  '623 - Opcional para Grupos de Sociedades',
+  '624 - Coordinados',
+  '626 - Régimen Simplificado de Confianza',
+];
+const giros = ['Comercio', 'Servicios', 'Construcción', 'Manufactura', 'Logística y transporte', 'Consultoría', 'Inmobiliario', 'Tecnología', 'Otro'];
+const campo = (n: string, etiqueta: string, ph: string, extra: Record<string, string> = {}) => ({ n, etiqueta, ph, extra });
+const izquierda = [
+  campo('rfc', 'RFC', 'ABC123456XY9', { maxlength: '13', class: 'font-mono uppercase' }),
+  campo('telefono', 'Teléfono', '+52 55 5555 1234', { type: 'tel' }),
+  campo('email', 'Correo electrónico', 'contacto@empresa.com', { type: 'email', full: '1' }),
+];
+const derecha = [
+  campo('direccion', 'Dirección fiscal', 'Calle, número, colonia', { full: '1' }),
+  campo('ciudad', 'Ciudad', 'Monterrey'),
+  campo('estado', 'Estado', 'Nuevo León'),
+  campo('cp', 'Código postal', '64000', { maxlength: '5', inputmode: 'numeric' }),
+  campo('representanteLegal', 'Representante legal', 'Nombre completo'),
+];
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+const vacio = 'flex flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-10 text-center';
+const cabeza = 'm-0 text-[0.9375rem] font-semibold text-fg';
+const sub = 'm-0 mt-0.5 text-xs text-muted';
+const ayuda = 'm-0 text-[0.6875rem] text-muted';
+const opcion =
+  'flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3.5 py-2.5 transition hover:border-line-strong has-checked:border-brand/60 has-checked:bg-brand-tint has-focus-visible:outline-2 has-focus-visible:outline-brand-ring';
+---
+
+<Layout title="Empresa · Directorio · NORIA" description="Datos de la empresa.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
+        <a href="/directorio/empresas" data-volver aria-label="Volver" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        </a>
+        <div class="min-w-0 flex-1">
+          <h1 data-titulo class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl">Nueva empresa</h1>
+          <p data-subtitulo class="m-0 text-xs text-muted">Ingresa los datos de la nueva empresa.</p>
+        </div>
+        <span data-sucio class="text-xs text-muted"></span>
+        <button type="button" data-unificar hidden class:list={[botonSecundario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="link" size={15} />Unificar con otro registro</button>
+        <button type="button" data-guardar class={botonPrimario}><Icon name="save" size={16} />Guardar</button>
+      </div>
+      <nav aria-label="Secciones de la empresa" class:list={[ancho, 'mt-3 flex gap-1 overflow-x-auto border-b border-line-soft']}>
+        {
+          pestanas.map((p, i) => (
+            <button
+              type="button"
+              data-pestana={p.id}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              class="-mb-px inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 py-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-selected:border-brand aria-selected:text-fg"
+            >
+              <Icon name={p.icono} size={15} />
+              {p.label}
+              <span data-n={p.id} class="rounded-full bg-white/[0.06] px-1.5 text-[0.6875rem] tabular-nums empty:hidden" />
+              <span data-err={p.id} hidden class="size-1.5 rounded-full bg-danger-fg" title="Tiene datos por corregir" />
+            </button>
+          ))
+        }
+      </nav>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <form data-form novalidate class:list={[ancho, 'escritorio:h-full']}>
+        <!-- ============ Datos generales ============ -->
+        <section data-panel="datos" class="grid gap-3 escritorio:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+          <div class:list={[tarjeta, 'flex flex-col gap-4 p-5 escritorio:min-h-0 escritorio:overflow-y-auto']}>
+            <h2 class={cabeza}>Información de la empresa</h2>
+            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-brand/40 bg-brand-tint px-3.5 py-3">
+              <Icon name="doc" size={18} class="shrink-0 text-brand-soft" />
+              <div class="min-w-0 flex-1">
+                <p class="m-0 text-[0.8125rem] font-semibold text-fg">Llenar con la Constancia de Situación Fiscal</p>
+                <p class="m-0 text-xs text-fg-2">Carga el PDF del SAT: verás los cambios y los registros existentes antes de aplicar nada. La constancia no se guarda.</p>
+              </div>
+              <label class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}>
+                <Icon name="upload" size={15} />Cargar CSF (PDF)
+                <input type="file" data-csf accept=".pdf,application/pdf" class="sr-only" />
+              </label>
+            </div>
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <label class:list={[labelClass, 'sm:col-span-2']}>
+                <span>Razón social <span aria-hidden="true" class="text-danger-fg">*</span></span>
+                <input name="nombre" autocomplete="off" placeholder="Ej. COMERCIALIZADORA DEL NORTE, S.A. DE C.V." class={fieldClass} />
+                <p data-e="nombre" hidden class={errorCampo}></p>
+              </label>
+              {
+                izquierda.map((c) => (
+                  <label class:list={[labelClass, c.extra.full && 'sm:col-span-2']}>
+                    <span>{c.etiqueta}</span>
+                    <input name={c.n} type={(c.extra.type ?? 'text') as 'text' | 'tel' | 'email'} maxlength={c.extra.maxlength} autocomplete="off" placeholder={c.ph} class:list={[fieldClass, c.extra.class]} />
+                    <p data-e={c.n} hidden class={errorCampo} />
+                  </label>
+                ))
+              }
+              <label class={labelClass}>
+                <span>Grupo empresarial</span>
+                <select name="grupo" data-grupos class={fieldClass}></select>
+              </label>
+              <label class={labelClass}>
+                <span>Tipo de empresa <span aria-hidden="true" class="text-danger-fg">*</span></span>
+                <select name="tipoEmpresa" class={fieldClass}>
+                  <option value="">Selecciona el tipo</option>
+                  {tiposEmpresa.map((t) => <option value={t}>{t}</option>)}
+                </select>
+                <p data-e="tipoEmpresa" hidden class={errorCampo}></p>
+              </label>
+            </div>
+          </div>
+          <div class:list={[tarjeta, 'flex flex-col gap-4 p-5 escritorio:min-h-0 escritorio:overflow-y-auto']}>
+            <h2 class={cabeza}>Domicilio y datos fiscales</h2>
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              {
+                derecha.map((c) => (
+                  <label class:list={[labelClass, c.extra.full && 'sm:col-span-2']}>
+                    <span>{c.etiqueta}</span>
+                    <input name={c.n} maxlength={c.extra.maxlength} inputmode={c.extra.inputmode as 'numeric' | undefined} autocomplete="off" placeholder={c.ph} class={fieldClass} />
+                    <p data-e={c.n} hidden class={errorCampo} />
+                  </label>
+                ))
+              }
+              <label class:list={[labelClass, 'sm:col-span-2']}>
+                <span>Régimen fiscal</span>
+                <input name="regimen" list="regimenes" autocomplete="off" placeholder="601 - General de Ley Personas Morales" class={fieldClass} />
+                <datalist id="regimenes">{regimenes.map((r) => <option value={r} />)}</datalist>
+              </label>
+              <label class:list={[labelClass, 'sm:col-span-2']}>
+                <span>Giro</span>
+                <select name="giro" class={fieldClass}>
+                  <option value="">Seleccionar giro</option>
+                  {giros.map((g) => <option value={g}>{g}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Traslados ============ -->
+        <section data-panel="traslados" hidden class="mx-auto flex max-w-5xl flex-col gap-3 escritorio:h-full">
+          <div class="shrink-0">
+            <h2 class={cabeza}>A qué empresas puede trasladar</h2>
+            <p class={sub}>La cadena ya exige mismo grupo y el rol siguiente. Aquí se acota además a empresas concretas, como en el esquema de flujo.</p>
+          </div>
+          <fieldset class="m-0 grid shrink-0 gap-2 border-0 p-0 sm:grid-cols-2">
+            <legend class="sr-only">Destinos de traslado</legend>
+            <label class={opcion}>
+              <input type="radio" name="trasladoModo" value="todas" class="mt-0.5 accent-brand" />
+              <span><span class="block text-[0.8125rem] font-semibold text-fg">Cualquier intermediaria del grupo</span><span class="block text-xs text-muted">Sin restricción adicional a la que ya aplica la cadena.</span></span>
+            </label>
+            <label class={opcion}>
+              <input type="radio" name="trasladoModo" value="seleccionadas" class="mt-0.5 accent-brand" />
+              <span><span class="block text-[0.8125rem] font-semibold text-fg">Sólo las seleccionadas</span><span class="block text-xs text-muted">Únicamente estas intermediarias podrán recibir traslados de esta empresa.</span></span>
+            </label>
+          </fieldset>
+          <p data-tr-aviso hidden class="m-0 shrink-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg">Elige al menos una intermediaria; si no, esta empresa no podrá trasladar a ninguna.</p>
+          <div class="grid gap-3 sm:grid-cols-2 escritorio:min-h-0 escritorio:flex-1">
+            <div class:list={[tarjeta, 'flex min-h-60 flex-col overflow-hidden escritorio:min-h-0']}>
+              <div class="shrink-0 border-b border-line-soft p-3">
+                <p class="m-0 mb-2 text-xs font-semibold text-fg">Intermediarias del grupo <span data-tr-grupo class="font-normal text-muted"></span></p>
+                <label class="relative block">
+                  <span class="sr-only">Buscar intermediaria</span>
+                  <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                  <input type="search" data-buscar-tr autocomplete="off" placeholder="Buscar intermediaria…" class={campoBusqueda} />
+                </label>
+              </div>
+              <ul data-tr-lista class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+            </div>
+            <div class:list={[tarjeta, 'flex min-h-60 flex-col overflow-hidden border-brand/40 escritorio:min-h-0']}>
+              <p class="m-0 flex shrink-0 items-center justify-between border-b border-line-soft bg-brand-tint px-3 py-2.5 text-xs font-semibold text-brand-soft">Destinos autorizados <span data-tr-n class="rounded-full bg-brand/20 px-1.5 tabular-nums"></span></p>
+              <ul data-tr-elegidas class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Cuentas bancarias ============ -->
+        <section data-panel="cuentas" hidden class="grid gap-3 escritorio:h-full lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+          <div class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0']}>
+            <div class="flex shrink-0 items-center gap-2 border-b border-line-soft px-3 py-2.5">
+              <h2 class="m-0 flex-1 text-[0.8125rem] font-semibold text-fg">Cuentas bancarias</h2>
+              <button type="button" data-agregar-cuenta class:list={[botonPrimario, 'min-h-8 px-2.5 text-xs']}><Icon name="plus" size={14} />Agregar cuenta</button>
+            </div>
+            <ul data-cuentas class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+          </div>
+          <div data-cuenta-editor class:list={[tarjeta, 'flex flex-col gap-4 p-5 escritorio:min-h-0 escritorio:overflow-y-auto']}></div>
+        </section>
+
+        <!-- ============ Comisiones y cargos ============ -->
+        <section data-panel="comisiones" hidden class="grid gap-3 escritorio:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+          <div class:list={[tarjeta, 'flex flex-col gap-3 p-5 escritorio:min-h-0']}>
+            <div class="shrink-0">
+              <h2 class={cabeza}>Comisionistas de la empresa</h2>
+              <p class={sub}>La comisión que se cobra sigue siendo la de la orden. El cobro de uso aplica si la relación tiene porcentaje positivo; su fuente se define en cada orden.</p>
+            </div>
+            <div class="relative shrink-0">
+              <label class="relative block">
+                <span class="sr-only">Agregar comisionista</span>
+                <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                <input type="search" data-buscar-com autocomplete="off" placeholder="Agregar comisionista: escribe su nombre…" class={campoBusqueda} />
+              </label>
+              <ul data-com-sugerencias hidden class="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-64 list-none overflow-y-auto rounded-lg border border-line-strong bg-panel p-1 shadow-2xl shadow-black/50"></ul>
+            </div>
+            <ul data-com-lista class="m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0 escritorio:min-h-0 escritorio:flex-1"></ul>
+          </div>
+          <div class:list={[tarjeta, 'flex flex-col gap-4 self-start p-5']}>
+            <div>
+              <h2 class={cabeza}>Ajustes de la empresa</h2>
+              <p class={sub}>Lo que esta empresa cobra al pasar el dinero. Se guarda con el botón <strong class="font-semibold text-fg-2">Guardar</strong> del encabezado.</p>
+            </div>
+            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend class="mb-2 text-[0.8125rem] font-semibold text-fg">Comisión de paso en traslados</legend>
+              <div class="flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p-3.5">
+                <label class="relative flex cursor-pointer items-center gap-2.5 text-[0.8125rem] text-fg">
+                  <input type="checkbox" name="bloquearComisionTraslado" class="peer sr-only" /><span class={interruptor}></span>
+                  <span>Bloquear comisiones de traslado: <strong data-si-no class="font-semibold"></strong></span>
+                </label>
+                <p class="m-0 text-xs leading-relaxed text-warn-fg">Cuando esté activo, esta empresa no se queda con la comisión de paso al mandar fondos a otra empresa.</p>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <!-- ============ Documentos ============ -->
+        <section data-panel="documentos" hidden class="mx-auto flex max-w-3xl flex-col gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class:list={[cabeza, 'flex-1']}>Documentos</h2>
+            <label class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="upload" size={15} />Subir documento<input type="file" data-subir multiple class="sr-only" /></label>
+          </div>
+          <ul data-documentos class="m-0 flex list-none flex-col gap-2 p-0 empty:hidden"></ul>
+          <div data-documentos-vacio class={vacio}>
+            <Icon name="file" size={24} class="text-muted" />
+            <p class="m-0 text-sm text-fg-2">No hay documentos cargados.</p>
+            <label class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="upload" size={15} />Subir primer documento<input type="file" data-subir multiple class="sr-only" /></label>
+          </div>
+        </section>
+      </form>
+    </main>
+
+    <datalist id="bancos-empresa">{bancosSpei.map((b) => <option value={b} />)}</datalist>
+
+    <!-- Agregar cuenta -->
+    <dialog data-dlg-cuenta aria-labelledby="ac-titulo" class={modal}>
+      <form data-form-cuenta novalidate class="flex flex-col">
+        <div class="flex items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <Icon name="card" size={18} class="text-brand-soft" />
+          <h2 id="ac-titulo" class="m-0 flex-1 text-lg font-bold">Agregar cuenta</h2>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="grid gap-3.5 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+          <label class:list={[labelClass, 'sm:col-span-2']}>
+            <span>CLABE <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input name="clabe" inputmode="numeric" maxlength="22" autocomplete="off" placeholder="18 dígitos" class:list={[fieldClass, 'font-mono']} />
+            <p data-ce="clabe" hidden class={errorCampo}></p>
+          </label>
+          <label class={labelClass}>
+            <span>Banco <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input name="banco" list="bancos-empresa" autocomplete="off" placeholder="Ej. BANORTE" class={fieldClass} />
+            <p data-ce="banco" hidden class={errorCampo}></p>
+          </label>
+          <label class={labelClass}>
+            <span>Moneda</span>
+            <select name="moneda" class={fieldClass}><option>MXN</option><option>USD</option></select>
+          </label>
+          <label class:list={[labelClass, 'sm:col-span-2']}><span>Alias</span><input name="alias" autocomplete="off" placeholder="Ej. BANORTE MXN" class={fieldClass} /><p class={ayuda}>Con esto se identifica la cuenta al dispersar.</p></label>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Agregar cuenta</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Unificar con otro registro -->
+    <dialog data-dlg-unificar aria-labelledby="un-titulo" class:list={[modal, 'max-w-[34rem]']}>
+      <form data-form-unificar novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="un-titulo" class="m-0 text-lg font-bold">Unificar con otro registro</h2>
+            <p class="m-0 mt-0.5 text-xs text-muted">Elige el registro repetido. Sus cuentas, documentos y comisionistas pasan a esta empresa y el repetido se elimina.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-col gap-2 px-5 py-4">
+          <label class="relative block shrink-0">
+            <span class="sr-only">Buscar empresa</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar-un autocomplete="off" placeholder="Razón social o RFC" class={campoBusqueda} />
+          </label>
+          <ul data-un-lista class="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0"></ul>
+        </div>
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" disabled data-un-ok class={botonPrimario}>Unificar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Datos de la constancia -->
+    <dialog data-dlg-csf aria-labelledby="csf-titulo" class:list={[modal, 'max-w-[40rem]']}>
+      <form data-form-csf novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="csf-titulo" class="m-0 text-lg font-bold">Datos de la constancia</h2>
+            <p data-csf-archivo class="m-0 mt-0.5 truncate text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
+          <p class="m-0 rounded-lg border border-info-line bg-info-bg px-3 py-2 text-xs text-sky-fg">Lectura de ejemplo: aquí aparecen los datos que trae el PDF del SAT. Marca los que quieres aplicar.</p>
+          <div data-csf-existentes hidden class="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg"></div>
+          <table class="w-full border-collapse text-[0.8125rem]">
+            <thead><tr class="text-left text-[0.6875rem] text-muted uppercase"><th class="w-8 py-1.5"></th><th class="py-1.5 font-medium">Dato</th><th class="py-1.5 font-medium">Ahora</th><th class="py-1.5 font-medium">De la constancia</th></tr></thead>
+            <tbody data-csf-filas></tbody>
+          </table>
+        </div>
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Aplicar seleccionados</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Plantillas de clase para el selector Activa / Inactiva que se arma en el script -->
+    <span data-plantilla-seg hidden class:list={[grupoSegmentos, 'h-8']}></span>
+    <span data-plantilla-op hidden class:list={[segmento, 'has-checked:first:text-ok-fg has-checked:last:text-danger-fg']}></span>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, formatoClabe, digitos, copiar, type Cuenta } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { esc } from '../../lib/listaTesoreria';
+  import { cargarContrapartes, guardarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
+  import { conTransacciones, type Contraparte, type TipoEmpresa } from '../../data/contrapartes';
+
+  // ---------- Empresa: nueva o la de ?codigo= ----------
+  const params = new URLSearchParams(location.search);
+  let todas = cargarContrapartes();
+  const grupos = cargarGrupos();
+  const original = todas.find((c) => c.codigo === params.get('codigo') && c.tipo === 'empresa');
+  let emp: Contraparte = structuredClone(original ?? { codigo: '', tipo: 'empresa', nombre: '', activo: true, cuentas: [], montos: {} });
+  const guardada = () => !!emp.codigo;
+  const form = q<HTMLFormElement>('[data-form]');
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const textos = ['nombre', 'rfc', 'telefono', 'email', 'direccion', 'ciudad', 'estado', 'cp', 'representanteLegal', 'regimen', 'giro', 'grupo', 'tipoEmpresa'] as const;
+  let base = '';
+  let saliendo = false;
+  /** Cuentas agregadas en esta sesión (sólo esas se pueden quitar) */
+  const nuevas = new Set<string>();
+  const leerDatos = () => {
+    const d = {} as Record<(typeof textos)[number], string>;
+    for (const n of textos) d[n] = campo(n).value.trim();
+    return { ...d, bloquear: campo('bloquearComisionTraslado').checked };
+  };
+  const foto = () => JSON.stringify({ ...leerDatos(), c: emp.cuentas, t: emp.trasladosA ?? null, k: emp.comisionistasEmpresa, d: emp.documentos });
+
+  // Grupos activos (y el de la empresa aunque esté inactivo)
+  const selGrupo = q<HTMLSelectElement>('[data-grupos]');
+  selGrupo.innerHTML = '<option value="">Sin grupo</option>' + grupos.filter((g) => g.activo || g.nombre === emp.grupo).map((g) => `<option>${esc(g.nombre)}</option>`).join('');
+
+  function pintarDatos() {
+    const valores: Record<(typeof textos)[number], string> = { nombre: emp.nombre, rfc: emp.rfc ?? '', telefono: emp.contacto?.telefono ?? '', email: emp.contacto?.email ?? '', direccion: emp.direccion ?? '', ciudad: emp.ciudad ?? '', estado: emp.estado ?? '', cp: emp.cp ?? '', representanteLegal: emp.representanteLegal ?? '', regimen: emp.regimen ?? '', giro: emp.giro ?? '', grupo: emp.grupo ?? '', tipoEmpresa: emp.tipoEmpresa ?? '' };
+    for (const n of textos) campo(n).value = valores[n];
+    campo('bloquearComisionTraslado').checked = !!emp.bloquearComisionTraslado;
+    q('[data-titulo]').textContent = guardada() ? 'Editar empresa' : 'Nueva empresa';
+    q('[data-subtitulo]').textContent = guardada() ? `${emp.nombre} · ${emp.codigo} · Actualiza la información de la empresa.` : 'Ingresa los datos de la nueva empresa.';
+    q('[data-unificar]').hidden = !guardada();
+    q<HTMLAnchorElement>('[data-volver]').href = guardada() ? `/directorio/empresa?codigo=${emp.codigo}` : '/directorio/empresas';
+    document.title = `${guardada() ? emp.nombre : 'Nueva empresa'} · Directorio · NORIA`;
+  }
+
+  // ---------- Pestañas ----------
+  function irA(id: string) {
+    for (const b of qa<HTMLElement>('[data-pestana]')) b.setAttribute('aria-selected', String(b.dataset.pestana === id));
+    for (const p of qa<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== id;
+    history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
+  }
+  for (const b of qa<HTMLElement>('[data-pestana]')) b.addEventListener('click', () => irA(b.dataset.pestana!));
+  function sucio() {
+    const hay = foto() !== base;
+    q('[data-sucio]').textContent = hay ? 'Hay cambios sin guardar.' : guardada() ? 'Sin cambios.' : '';
+    q('[data-si-no]').textContent = campo('bloquearComisionTraslado').checked ? 'Sí' : 'No';
+    q('[data-n="traslados"]').textContent = emp.trasladosA ? String(emp.trasladosA.length) : 'Todas';
+    q('[data-n="cuentas"]').textContent = String(emp.cuentas.length);
+    q('[data-n="comisiones"]').textContent = emp.comisionistasEmpresa?.length ? String(emp.comisionistasEmpresa.length) : '';
+    q('[data-n="documentos"]').textContent = String(emp.documentos?.length ?? 0);
+    return hay;
+  }
+  form.addEventListener('input', (e) => {
+    const n = (e.target as HTMLInputElement).name;
+    const p = form.querySelector<HTMLElement>(`[data-e="${n}"]`);
+    if (p) p.hidden = true;
+    sucio();
+  });
+  form.addEventListener('change', sucio);
+  q('[data-volver]').addEventListener('click', async (e) => {
+    if (!sucio()) return;
+    e.preventDefault();
+    const href = (e.currentTarget as HTMLAnchorElement).href;
+    if (!(await confirmar({ titulo: 'Salir sin guardar', mensaje: 'Tienes cambios sin guardar en esta empresa. Si sales, se pierden.', aceptar: 'Salir sin guardar' }))) return;
+    saliendo = true;
+    location.href = href;
+  });
+
+  // ---------- Constancia (CSF) ----------
+  const dlgCsf = q<HTMLDialogElement>('[data-dlg-csf]');
+  const formCsf = q<HTMLFormElement>('[data-form-csf]');
+  cerrables(dlgCsf);
+  const etiquetasCsf: Record<string, string> = { nombre: 'Razón social', rfc: 'RFC', direccion: 'Dirección fiscal', ciudad: 'Ciudad', estado: 'Estado', cp: 'Código postal', regimen: 'Régimen fiscal' };
+  let deCsf: Record<string, string> = {};
+  q<HTMLInputElement>('[data-csf]').addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
+    if (!/\.pdf$/i.test(archivo.name)) return avisar('La constancia debe ser un PDF del SAT.');
+    // Lectura de ejemplo, con la forma de lo que trae una constancia
+    deCsf = { nombre: campo('nombre').value.trim().toUpperCase() || 'COMERCIALIZADORA DEL NORTE, S.A. DE C.V.', rfc: campo('rfc').value.trim().toUpperCase() || 'CNO2104158K3', direccion: campo('direccion').value.trim() || 'AV. CONSTITUCIÓN 1500, COL. CENTRO', ciudad: 'MONTERREY', estado: 'NUEVO LEÓN', cp: '64010', regimen: '601 - General de Ley Personas Morales' };
+    q('[data-csf-archivo]').textContent = archivo.name;
+    q('[data-csf-filas]').innerHTML = Object.entries(deCsf)
+      .map(([k, v]) => {
+        const ahora = campo(k).value.trim();
+        const igual = normalizar(ahora) === normalizar(v);
+        return `<tr class="border-t border-line-soft ${igual ? 'opacity-60' : ''}">
+          <td class="py-2"><input type="checkbox" data-aplicar="${k}" ${igual ? 'disabled' : 'checked'} aria-label="Aplicar ${etiquetasCsf[k]}" class="size-4 accent-brand" /></td>
+          <td class="py-2 pr-3 text-xs text-fg-2">${etiquetasCsf[k]}</td>
+          <td class="py-2 pr-3 text-xs ${ahora ? 'text-fg-2' : 'text-muted'}">${esc(ahora || 'Vacío')}</td>
+          <td class="py-2 text-xs font-semibold ${igual ? 'text-muted' : 'text-fg'}">${esc(v)}${igual ? ' <span class="font-normal">(igual)</span>' : ''}</td></tr>`;
+      })
+      .join('');
+    const otros = todas.filter((c) => c.tipo === 'empresa' && c.codigo !== emp.codigo && (c.rfc === deCsf.rfc || normalizar(c.nombre) === normalizar(deCsf.nombre)));
+    const ex = q('[data-csf-existentes]');
+    ex.hidden = !otros.length;
+    ex.innerHTML = otros.length ? `<strong class="font-semibold">Ya hay ${otros.length === 1 ? 'una empresa' : 'empresas'} con esos datos:</strong> ${otros.map((c) => `${esc(c.nombre)} (${c.codigo})`).join(', ')}.` : '';
+    dlgCsf.showModal();
+  });
+  formCsf.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const elegidos = qa<HTMLInputElement>('[data-aplicar]:checked', formCsf).map((c) => c.dataset.aplicar!);
+    for (const k of elegidos) campo(k).value = deCsf[k];
+    dlgCsf.close();
+    sucio();
+    avisar(elegidos.length ? `Se aplicaron ${elegidos.length} datos de la constancia. Revisa y guarda.` : 'No se aplicó ningún dato.');
+  });
+
+  // ---------- Traslados ----------
+  const buscarTr = q<HTMLInputElement>('[data-buscar-tr]');
+  const intermediarias = () => todas.filter((c) => c.tipo === 'empresa' && c.activo && c.tipoEmpresa === 'Intermediaria' && c.codigo !== emp.codigo && (!campo('grupo').value || c.grupo === campo('grupo').value));
+  const nombreDe = (codigo: string) => todas.find((c) => c.codigo === codigo)?.nombre ?? codigo;
+  function renderTraslados() {
+    const sel = emp.trasladosA;
+    for (const r of qa<HTMLInputElement>('input[name="trasladoModo"]')) r.checked = r.value === (sel ? 'seleccionadas' : 'todas');
+    q('[data-tr-grupo]').textContent = campo('grupo').value ? `· ${campo('grupo').value}` : '· todos los grupos';
+    const t = buscarTr.value.trim();
+    const libres = intermediarias().filter((c) => !sel?.includes(c.codigo) && (!t || coincide(t, [c.nombre, c.rfc])));
+    q('[data-tr-lista]').innerHTML = libres.length
+      ? libres.map((c) => `<li><button type="button" data-autorizar="${c.codigo}" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1 truncate text-xs text-fg">${esc(c.nombre)}</span><span aria-hidden="true" class="text-base leading-none text-muted">+</span></button></li>`).join('')
+      : `<li class="px-3 py-8 text-center text-xs text-muted">${t ? `Ninguna intermediaria coincide con “${esc(t)}”.` : 'No hay más intermediarias en el grupo.'}</li>`;
+    q('[data-tr-n]').textContent = sel ? String(sel.length) : 'Todas';
+    q('[data-tr-elegidas]').innerHTML = !sel
+      ? `<li class="px-3 py-8 text-center text-xs text-muted">Puede trasladar a cualquier intermediaria del grupo.<br />Toca una de la izquierda para acotar.</li>`
+      : sel.length
+        ? sel.map((cod) => `<li class="flex items-center gap-2 rounded-lg px-2.5 py-2"><span class="min-w-0 flex-1 truncate text-xs text-fg">${esc(nombreDe(cod))}</span><button type="button" data-quitar-tr="${cod}" aria-label="Quitar ${esc(nombreDe(cod))}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`).join('')
+        : '<li class="px-3 py-8 text-center text-xs text-muted">Ningún destino autorizado.</li>';
+    q('[data-tr-aviso]').hidden = !(sel && !sel.length);
+    q('[data-err="traslados"]').hidden = !(sel && !sel.length);
+  }
+  buscarTr.addEventListener('input', renderTraslados);
+  campo('grupo').addEventListener('change', renderTraslados);
+  for (const r of qa<HTMLInputElement>('input[name="trasladoModo"]'))
+    r.addEventListener('change', () => {
+      emp.trasladosA = r.value === 'todas' ? undefined : (emp.trasladosA ?? []);
+      renderTraslados();
+      sucio();
+    });
+  q('[data-tr-lista]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-autorizar]');
+    if (!b) return;
+    emp.trasladosA = [...(emp.trasladosA ?? []), b.dataset.autorizar!];
+    renderTraslados();
+    sucio();
+  });
+  q('[data-tr-elegidas]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-tr]');
+    if (!b) return;
+    emp.trasladosA = (emp.trasladosA ?? []).filter((c) => c !== b.dataset.quitarTr);
+    renderTraslados();
+    sucio();
+  });
+
+  // ---------- Cuentas bancarias ----------
+  let elegida = 0;
+  const nombreCuenta = (c: Cuenta, i: number) => c.alias || `Cuenta ${i + 1}`;
+  const numero = (v?: number) => (v == null ? '' : String(v));
+  const dinero = (n: number) => `$${n.toLocaleString('es-MX', { maximumFractionDigits: 2 })}`;
+  function renderCuentas() {
+    renderLista();
+    renderEditorCuenta();
+  }
+  function renderLista() {
+    const l = emp.cuentas;
+    elegida = Math.min(elegida, Math.max(0, l.length - 1));
+    q('[data-cuentas]').innerHTML = l.length
+      ? l
+          .map((c, i) => {
+            const lim = c.limites && Object.values(c.limites).some((v) => v != null);
+            return `<li><button type="button" data-elegir="${i}" aria-current="${i === elegida}" class="flex w-full cursor-pointer flex-col gap-0.5 rounded-lg border border-transparent px-3 py-2 text-left transition hover:bg-white/[0.03] aria-[current=true]:border-brand/50 aria-[current=true]:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
+              <span class="flex items-center gap-2"><span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(nombreCuenta(c, i))}</span><span class="text-[0.625rem] font-semibold ${c.activa === false ? 'text-muted' : 'text-ok-fg'}">${c.activa === false ? 'Inactiva' : 'Activa'}</span></span>
+              <span class="flex items-center gap-2 text-[0.6875rem] text-muted"><span class="truncate">${esc(c.banco)} · ····${c.clabe.slice(-4)}</span><span class="rounded bg-white/[0.06] px-1">${c.moneda ?? 'MXN'}</span>${lim ? '<span class="text-warn-fg">Con límites</span>' : ''}${c.alias ? '' : '<span class="text-warn-fg">Sin alias</span>'}</span></button></li>`;
+          })
+          .join('')
+      : '<li class="px-3 py-10 text-center text-xs text-muted">No hay cuentas bancarias registradas.</li>';
+  }
+  const entrada = 'h-10 w-full rounded-lg border border-line bg-field px-3 text-sm text-fg outline-none transition placeholder:text-muted/80 hover:border-line-strong focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/20';
+  function renderEditorCuenta() {
+    const ed = q('[data-cuenta-editor]');
+    const c = emp.cuentas[elegida];
+    if (!c) {
+      ed.innerHTML = `<div class="m-auto flex flex-col items-center gap-3 py-10 text-center"><p class="m-0 text-sm text-fg-2">No hay cuentas bancarias registradas.</p><button type="button" data-agregar-cuenta class="${q('[data-agregar-cuenta]').className}">+ Agregar primera cuenta</button></div>`;
+      return;
+    }
+    const l = c.limites ?? {};
+    const it = c.internacional ?? {};
+    const aviso = l.operacion && l.mensual && l.mensual < l.operacion ? 'El límite mensual es menor que el límite por operación.' : l.mensual && l.anual && l.anual < l.mensual ? 'El límite anual es menor que el límite mensual.' : '';
+    ed.innerHTML = `
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 class="m-0 min-w-0 flex-1 truncate text-[0.9375rem] font-semibold text-fg">${esc(nombreCuenta(c, elegida))} <span class="text-xs font-normal text-muted">Cuenta ${elegida + 1}</span></h2>
+        <span class="${q('[data-plantilla-seg]').className}">
+          <label class="${q('[data-plantilla-op]').className}"><input type="radio" name="cuentaActiva" value="1" ${c.activa !== false ? 'checked' : ''} class="sr-only" />Activa</label>
+          <label class="${q('[data-plantilla-op]').className}"><input type="radio" name="cuentaActiva" value="0" ${c.activa === false ? 'checked' : ''} class="sr-only" />Inactiva</label>
+        </span>
+        ${nuevas.has(c.clabe) ? `<button type="button" data-quitar-cuenta class="cursor-pointer rounded-md px-2 py-1 text-xs text-danger-fg hover:bg-danger/10">Quitar</button>` : ''}
+      </div>
+      <div class="grid gap-3.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>Banco</span><input data-c="banco" list="bancos-empresa" value="${esc(c.banco)}" class="${entrada}" /><span class="text-[0.6875rem] font-normal text-muted">El banco elegido se conserva para esta cuenta; no modifica el catálogo de bancos.</span></label>
+        <div class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>Moneda</span><span class="inline-flex h-10 items-center rounded-lg border border-ok/30 bg-ok/10 px-3 text-xs font-bold text-ok-fg">${c.moneda ?? 'MXN'}</span></div>
+      </div>
+      <div class="flex items-center gap-2 rounded-lg border border-line bg-well px-3 py-2"><span class="text-xs text-muted">CLABE</span><span class="flex-1 font-mono text-[0.8125rem] text-fg">${formatoClabe(c.clabe)}</span><button type="button" data-copiar-clabe class="cursor-pointer rounded px-1.5 text-xs font-semibold text-brand-soft hover:underline">Copiar</button></div>
+      <label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>Alias</span><input data-c="alias" value="${esc(c.alias ?? '')}" placeholder="${esc(c.banco)} ${c.moneda ?? 'MXN'}" autocomplete="off" class="${entrada}" />
+        <span class="text-[0.6875rem] font-normal ${c.alias ? 'text-muted' : 'text-warn-fg'}">${c.alias ? 'Con esto se identifica la cuenta al dispersar.' : 'Sin alias: al dispersar se listará con el nombre de la empresa.'}</span></label>
+      <details class="group/i rounded-lg border border-line" ${Object.values(it).some(Boolean) ? 'open' : ''}>
+        <summary class="cursor-pointer list-none px-3 py-2.5 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden"><span class="inline-block transition group-open/i:rotate-90">▸</span> Datos bancarios internacionales</summary>
+        <div class="grid gap-3 border-t border-line-soft p-3 sm:grid-cols-2">
+          ${[['swift', 'SWIFT / BIC'], ['aba', 'ABA / Routing'], ['iban', 'IBAN'], ['bancoIntermediario', 'Banco intermediario']].map(([k, t]) => `<label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>${t}</span><input data-i="${k}" value="${esc((it as Record<string, string | undefined>)[k] ?? '')}" autocomplete="off" class="${entrada} font-mono uppercase" /></label>`).join('')}
+        </div>
+      </details>
+      <fieldset class="m-0 flex flex-col gap-3 border-0 border-t border-line-soft p-0 pt-4">
+        <legend class="contents"><span class="flex items-center gap-2 text-[0.8125rem] font-semibold text-fg"><span class="text-warn">◆</span>Límites de ingresos <span class="text-xs font-normal text-muted">(opcional)</span></span></legend>
+        <div class="grid gap-3 sm:grid-cols-3">
+          ${[['operacion', 'Límite por operación', 'Ej. 500000', 'Máximo por depósito'], ['mensual', 'Límite mensual acumulado', 'Ej. 2000000', 'Acumulado en el mes'], ['anual', 'Límite anual acumulado', 'Ej. 24000000', 'Acumulado en el año']]
+            .map(([k, t, ph, h]) => {
+              const v = (l as Record<string, number | undefined>)[k];
+              return `<label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>${t}</span><span class="relative"><span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">$</span><input data-l="${k}" type="number" min="0" step="1000" inputmode="decimal" value="${numero(v)}" placeholder="${ph}" class="${entrada} pl-6 tabular-nums" /></span><span class="text-[0.6875rem] font-normal text-muted">${v ? `${h}: ${dinero(v)}` : h}</span></label>`;
+            })
+            .join('')}
+        </div>
+        <p data-aviso-limites class="m-0 text-xs text-warn-fg" ${aviso ? '' : 'hidden'}>${aviso}</p>
+      </fieldset>`;
+  }
+  q('[data-cuentas]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-elegir]');
+    if (!b) return;
+    elegida = Number(b.dataset.elegir);
+    renderCuentas();
+  });
+  const editor = q('[data-cuenta-editor]');
+  editor.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const c = emp.cuentas[elegida];
+    if (t.name === 'cuentaActiva') c.activa = t.value === '1' ? undefined : false;
+    else if (t.dataset.c === 'banco') c.banco = t.value.trim() || c.banco;
+    else return;
+    renderCuentas();
+    sucio();
+  });
+  editor.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const c = emp.cuentas[elegida];
+    if (t.dataset.c === 'alias') c.alias = t.value.trim() || undefined;
+    else if (t.dataset.i) c.internacional = { ...c.internacional, [t.dataset.i]: t.value.trim().toUpperCase() || undefined };
+    else if (t.dataset.l) {
+      const v = t.value === '' ? undefined : Math.max(0, Number(t.value));
+      c.limites = { ...c.limites, [t.dataset.l]: v };
+      const l = c.limites;
+      const aviso = l.operacion && l.mensual && l.mensual < l.operacion ? 'El límite mensual es menor que el límite por operación.' : l.mensual && l.anual && l.anual < l.mensual ? 'El límite anual es menor que el límite mensual.' : '';
+      const p = q('[data-aviso-limites]', editor);
+      p.textContent = aviso;
+      p.hidden = !aviso;
+    } else return;
+    sucio();
+  });
+  editor.addEventListener('focusout', (e) => {
+    // Al salir del alias o de un límite se refresca la lista (nombre, "Con límites")
+    const t = e.target as HTMLElement;
+    if (t.dataset.c === 'alias' || t.dataset.l) renderLista();
+  });
+  editor.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-copiar-clabe]')) copiar(emp.cuentas[elegida].clabe, 'CLABE');
+    if (t.closest('[data-agregar-cuenta]')) abrirCuenta();
+    if (t.closest('[data-quitar-cuenta]')) {
+      const c = emp.cuentas[elegida];
+      nuevas.delete(c.clabe);
+      emp.cuentas.splice(elegida, 1);
+      renderCuentas();
+      sucio();
+    }
+  });
+  const dlgCuenta = q<HTMLDialogElement>('[data-dlg-cuenta]');
+  const formCuenta = q<HTMLFormElement>('[data-form-cuenta]');
+  const campoC = (n: string) => formCuenta.elements.namedItem(n) as HTMLInputElement;
+  cerrables(dlgCuenta);
+  function abrirCuenta() {
+    formCuenta.reset();
+    for (const p of qa('[data-ce]', formCuenta)) p.hidden = true;
+    dlgCuenta.showModal();
+    campoC('clabe').focus();
+  }
+  q('[data-agregar-cuenta]').addEventListener('click', abrirCuenta);
+  formCuenta.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const clabe = digitos(campoC('clabe').value);
+    const banco = campoC('banco').value.trim();
+    const errores: Record<string, string> = {};
+    if (clabe.length !== 18) errores.clabe = 'La CLABE debe tener 18 dígitos.';
+    else if (emp.cuentas.some((c) => c.clabe === clabe)) errores.clabe = 'Esa CLABE ya está registrada en esta empresa.';
+    else {
+      const otra = todas.find((c) => c.codigo !== emp.codigo && c.cuentas.some((x) => x.clabe === clabe));
+      if (otra) errores.clabe = `Esa CLABE ya es de ${otra.nombre} (${otra.codigo}).`;
+    }
+    if (!banco) errores.banco = 'Escribe el banco.';
+    for (const p of qa<HTMLElement>('[data-ce]', formCuenta)) {
+      p.hidden = !errores[p.dataset.ce!];
+      p.textContent = errores[p.dataset.ce!] ?? '';
+    }
+    const primero = Object.keys(errores)[0];
+    if (primero) return campoC(primero).focus();
+    emp.cuentas.push({ banco: banco.toUpperCase(), clabe, moneda: campoC('moneda').value as 'MXN' | 'USD', alias: campoC('alias').value.trim() || undefined });
+    nuevas.add(clabe);
+    elegida = emp.cuentas.length - 1;
+    dlgCuenta.close();
+    renderCuentas();
+    sucio();
+  });
+
+  // ---------- Comisionistas ----------
+  const comisionistas = todas.filter((c) => c.tipo === 'comisionista' && c.activo);
+  const buscarCom = q<HTMLInputElement>('[data-buscar-com]');
+  const sugerencias = q('[data-com-sugerencias]');
+  function renderComisionistas() {
+    const l = emp.comisionistasEmpresa ?? [];
+    q('[data-com-lista]').innerHTML = l.length
+      ? l
+          .map((v) => {
+            const c = comisionistas.find((x) => x.codigo === v.codigo);
+            return `<li class="flex items-center gap-2.5 rounded-lg border border-line bg-well px-3 py-2"><span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-medium text-fg">${esc(c?.nombre ?? v.codigo)}</span><span class="block text-[0.6875rem] ${v.comision ? 'text-muted' : 'text-warn-fg'}">${v.comision ? 'Cobra comisión de uso en las órdenes' : 'Sin porcentaje: no cobra uso'}</span></span>
+              <span class="relative w-24"><input data-comision="${v.codigo}" type="number" min="0" max="100" step="0.01" value="${v.comision ?? ''}" placeholder="0" aria-label="Porcentaje de ${esc(c?.nombre ?? '')}" class="h-9 w-full rounded-md border border-line bg-field pr-6 pl-2 text-right text-xs text-fg tabular-nums" /><span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[0.6875rem] text-muted">%</span></span>
+              <button type="button" data-quitar-com="${v.codigo}" aria-label="Quitar ${esc(c?.nombre ?? '')}" class="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`;
+          })
+          .join('')
+      : '<li class="rounded-lg border border-dashed border-line-strong px-4 py-8 text-center text-xs text-fg-2">Sin relación configurada. La orden usará la comisión del grupo.</li>';
+  }
+  function renderSugerencias() {
+    const t = buscarCom.value.trim();
+    const ya = new Set((emp.comisionistasEmpresa ?? []).map((v) => v.codigo));
+    const l = t ? comisionistas.filter((c) => !ya.has(c.codigo) && coincide(t, [c.nombre, c.rfc])).slice(0, 30) : [];
+    sugerencias.hidden = !t;
+    sugerencias.innerHTML = l.length
+      ? l.map((c) => `<li><button type="button" data-agregar-com="${c.codigo}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-fg hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1 truncate">${esc(c.nombre)}</span><span class="font-semibold text-brand-soft">Agregar</span></button></li>`).join('')
+      : `<li class="px-3 py-4 text-center text-xs text-muted">Ningún comisionista coincide con “${esc(t)}”.</li>`;
+  }
+  buscarCom.addEventListener('input', renderSugerencias);
+  buscarCom.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      buscarCom.value = '';
+      renderSugerencias();
+    }
+  });
+  sugerencias.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-agregar-com]');
+    if (!b) return;
+    emp.comisionistasEmpresa = [...(emp.comisionistasEmpresa ?? []), { codigo: b.dataset.agregarCom! }];
+    buscarCom.value = '';
+    renderSugerencias();
+    renderComisionistas();
+    sucio();
+    q<HTMLInputElement>(`[data-comision="${b.dataset.agregarCom}"]`).focus();
+  });
+  q('[data-com-lista]').addEventListener('input', (e) => {
+    const i = e.target as HTMLInputElement;
+    const v = (emp.comisionistasEmpresa ?? []).find((x) => x.codigo === i.dataset.comision);
+    if (!v) return;
+    v.comision = i.value === '' ? undefined : Math.min(100, Math.max(0, Number(i.value)));
+    sucio();
+  });
+  q('[data-com-lista]').addEventListener('focusout', (e) => {
+    if ((e.target as HTMLElement).dataset.comision) renderComisionistas();
+  });
+  q('[data-com-lista]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-com]');
+    if (!b) return;
+    emp.comisionistasEmpresa = (emp.comisionistasEmpresa ?? []).filter((v) => v.codigo !== b.dataset.quitarCom);
+    renderComisionistas();
+    sucio();
+  });
+
+  // ---------- Documentos (sólo sus datos) ----------
+  const peso = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+  function renderDocumentos() {
+    const l = emp.documentos ?? [];
+    q('[data-documentos]').innerHTML = l
+      .map((d) => `<li class="flex items-center gap-3 rounded-lg border border-line bg-panel px-3.5 py-2.5"><span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(d.nombre)}</span><span class="block text-[0.6875rem] text-muted">${peso(d.tamano)} · ${new Date(d.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}</span></span><button type="button" data-quitar-doc="${d.id}" aria-label="Quitar ${esc(d.nombre)}" class="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`)
+      .join('');
+    q('[data-documentos-vacio]').hidden = l.length > 0;
+  }
+  for (const i of qa<HTMLInputElement>('[data-subir]'))
+    i.addEventListener('change', () => {
+      const docs = [...(i.files ?? [])].map((f, k) => ({ id: `d${Date.now()}${k}`, nombre: f.name, tamano: f.size, fecha: new Date().toISOString() }));
+      i.value = '';
+      if (!docs.length) return;
+      emp.documentos = [...(emp.documentos ?? []), ...docs];
+      renderDocumentos();
+      sucio();
+      avisar(docs.length === 1 ? `Se agregó ${docs[0].nombre}.` : `Se agregaron ${docs.length} documentos.`);
+    });
+  q('[data-documentos]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-doc]');
+    if (!b) return;
+    emp.documentos = (emp.documentos ?? []).filter((d) => d.id !== b.dataset.quitarDoc);
+    renderDocumentos();
+    sucio();
+  });
+
+  // ---------- Unificar con otro registro ----------
+  const dlgUn = q<HTMLDialogElement>('[data-dlg-unificar]');
+  const formUn = q<HTMLFormElement>('[data-form-unificar]');
+  const buscarUn = q<HTMLInputElement>('[data-buscar-un]');
+  let aUnificar = '';
+  cerrables(dlgUn);
+  function renderUnificar() {
+    const t = buscarUn.value.trim();
+    // Primero las que se parecen (mismo RFC o nombre parecido)
+    const parecido = (c: Contraparte) => (c.rfc && c.rfc === emp.rfc ? 2 : normalizar(c.nombre).slice(0, 12) === normalizar(emp.nombre).slice(0, 12) ? 1 : 0);
+    const l = todas
+      .filter((c) => c.tipo === 'empresa' && c.codigo !== emp.codigo && (!t || coincide(t, [c.nombre, c.rfc, c.codigo])))
+      .sort((a, b) => parecido(b) - parecido(a) || a.nombre.localeCompare(b.nombre))
+      .slice(0, 60);
+    q('[data-un-lista]').innerHTML = l
+      .map(
+        (c) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-white/[0.03] has-checked:bg-brand-tint"><input type="radio" name="unificar" value="${c.codigo}" ${c.codigo === aUnificar ? 'checked' : ''} class="accent-brand" /><span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold text-fg">${esc(c.nombre)}</span><span class="block font-mono text-[0.6875rem] text-muted">${c.codigo}${c.rfc ? ` · ${c.rfc}` : ''} · ${c.cuentas.length} ${c.cuentas.length === 1 ? 'cuenta' : 'cuentas'}</span></span>${parecido(c) ? '<span class="rounded bg-warn/10 px-1.5 text-[0.625rem] font-semibold text-warn-fg">Parecida</span>' : ''}</label></li>`,
+      )
+      .join('');
+  }
+  q('[data-unificar]').addEventListener('click', () => {
+    aUnificar = '';
+    buscarUn.value = '';
+    q<HTMLButtonElement>('[data-un-ok]').disabled = true;
+    renderUnificar();
+    dlgUn.showModal();
+  });
+  buscarUn.addEventListener('input', renderUnificar);
+  formUn.addEventListener('change', (e) => {
+    aUnificar = (e.target as HTMLInputElement).value;
+    q<HTMLButtonElement>('[data-un-ok]').disabled = !aUnificar;
+  });
+  formUn.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const otra = todas.find((c) => c.codigo === aUnificar);
+    if (!otra) return;
+    dlgUn.close();
+    const ok = await confirmar({
+      titulo: 'Unificar registros',
+      mensaje: `${otra.nombre} (${otra.codigo}) se elimina y sus cuentas, documentos y comisionistas pasan a ${emp.nombre}. Se guarda en este momento.`,
+      aceptar: 'Unificar',
+      tono: 'peligro',
+      detalle: conTransacciones(otra) ? [['Transacciones', 'Sus montos se suman a esta empresa']] : [],
+    });
+    if (!ok) return;
+    const clabes = new Set(emp.cuentas.map((c) => c.clabe));
+    emp.cuentas.push(...otra.cuentas.filter((c) => !clabes.has(c.clabe)));
+    emp.documentos = [...(emp.documentos ?? []), ...(otra.documentos ?? [])];
+    const coms = new Set((emp.comisionistasEmpresa ?? []).map((v) => v.codigo));
+    emp.comisionistasEmpresa = [...(emp.comisionistasEmpresa ?? []), ...(otra.comisionistasEmpresa ?? []).filter((v) => !coms.has(v.codigo))];
+    for (const [k, v] of Object.entries(otra.montos ?? {})) emp.montos = { ...emp.montos, [k]: (emp.montos?.[k as keyof typeof emp.montos] ?? 0) + (v ?? 0) };
+    todas = todas.filter((c) => c.codigo !== otra.codigo);
+    guardar(`Se unificó ${otra.codigo} en esta empresa.`);
+  });
+
+  // ---------- Guardar ----------
+  function guardar(mensaje?: string) {
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede crear o editar empresas.');
+    const d = leerDatos();
+    const errores: Record<string, string> = {};
+    const nombre = d.nombre.replace(/\s+/g, ' ');
+    const rfc = d.rfc.toUpperCase();
+    if (!nombre) errores.nombre = 'Escribe la razón social.';
+    else {
+      const dup = todas.find((c) => c.tipo === 'empresa' && c.codigo !== emp.codigo && normalizar(c.nombre) === normalizar(nombre));
+      if (dup) errores.nombre = `Ya existe una empresa con esa razón social (${dup.codigo}).`;
+    }
+    if (rfc) {
+      if (!RFC_VALIDO.test(rfc)) errores.rfc = 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).';
+      else {
+        const dup = todas.find((c) => c.tipo === 'empresa' && c.codigo !== emp.codigo && c.rfc === rfc);
+        if (dup) errores.rfc = `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`;
+      }
+    }
+    if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) errores.email = 'Escribe un correo válido.';
+    if (d.cp && !/^\d{5}$/.test(d.cp)) errores.cp = 'El código postal tiene 5 dígitos.';
+    if (!d.tipoEmpresa) errores.tipoEmpresa = 'Elige el tipo de empresa.';
+    for (const p of qa<HTMLElement>('[data-e]', form)) {
+      p.hidden = !errores[p.dataset.e!];
+      p.textContent = errores[p.dataset.e!] ?? '';
+    }
+    q('[data-err="datos"]').hidden = !Object.keys(errores).length;
+    const primero = Object.keys(errores)[0];
+    if (primero) {
+      irA('datos');
+      campo(primero).focus();
+      return;
+    }
+    const nueva = !guardada();
+    Object.assign(emp, {
+      nombre,
+      rfc: rfc || undefined,
+      contacto: d.telefono || d.email || emp.contacto?.nombre ? { nombre: emp.contacto?.nombre ?? '', telefono: d.telefono, email: d.email.toLowerCase() } : undefined,
+      direccion: d.direccion || undefined,
+      ciudad: d.ciudad || undefined,
+      estado: d.estado || undefined,
+      cp: d.cp || undefined,
+      representanteLegal: d.representanteLegal || undefined,
+      regimen: d.regimen || undefined,
+      giro: d.giro || undefined,
+      grupo: d.grupo || undefined,
+      tipoEmpresa: d.tipoEmpresa as TipoEmpresa,
+      bloquearComisionTraslado: d.bloquear || undefined,
+      comisionistasEmpresa: emp.comisionistasEmpresa?.length ? emp.comisionistasEmpresa : undefined,
+    });
+    if (nueva) {
+      const max = Math.max(0, ...todas.filter((c) => c.tipo === 'empresa').map((c) => Number(c.codigo.split('-')[1]) || 0));
+      emp.codigo = `EMP-${String(max + 1).padStart(5, '0')}`;
+      todas.push(emp);
+    } else todas.splice(todas.findIndex((c) => c.codigo === emp.codigo), 1, emp);
+    guardarContrapartes(todas);
+    emp = structuredClone(emp);
+    nuevas.clear();
+    history.replaceState(null, '', `/directorio/empresa-editar?codigo=${emp.codigo}${location.hash}`);
+    pintarTodo();
+    avisar(mensaje ?? (nueva ? `${emp.nombre} se creó como ${emp.codigo}.` : 'Cambios guardados.'));
+  }
+  q('[data-guardar]').addEventListener('click', () => guardar());
+
+  function pintarTodo() {
+    pintarDatos();
+    renderTraslados();
+    renderCuentas();
+    renderComisionistas();
+    renderDocumentos();
+    base = foto();
+    sucio();
+  }
+  pintarTodo();
+  if (params.get('codigo') && !guardada()) avisar('No se encontró esa empresa; puedes crear una nueva.');
+  const sugerido = params.get('sugerido');
+  if (!guardada() && sugerido) {
+    if (/^[A-ZÑ&]{3,4}\d{6}[A-Z\d]{0,3}$/i.test(sugerido)) campo('rfc').value = sugerido.toUpperCase();
+    else campo('nombre').value = sugerido;
+    sucio();
+  }
+  const hash = location.hash.slice(1);
+  if (hash && document.querySelector(`[data-panel="${hash}"]`)) irA(hash);
+  addEventListener('beforeunload', (e) => {
+    if (!saliendo && foto() !== base) e.preventDefault();
+  });
+</script>
+

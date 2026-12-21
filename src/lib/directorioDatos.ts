@@ -10,10 +10,11 @@ function cargar<T>(clave: string, base: T): T {
   return structuredClone(base);
 }
 
-const CP = 'flujo:contrapartes:v3';
+const CP = 'flujo:contrapartes:v4';
 const GR = 'flujo:grupos:v1';
 export const cargarContrapartes = () => cargar<Contraparte[]>(CP, contrapartesDirectorio);
 export const guardarContrapartes = (l: Contraparte[]) => localStorage.setItem(CP, JSON.stringify(l));
 export const cargarGrupos = () => cargar<Grupo[]>(GR, gruposDirectorio);
 export const guardarGrupos = (l: Grupo[]) => localStorage.setItem(GR, JSON.stringify(l));
 export const cargarClientes = () => cargar<Cliente[]>('flujo:clientes:v1', clientesDirectorio);
+export const guardarClientes = (l: Cliente[]) => localStorage.setItem('flujo:clientes:v1', JSON.stringify(l));

@@ -1,0 +1,299 @@
+---
+/**
+ * Directorio · Detalle de empresa (en NORIA: Empresas → "Ver").
+ * Igual que NORIA: nombre y RFC con "Editar"; moneda de los saldos; Información general (correo, teléfono,
+ * contacto, dirección, estado); Cuentas bancarias; Ingresos, Egresos, Comisiones retenidas y Balance;
+ * Estado de cuenta global (capa COMPANY del ledger); Estado de cuenta por cuenta bancaria (capa ACCOUNT, con
+ * selector de cuenta); Órdenes relacionadas con "Ver".
+ * Cambia la forma: los tres listados van en pestañas dentro de una sola caja para que la página no se desplace;
+ * el saldo corre en orden de fecha; se filtra por ingresos o egresos; al tocar una cuenta bancaria se abre su
+ * estado de cuenta.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import { tarjeta, ancho, botonSecundario, grupoSegmentos, segmento, conteo, chipCopiar, soloAdministra } from '../../components/directorio/estilos';
+
+const kpis = [
+  { clave: 'ingresos', titulo: 'Ingresos', nota: 'Entradas totales (internas y externas)', icono: 'trending', texto: 'text-ok-fg', fondo: 'bg-ok/10' },
+  { clave: 'egresos', titulo: 'Egresos', nota: 'Salidas totales (internas y externas)', icono: 'trending', texto: 'text-danger-fg', fondo: 'bg-danger/10', voltear: true },
+  { clave: 'comision', titulo: 'Comisiones retenidas', nota: 'Parte del balance atribuida a comisión', icono: 'card', texto: 'text-violet-fg', fondo: 'bg-violet-bg' },
+  { clave: 'balance', titulo: 'Balance', nota: 'Flujo disponible', icono: 'scale', texto: 'text-sky-fg', fondo: 'bg-info-bg' },
+] as const;
+const pestanas = [
+  { id: 'global', label: 'Estado de cuenta global', nota: 'Capa COMPANY del ledger' },
+  { id: 'cuenta', label: 'Por cuenta bancaria', nota: 'Capa ACCOUNT del ledger' },
+  { id: 'ordenes', label: 'Órdenes relacionadas', nota: '' },
+];
+const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem] font-medium tracking-wide whitespace-nowrap text-muted uppercase';
+---
+
+<Layout title="Empresa · Directorio · NORIA" description="Estado de cuenta de la empresa.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
+        <a href="/directorio/empresas" aria-label="Volver a Empresas" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        </a>
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-soft"><Icon name="building" size={20} /></span>
+        <div class="min-w-0 flex-1">
+          <h1 data-nombre class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl">Empresa</h1>
+          <div class="mt-1 flex flex-wrap items-center gap-1.5">
+            <button type="button" data-rfc class={chipCopiar} title="Copiar RFC"></button>
+            <span data-codigo class="font-mono text-[0.6875rem] text-muted"></span>
+            <span data-grupo class="text-[0.6875rem] text-muted"></span>
+          </div>
+        </div>
+        <fieldset class="m-0 flex items-center gap-2 border-0 p-0">
+          <legend class="sr-only">Moneda de los saldos</legend>
+          <span aria-hidden="true" class="text-xs text-muted">Moneda de los saldos</span>
+          <span class:list={[grupoSegmentos, 'h-9']}>
+            <label class={segmento}><input type="radio" name="moneda" value="MXN" checked class="sr-only" />MXN</label>
+            <label class={segmento}><input type="radio" name="moneda" value="USD" class="sr-only" />USD</label>
+          </span>
+        </fieldset>
+        <a data-editar href="/directorio/empresas" class:list={[botonSecundario, 'min-h-9', soloAdministra]}><Icon name="pencil" size={15} />Editar</a>
+      </div>
+    </header>
+
+    <main data-main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <div data-sin hidden class:list={[ancho, 'rounded-xl border border-dashed border-line-strong px-4 py-16 text-center text-sm text-fg-2']}>
+        No se encontró esa empresa. <a href="/directorio/empresas" class="font-semibold text-brand-soft hover:underline">Volver a Empresas</a>
+      </div>
+      <div data-contenido class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <!-- Información general + cuentas -->
+        <div class="grid shrink-0 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section aria-labelledby="t-info" class:list={[tarjeta, 'p-4 lg:min-h-44']}>
+            <h2 id="t-info" class="m-0 mb-3 text-[0.8125rem] font-semibold text-fg">Información general</h2>
+            <dl data-info class="m-0 grid gap-x-6 gap-y-3 text-[0.8125rem] sm:grid-cols-3"></dl>
+          </section>
+          <section aria-labelledby="t-cuentas" class:list={[tarjeta, 'flex flex-col p-4 lg:h-0 lg:min-h-full']}>
+            <h2 id="t-cuentas" class="m-0 mb-2 flex items-center gap-2 text-[0.8125rem] font-semibold text-fg">Cuentas bancarias <span data-n-cuentas class="text-xs font-normal text-muted"></span></h2>
+            <ul data-cuentas class="m-0 flex max-h-40 min-h-0 flex-1 list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0 lg:max-h-none"></ul>
+          </section>
+        </div>
+
+        <!-- Indicadores -->
+        <ul class="m-0 grid shrink-0 list-none grid-cols-2 gap-3 p-0 xl:grid-cols-4">
+          {
+            kpis.map((k) => (
+              <li class:list={[tarjeta, 'flex items-center gap-3 px-4 py-3']}>
+                <div class="min-w-0 flex-1">
+                  <p class="m-0 text-xs text-muted">{k.titulo}</p>
+                  <p data-kpi={k.clave} class:list={['m-0 truncate text-lg font-bold tabular-nums', k.texto]} />
+                  <p class="m-0 text-[0.6875rem] text-muted">{k.nota}</p>
+                </div>
+                <span class:list={['grid size-9 shrink-0 place-items-center rounded-lg max-2xl:hidden', k.fondo, k.texto]}>
+                  <Icon name={k.icono} size={17} class={'voltear' in k ? '-scale-y-100' : ''} />
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <!-- Estado de cuenta y órdenes -->
+        <section aria-label="Estado de cuenta y órdenes" class:list={[tarjeta, 'flex min-h-96 flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-soft px-3 pt-1">
+            <div role="tablist" class="flex gap-1 overflow-x-auto">
+              {
+                pestanas.map((p, i) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    data-pestana={p.id}
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                    class="-mb-px inline-flex shrink-0 cursor-pointer items-center border-b-2 border-transparent px-2.5 py-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-selected:border-brand aria-selected:text-fg"
+                  >
+                    {p.label}
+                    <span data-n={p.id} class={conteo} />
+                  </button>
+                ))
+              }
+            </div>
+            <span class="flex-1" />
+            <label data-solo="cuenta" hidden class="flex items-center gap-2 text-xs text-muted">
+              Cuenta
+              <select data-cuenta class="h-8 rounded-md border border-line bg-well px-2 font-mono text-xs text-fg scheme-dark"></select>
+            </label>
+            <fieldset data-solo="global cuenta" class="m-0 border-0 p-0">
+              <legend class="sr-only">Tipo de movimiento</legend>
+              <span class:list={[grupoSegmentos, 'h-8']}>
+                <label class={segmento}><input type="radio" name="categoria" value="" checked class="sr-only" />Todos</label>
+                <label class={segmento}><input type="radio" name="categoria" value="Ingreso" class="sr-only" />Ingresos</label>
+                <label class={segmento}><input type="radio" name="categoria" value="Egreso" class="sr-only" />Egresos</label>
+              </span>
+            </fieldset>
+            <p data-solo="global cuenta" class="m-0 py-2 text-right text-[0.6875rem] text-muted uppercase">
+              Saldo <span data-saldo class="block text-sm font-bold text-ok-fg normal-case tabular-nums"></span>
+            </p>
+          </div>
+          <p data-nota class="m-0 shrink-0 px-4 pt-2 text-[0.6875rem] text-muted"></p>
+          <div class="min-h-0 flex-1 overflow-auto overscroll-contain">
+            <table data-tabla="mov" class="w-full border-collapse text-[0.8125rem]">
+              <thead>
+                <tr><th class={th}>Fecha</th><th class={th}>Categoría</th><th class={th}>Entidad</th><th class={th}>Referencia</th><th class={th}>Detalle</th><th class:list={[th, 'text-right']}>Importe</th><th class:list={[th, 'text-right']}>Saldo</th></tr>
+              </thead>
+              <tbody data-movs></tbody>
+            </table>
+            <table data-tabla="ordenes" hidden class="w-full border-collapse text-[0.8125rem]">
+              <thead>
+                <tr><th class={th}>Orden</th><th class={th}>Fecha</th><th class={th}>Cliente</th><th class:list={[th, 'text-right']}>Total</th><th class={th}>Estado</th><th class:list={[th, 'text-right']}>Detalle</th></tr>
+              </thead>
+              <tbody data-ordenes></tbody>
+            </table>
+            <p data-vacio hidden class="m-0 px-4 py-12 text-center text-sm text-fg-2"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { copiar, formatoClabe } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { cargarContrapartes } from '../../lib/directorioDatos';
+  import { monto } from '../../data/contrapartes';
+  import { estatusReporte } from '../../data/reportes';
+  import { estadoDeCuenta, type MovimientoLedger } from '../../data/estadoCuenta';
+
+  const codigo = new URLSearchParams(location.search).get('codigo') ?? '';
+  const e = cargarContrapartes().find((c) => c.codigo === codigo && c.tipo === 'empresa');
+  if (!e) {
+    q('[data-sin]').hidden = false;
+    q('[data-contenido]').hidden = true;
+  } else {
+    const { movimientos, ordenes } = estadoDeCuenta(e);
+    const dinero = (n: number, m: string) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${m}`;
+    const fecha = (f: string) => f.split('-').reverse().join('/');
+    let moneda = 'MXN';
+    let pestana = 'global';
+    let clabe = e.cuentas[0]?.clabe ?? '';
+
+    // ---------- Encabezado ----------
+    document.title = `${e.nombre} · Directorio · NORIA`;
+    q('[data-nombre]').textContent = e.nombre;
+    const rfc = q('[data-rfc]');
+    rfc.textContent = e.rfc ?? '';
+    rfc.hidden = !e.rfc;
+    rfc.addEventListener('click', () => copiar(e.rfc!, 'RFC'));
+    q('[data-codigo]').textContent = e.codigo;
+    q('[data-grupo]').textContent = [e.grupo, e.tipoEmpresa].filter(Boolean).join(' · ');
+    q<HTMLAnchorElement>('[data-editar]').href = `/directorio/empresa-editar?codigo=${encodeURIComponent(e.codigo)}`;
+
+    // ---------- Información general ----------
+    const dato = (icono: string, etiqueta: string, valor: string, clase = 'text-fg') =>
+      `<div class="flex gap-2.5 ${etiqueta === 'Dirección' ? 'sm:col-span-2' : ''}"><span class="mt-0.5 text-muted">${icono}</span><div class="min-w-0"><dt class="text-[0.6875rem] text-muted">${etiqueta}</dt><dd class="m-0 break-words ${valor ? clase : 'text-muted'}">${esc(valor || '—')}</dd></div></div>`;
+    const svg = (d: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    q('[data-info]').innerHTML = [
+      dato(svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'), 'Correo', e.contacto?.email ?? ''),
+      dato(svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'), 'Teléfono', e.contacto?.telefono ?? ''),
+      dato(svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'), 'Contacto', e.contacto?.nombre ?? ''),
+      dato(svg('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'), 'Dirección', e.direccion ?? ''),
+      dato(svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'), 'Estado', e.activo ? 'Activa' : 'Inactiva', e.activo ? 'font-semibold text-ok-fg' : 'font-semibold text-muted'),
+    ].join('');
+
+    // ---------- Cuentas bancarias ----------
+    q('[data-n-cuentas]').textContent = String(e.cuentas.length);
+    q('[data-cuentas]').innerHTML = e.cuentas.length
+      ? e.cuentas
+          .map((c) => `<li><button type="button" data-ir-cuenta="${c.clabe}" title="Ver su estado de cuenta" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-1.5 text-left transition hover:border-brand-ring focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="w-24 shrink-0 truncate text-xs font-semibold text-fg">${esc(c.banco)}</span><span class="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-fg-2">${formatoClabe(c.clabe)}</span><span class="text-[0.6875rem] text-brand-soft">Movimientos</span></button></li>`)
+          .join('')
+      : '<li class="rounded-lg border border-dashed border-line-strong px-3 py-3 text-center text-xs text-muted">Sin cuentas bancarias.</li>';
+    q('[data-cuentas]').addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-ir-cuenta]');
+      if (!b) return;
+      clabe = b.dataset.irCuenta!;
+      sel.value = clabe;
+      irA('cuenta');
+    });
+    const sel = q<HTMLSelectElement>('[data-cuenta]');
+    sel.innerHTML = e.cuentas.map((c) => `<option value="${c.clabe}">${esc(c.banco)} CLABE: ····${c.clabe.slice(-4)}</option>`).join('');
+    sel.addEventListener('change', () => {
+      clabe = sel.value;
+      render();
+    });
+
+    // ---------- Pestañas y filtros ----------
+    const notas: Record<string, string> = { global: 'Capa COMPANY del ledger para la empresa global.', cuenta: 'Capa ACCOUNT del ledger: movimientos filtrados por cuenta bancaria.', ordenes: '' };
+    function irA(id: string) {
+      pestana = id;
+      for (const b of qa<HTMLElement>('[data-pestana]')) b.setAttribute('aria-selected', String(b.dataset.pestana === id));
+      for (const el of qa<HTMLElement>('[data-solo]')) el.hidden = !el.dataset.solo!.split(' ').includes(id);
+      render();
+    }
+    for (const b of qa<HTMLElement>('[data-pestana]')) b.addEventListener('click', () => irA(b.dataset.pestana!));
+    for (const r of qa<HTMLInputElement>('input[name="moneda"]'))
+      r.addEventListener('change', () => {
+        moneda = r.value;
+        render();
+      });
+    for (const r of qa<HTMLInputElement>('input[name="categoria"]')) r.addEventListener('change', render);
+
+    // Saldo corrido en orden de fecha (del más antiguo al más reciente)
+    function conSaldo(l: MovimientoLedger[]) {
+      let saldo = 0;
+      const asc = [...l].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id)).map((m) => ({ m, saldo: (saldo += m.importe) }));
+      return { filas: asc.reverse(), saldo };
+    }
+
+    function render() {
+      const enMoneda = movimientos.filter((m) => m.moneda === moneda);
+      const delaCuenta = enMoneda.filter((m) => m.clabe === clabe);
+      const ordenesMoneda = ordenes.filter((o) => o.moneda === moneda);
+      // Indicadores
+      const mx = moneda === 'MXN';
+      const ing = mx ? monto(e!, 'ingresos') : enMoneda.filter((m) => m.importe > 0).reduce((a, m) => a + m.importe, 0);
+      const egr = mx ? monto(e!, 'egresos') : -enMoneda.filter((m) => m.importe < 0).reduce((a, m) => a + m.importe, 0);
+      const com = mx ? monto(e!, 'comisionRetenida') : 0;
+      q('[data-kpi="ingresos"]').textContent = dinero(ing, moneda);
+      q('[data-kpi="egresos"]').textContent = dinero(egr, moneda);
+      q('[data-kpi="comision"]').textContent = dinero(com, moneda);
+      q('[data-kpi="balance"]').textContent = dinero(ing - egr, moneda);
+      q('[data-n="global"]').textContent = String(enMoneda.length);
+      q('[data-n="cuenta"]').textContent = e!.cuentas.length ? String(delaCuenta.length) : '';
+      q('[data-n="ordenes"]').textContent = String(ordenesMoneda.length);
+      q('[data-nota]').textContent = notas[pestana];
+      q('[data-nota]').hidden = !notas[pestana];
+
+      const vacio = q('[data-vacio]');
+      const tMov = q('[data-tabla="mov"]');
+      const tOrd = q('[data-tabla="ordenes"]');
+      if (pestana === 'ordenes') {
+        tMov.hidden = true;
+        tOrd.hidden = !ordenesMoneda.length;
+        vacio.hidden = !!ordenesMoneda.length;
+        vacio.textContent = `Esta empresa no tiene órdenes en ${moneda}.`;
+        q('[data-ordenes]').innerHTML = ordenesMoneda
+          .map((o) => {
+            const est = estatusReporte[o.estatus];
+            return `<tr class="border-t border-line-soft hover:bg-white/[0.02]"><td class="px-4 py-2.5 font-mono text-xs font-semibold text-fg">${esc(o.orden)}</td><td class="px-4 py-2.5 text-xs text-fg-2 tabular-nums">${fecha(o.fecha)}</td><td class="px-4 py-2.5 text-xs text-fg">${esc(o.cliente)}</td><td class="px-4 py-2.5 text-right text-xs font-semibold text-fg tabular-nums">${dinero(o.total, o.moneda)}</td><td class="px-4 py-2.5"><span class="rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${est.chip}">${est.nombre}</span></td><td class="px-4 py-2.5 text-right"><a href="/orden?orden=${encodeURIComponent(o.orden)}" class="text-xs font-semibold text-brand-soft hover:underline">Ver</a></td></tr>`;
+          })
+          .join('');
+        return;
+      }
+      tOrd.hidden = true;
+      const base = pestana === 'global' ? enMoneda : delaCuenta;
+      const { filas, saldo } = conSaldo(base);
+      const cat = q<HTMLInputElement>('input[name="categoria"]:checked').value;
+      const vista = filas.filter((f) => !cat || f.m.categoria === cat);
+      const saldoEl = q('[data-saldo]');
+      saldoEl.textContent = dinero(saldo, moneda);
+      saldoEl.className = `block text-sm font-bold normal-case tabular-nums ${saldo < 0 ? 'text-danger-fg' : 'text-ok-fg'}`;
+      tMov.hidden = !vista.length;
+      vacio.hidden = !!vista.length;
+      vacio.textContent =
+        pestana === 'cuenta' && !e!.cuentas.length ? 'Esta empresa no tiene cuentas bancarias.' : base.length ? `No hay ${cat === 'Ingreso' ? 'ingresos' : 'egresos'} en ${pestana === 'cuenta' ? 'esta cuenta' : 'el estado de cuenta'}.` : `Sin movimientos en ${moneda}${pestana === 'cuenta' ? ' en esta cuenta' : ''}.`;
+      q('[data-movs]').innerHTML = vista
+        .map(
+          ({ m, saldo: s }) =>
+            `<tr class="border-t border-line-soft hover:bg-white/[0.02]"><td class="px-4 py-2.5 text-xs text-fg-2 tabular-nums">${fecha(m.fecha)}</td><td class="px-4 py-2.5 text-xs"><span class="inline-flex items-center gap-1.5 ${m.importe < 0 ? 'text-danger-fg' : 'text-ok-fg'}"><span class="size-1.5 rounded-full bg-current"></span>${m.categoria}</span></td><td class="px-4 py-2.5 text-xs text-fg-2">${esc(m.entidad)}</td><td class="px-4 py-2.5"><span class="block font-mono text-xs text-fg">${esc(m.referencia)}</span><span class="block text-[0.6875rem] text-muted">${esc(m.tipoReferencia)}</span></td><td class="px-4 py-2.5"><span class="block text-xs text-fg">${esc(m.detalle)}</span><span class="block text-[0.6875rem] text-muted">${esc(m.estado)}</span></td><td class="px-4 py-2.5 text-right text-xs font-semibold tabular-nums ${m.importe < 0 ? 'text-danger-fg' : 'text-ok-fg'}">${dinero(m.importe, m.moneda)}</td><td class="px-4 py-2.5 text-right text-xs font-semibold text-fg tabular-nums">${dinero(s, m.moneda)}</td></tr>`,
+        )
+        .join('');
+    }
+    irA('global');
+  }
+</script>

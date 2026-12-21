@@ -177,8 +177,13 @@ const iconoOrden =
           </div>
           <button type="button" data-cerrar aria-label="Cerrar ficha" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <div class:list={['px-5 pb-4', soloAdministra]}>
-          <button type="button" data-f-editar class:list={[botonSecundario, 'w-full']}><Icon name="pencil" size={15} />Editar</button>
+        <div class="flex gap-2 px-5 pb-4">
+          {
+            info.clave === 'empresa' && (
+              <a data-f-ver-estado href="/directorio/empresa" class:list={[botonPrimario, 'flex-1']}><Icon name="list" size={15} />Estado de cuenta</a>
+            )
+          }
+          <button type="button" data-f-editar class:list={[botonSecundario, 'flex-1', soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4">
@@ -610,6 +615,8 @@ const iconoOrden =
 
   function abrirFicha(codigo: string) {
     actual = codigo;
+    const verEstado = document.querySelector<HTMLAnchorElement>('[data-f-ver-estado]');
+    if (verEstado) verEstado.href = `/directorio/empresa?codigo=${encodeURIComponent(codigo)}`;
     llenarFicha(buscarReg(codigo));
     if (!ficha.open) ficha.showModal();
     q<HTMLElement>('[data-cerrar]', ficha).focus();
@@ -687,6 +694,11 @@ const iconoOrden =
   });
 
   function abrirForm(c?: Contraparte, sugerido = '') {
+    // Las empresas se crean y editan en su propia página con pestañas (como en NORIA)
+    if (tipo === 'empresa') {
+      location.href = c ? `/directorio/empresa-editar?codigo=${encodeURIComponent(c.codigo)}` : `/directorio/empresa-editar${sugerido ? `?sugerido=${encodeURIComponent(sugerido)}` : ''}`;
+      return;
+    }
     if (!puedeAdministrar()) return;
     editando = c?.codigo ?? null;
     f.limpiar();
@@ -785,4 +797,13 @@ const iconoOrden =
 
   llenarGrupos();
   render();
+  // ?editar=CODIGO (desde el detalle de la empresa) abre su formulario; ?ver=CODIGO abre su ficha
+  const pedido = new URLSearchParams(location.search);
+  const aEditar = pedido.get('editar');
+  const aVer = pedido.get('ver');
+  if (aEditar && todas.some((c) => c.codigo === aEditar && c.tipo === tipo)) {
+    actual = aEditar;
+    if (puedeAdministrar()) abrirForm(buscarReg(aEditar));
+    else abrirFicha(aEditar);
+  } else if (aVer && todas.some((c) => c.codigo === aVer && c.tipo === tipo)) abrirFicha(aVer);
 </script>

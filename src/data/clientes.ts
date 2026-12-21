@@ -15,8 +15,26 @@ export interface Cliente {
   nombre: string;
   rfc: string;
   activo: boolean;
+  /** Contacto adicional (en NORIA: nombre y teléfono del contacto) */
   contacto?: { nombre: string; email: string; telefono: string };
-  cuentas: { banco: string; clabe: string }[];
+  cuentas: { banco: string; clabe: string; titular?: string }[];
+  /** Datos generales (como en NORIA: teléfono, correo y dirección del cliente) */
+  telefono?: string;
+  email?: string;
+  direccion?: string;
+  ciudad?: string;
+  estado?: string;
+  cp?: string;
+  /** Socios de la SCP: a ellos se les paga el desvío y se les acumula el ISR por mes */
+  socios?: { id: string; nombre: string; rfc?: string }[];
+  /** Comisionistas vinculados y su comisión (en %) */
+  comisionistas?: { codigo: string; comision?: number }[];
+  /** La cadena de traslados retiene toda la comisión de la factura */
+  retieneTodo?: boolean;
+  /** Permitir comisión de empresa debajo de la del grupo */
+  comisionDebajo?: boolean;
+  /** Documentos cargados (solo sus datos) */
+  documentos?: { id: string; nombre: string; tamano: number; fecha: string }[];
   saldos: Partial<Record<TipoSaldo, number>>;
   /** Fecha de la última transacción (dd/mm/aaaa) */
   ultimoMovimiento?: string;

@@ -5,8 +5,6 @@ import Icon from '../../components/Icon.astro';
 import { tiposSaldo } from '../../data/clientes';
 import FichaContacto from '../../components/directorio/FichaContacto.astro';
 import FichaPie from '../../components/directorio/FichaPie.astro';
-import CamposContacto from '../../components/directorio/CamposContacto.astro';
-import CamposFiscales from '../../components/directorio/CamposFiscales.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
@@ -210,40 +208,16 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
       </div>
     </dialog>
 
-    <!-- ============ Nuevo / editar cliente ============ -->
-    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, 'max-w-[32rem]']}>
-      <form data-form-cliente novalidate class={drawerCaja}>
-        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
-          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="user" size={20} /></span>
-          <div class="min-w-0 flex-1">
-            <h2 id="form-titulo" data-form-titulo class="m-0 text-lg font-bold">Nuevo cliente</h2>
-            <p class="m-0 text-xs text-muted">Solo la razón social y el RFC son obligatorios.</p>
-          </div>
-          <button type="button" data-cerrar aria-label="Cerrar sin guardar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
-        </div>
-
-        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4">
-          <CamposFiscales />
-
-          <CamposContacto />
-        </div>
-
-        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-3 sm:flex-row sm:justify-end">
-          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
-          <button type="submit" data-form-guardar class={botonPrimario}>Guardar cliente</button>
-        </div>
-      </form>
-    </dialog>
 
     <Aviso />
   </AppShell>
 </Layout>
 
 <script>
-  import { q, qa, animar } from '../../lib/ui';
+  import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { empezarOrden } from '../../lib/orden';
-  import { avisar, copiar, coincide, normalizar, RFC_VALIDO, PARECE_RFC, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, formulario, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta, type Estatus } from '../../lib/directorio';
+  import { avisar, copiar, coincide, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta, type Estatus } from '../../lib/directorio';
   import { clientesDirectorio, tiposSaldo, type Cliente, type TipoSaldo } from '../../data/clientes';
   import { recientes, estiloEstado, mxn } from '../../data/inicio';
 
@@ -403,8 +377,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
 
   // ---------- Ficha ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
-  const formDialogo = q<HTMLDialogElement>('[data-form-dialogo]');
-  cerrables(ficha, formDialogo);
+  cerrables(ficha);
 
   let actual = '';
   function llenarFicha(c: Cliente) {
@@ -456,7 +429,6 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   }
 
   q('[data-f-orden]').addEventListener('click', () => empezarOrden(buscarCliente(actual).nombre));
-  for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => abrirForm(buscarCliente(actual)));
   for (const b of qa('[data-copiar]')) b.addEventListener('click', () => copiar(b.textContent!, b.hasAttribute('data-f-rfc') ? 'RFC' : 'Código'));
 
   q('[data-f-activar]').addEventListener('click', async () => {
@@ -496,77 +468,15 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     avisar(`${c.nombre} se eliminó`);
   });
 
-  // ---------- Nuevo / editar ----------
-  const form = q<HTMLFormElement>('[data-form-cliente]');
-  const f = formulario(form);
-  let editando: string | null = null;
-
-  function abrirForm(c?: Cliente, sugerido = '') {
+  // ---------- Nuevo / editar: página propia con sus pestañas (como en NORIA) ----------
+  const irAForm = (params = '') => {
     if (!puedeAdministrar()) return;
-    editando = c?.codigo ?? null;
-    f.limpiar();
-    q('[data-form-titulo]').textContent = c ? 'Editar cliente' : 'Nuevo cliente';
-    q('[data-form-guardar]').textContent = c ? 'Guardar cambios' : 'Crear cliente';
-    if (c) {
-      f.campo('nombre').value = c.nombre;
-      f.campo('rfc').value = c.rfc;
-      f.llenarContacto(c.contacto);
-      for (const cu of c.cuentas) f.agregarCuenta(cu.banco, cu.clabe);
-    } else if (sugerido) {
-      // Lo que se buscó: si parece RFC va al RFC, si no a la razón social
-      if (PARECE_RFC.test(sugerido)) f.campo('rfc').value = sugerido.toUpperCase();
-      else f.campo('nombre').value = sugerido.toUpperCase();
-    }
-    formDialogo.showModal();
-    f.campo(c || !f.campo('nombre').value ? 'nombre' : 'rfc').focus();
-  }
-
-  q('[data-nuevo]').addEventListener('click', () => abrirForm());
-  q('[data-crear-desde-busqueda]').addEventListener('click', () => abrirForm(undefined, buscar.value.trim()));
+    location.href = `/directorio/cliente${params}`;
+  };
+  q('[data-nuevo]').addEventListener('click', () => irAForm());
+  q('[data-crear-desde-busqueda]').addEventListener('click', () => irAForm(`?sugerido=${encodeURIComponent(buscar.value.trim())}`));
+  for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => irAForm(`?codigo=${encodeURIComponent(actual)}`));
   q('[data-importar]').addEventListener('click', () => avisar('Importar clientes desde Excel: próximamente'));
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const nombre = f.campo('nombre').value.trim().replace(/\s+/g, ' ').toUpperCase();
-    const rfc = f.campo('rfc').value.trim().toUpperCase();
-
-    if (!nombre) f.marcar('nombre', 'Escribe la razón social.', f.campo('nombre'));
-    else {
-      const dup = clientes.find((c) => c.codigo !== editando && normalizar(c.nombre) === normalizar(nombre));
-      if (dup) f.marcar('nombre', `Ya existe un cliente con ese nombre (${dup.codigo}).`, f.campo('nombre'));
-    }
-    if (!rfc) f.marcar('rfc', 'Escribe el RFC.', f.campo('rfc'));
-    else if (!RFC_VALIDO.test(rfc)) f.marcar('rfc', 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).', f.campo('rfc'));
-    else {
-      const dup = clientes.find((c) => c.codigo !== editando && c.rfc === rfc);
-      if (dup) f.marcar('rfc', `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`, f.campo('rfc'));
-    }
-    const cuentas = f.leerCuentas(editando ? buscarCliente(editando).cuentas : []);
-    if (f.hayErrores()) return;
-    const contacto = f.leerContacto();
-
-    if (editando) {
-      const c = buscarCliente(editando);
-      Object.assign(c, { nombre, rfc, contacto, cuentas });
-      guardar();
-      render();
-      formDialogo.close();
-      if (ficha.open) llenarFicha(c);
-      avisar('Cambios guardados');
-    } else {
-      const max = Math.max(0, ...clientes.map((c) => Number(c.codigo.slice(4))));
-      const nuevo: Cliente = { codigo: `CLI-${String(max + 1).padStart(5, '0')}`, nombre, rfc, activo: true, contacto, cuentas, saldos: {} };
-      clientes.push(nuevo);
-      guardar();
-      // Que se vea: quita filtros que lo esconderían y lo resalta
-      limpiarFiltros();
-      formDialogo.close();
-      const tr = tbody.querySelector<HTMLElement>(`[data-codigo="${nuevo.codigo}"]`);
-      tr?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      animar(tr, 'animate-flash');
-      avisar(`${nombre} se creó como ${nuevo.codigo}`);
-    }
-  });
 
   render();
 </script>
