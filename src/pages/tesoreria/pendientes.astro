@@ -1,0 +1,146 @@
+---
+/**
+ * Tesorería · Pendientes: la bandeja con todo lo que espera una acción, de todas las pantallas
+ * (órdenes por pagar, financiamientos, efectivos en proceso y divisas).
+ * Cada renglón lleva al detalle de su pantalla, donde se hace la acción con el proceso de siempre.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { acciones, origenes } from '../../lib/pendientes';
+
+const descripcion = 'Todo lo que espera una acción en Tesorería, en un solo lugar.';
+const secciones = [...new Set(Object.values(origenes).map((o) => o.seccion))];
+---
+
+<Layout title="Pendientes · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="pendientes" {descripcion} />
+
+    <Lista
+      que="pendientes"
+      placeholder="Orden, cliente o acción"
+      estados={Object.entries(acciones).map(([clave, a]) => ({ clave, plural: a.plural }))}
+      kpis={[
+        { clave: 'total', nombre: 'Pendientes', punto: 'bg-warn' },
+        { clave: 'pagar', nombre: 'Monto por pagar', punto: 'bg-brand' },
+        { clave: 'aprobar', nombre: 'Esperan aprobación', punto: 'bg-violet-fg' },
+        { clave: 'antiguo', nombre: 'El más antiguo', punto: 'bg-danger' },
+      ]}
+      encabezados={[{ nombre: 'Orden y cliente' }, { nombre: 'Qué hay que hacer' }, { nombre: 'Pantalla' }, { nombre: 'Espera' }, { nombre: 'Monto', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.4fr) minmax(0,1.8fr) minmax(0,1fr) 8rem 9rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Sección</span>
+          <select data-filtro-seccion class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Todas las secciones</option>
+            {secciones.map((s) => <option value={s}>{s}</option>)}
+          </select>
+        </label>
+        <label class={labelClass}>
+          <span>Pantalla</span>
+          <select data-filtro-origen class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Todas las pantallas</option>
+            {Object.entries(origenes).map(([k, o]) => <option value={k}>{o.nombre}</option>)}
+          </select>
+        </label>
+      </Fragment>
+    </Lista>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { montarLista, esc, chip } from '../../lib/listaTesoreria';
+  import { mxn, fechaCorta } from '../../data/tesoreria';
+  import { leerPendientes, acciones, origenes, type Pendiente, type Accion, type Origen } from '../../lib/pendientes';
+
+  const pendientes = leerPendientes();
+  const porId = new Map(pendientes.map((p) => [p.id, p]));
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const dias = (p: Pendiente) => Math.max(0, Math.floor((hoy.getTime() - new Date(p.desde.includes('T') ? p.desde : `${p.desde}T00:00:00`).getTime()) / 86400000));
+  const espera = (p: Pendiente) => {
+    const d = dias(p);
+    const txt = d ? `${d} ${d === 1 ? 'día' : 'días'}` : 'Hoy';
+    return `<span class="block text-xs ${d > 30 ? 'text-danger-fg/90' : 'text-fg-2'} tabular-nums">${txt}</span><span class="block text-[0.6875rem] text-muted">${fechaCorta(p.desde)}</span>`;
+  };
+
+  // Un ícono por pantalla, con el color de su sección
+  const trazos: Record<Origen, string> = {
+    pagos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    financiamientos: '<path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+    ingresos: '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+    efectivos: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    custodia: '<path d="M5 11a7 6 0 0 1 14 0v3l-2 2v3h-3v-2h-4v2H7v-3l-2-2z"/><path d="M15 9h.01"/>',
+    divisas: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  };
+  const tinte: Record<Origen, string> = {
+    pagos: 'bg-brand/12 text-brand-soft',
+    financiamientos: 'bg-violet-line/20 text-violet-fg',
+    ingresos: 'bg-ok/12 text-ok-fg',
+    efectivos: 'bg-s-caja/12 text-s-caja',
+    divisas: 'bg-sky/12 text-sky-fg',
+    custodia: 'bg-violet-line/20 text-violet-fg',
+  };
+  const icono = (p: Pendiente, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${tinte[p.origen]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]">${trazos[p.origen]}</svg></span>`;
+
+  const fSeccion = q<HTMLSelectElement>('[data-filtro-seccion]');
+  const fOrigen = q<HTMLSelectElement>('[data-filtro-origen]');
+
+  // Lo más urgente primero: aprobar, pagar, comprobantes, confirmar; dentro, lo que más espera
+  const orden: Record<Accion, number> = { aprobar: 0, pagar: 1, verificar: 2, comprobante: 3, confirmar: 4 };
+  const { render } = montarLista<Pendiente>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => pendientes,
+    id: (p) => p.id,
+    nombre: (p) => `${p.titulo}: ${p.que}`,
+    estado: (p) => p.accion,
+    estados: acciones,
+    texto: (p) => [p.titulo, p.cliente, p.que, origenes[p.origen].nombre],
+    filtros: [
+      { el: fSeccion, pasa: (p, v) => origenes[p.origen].seccion === v },
+      { el: fOrigen, pasa: (p, v) => p.origen === v },
+    ],
+    ordenar: (a, b) => orden[a.accion] - orden[b.accion] || a.desde.localeCompare(b.desde),
+    fila: (p) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(p)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg tabular-nums">${esc(p.titulo)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(p.cliente)}</span></span></span>
+      <span class="hidden min-w-0 @4xl:block"><span class="block truncate text-[0.8125rem] text-fg">${esc(p.que)}</span><span class="mt-1 block">${chip(acciones[p.accion])}</span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${origenes[p.origen].nombre}</span><span class="block truncate text-[0.6875rem] text-muted">${origenes[p.origen].seccion}</span></span>
+      <span class="hidden @4xl:block">${espera(p)}</span>
+      <span class="text-right text-sm font-semibold text-fg tabular-nums">${mxn(p.monto)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 @4xl:hidden"><span class="text-xs text-fg">${esc(p.que)}</span>${chip(acciones[p.accion])}<span class="text-[0.6875rem] text-muted">${origenes[p.origen].nombre}</span></span>`,
+    cuadro: (p) => `
+      <span class="flex items-center gap-3">${icono(p, 'size-10')}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-fg tabular-nums">${esc(p.titulo)}</span><span class="line-clamp-1 text-[0.6875rem] text-muted">${esc(p.cliente)}</span></span></span>
+      <span class="text-[0.8125rem] text-fg">${esc(p.que)}</span>
+      <span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(p.monto)}</span>
+      <span class="mt-auto flex items-center justify-between gap-2 border-t border-line-soft pt-3">${chip(acciones[p.accion])}<span class="text-[0.6875rem] text-muted">${origenes[p.origen].nombre}</span></span>`,
+    mini: (p) => `
+      <span class="flex items-center gap-2.5">${icono(p, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(p.titulo)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(p.cliente)}</span></span></span>
+      <span class="text-xs text-fg-2">${esc(p.que)}</span>
+      <span class="flex justify-between text-[0.6875rem] text-muted"><span>${origenes[p.origen].nombre}</span><span class="text-fg-2 tabular-nums">${mxn(p.monto)}</span></span>`,
+    kpis: (ls) => {
+      const viejo = ls.reduce((m, p) => Math.max(m, dias(p)), 0);
+      return {
+        total: `${ls.length}`,
+        pagar: mxn(ls.filter((p) => p.accion === 'pagar').reduce((a, p) => a + p.monto, 0)),
+        aprobar: `${ls.filter((p) => p.accion === 'aprobar').length}`,
+        antiguo: ls.length ? `<span class="${viejo > 30 ? 'text-danger-fg' : ''}">${viejo} ${viejo === 1 ? 'día' : 'días'}</span> <span class="text-xs font-normal text-muted">esperando</span>` : '—',
+      };
+    },
+    vacio: (t) => (t ? `No hay pendientes que coincidan con “${t}” con estos filtros.` : 'No hay pendientes aquí. ¡Todo al día!'),
+    abrir: (id) => {
+      const p = porId.get(id);
+      if (p) location.href = p.href;
+    },
+  });
+  render();
+</script>

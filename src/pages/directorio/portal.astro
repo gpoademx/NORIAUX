@@ -1,0 +1,180 @@
+---
+/**
+ * Directorio · Portal de clientes (en NORIA estaba en Tesorería; es de los clientes, no del dinero).
+ * Misma información que NORIA: cuenta, estado, empresas aprobadas, estado de cuenta, usuarios y desde cuándo
+ * se muestran movimientos. Cambia la forma: búsqueda, filtro por estado, indicadores y lista / tarjetas / kanban.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/directorio/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { botonPrimario, botonSecundario, soloAdministra, cerrar, errorCampo } from '../../components/directorio/estilos';
+import { estadosPortal } from '../../data/portal';
+
+const descripcion = 'Cuentas con las que el cliente final entra a su sitio, y cómo ve su estado de cuenta.';
+---
+
+<Layout title="Portal de clientes · Directorio · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="portal" {descripcion}>
+      <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nueva cuenta</button>
+    </Pestanas>
+
+    <Lista
+      que="cuentas del portal"
+      placeholder="Nombre de la cuenta"
+      estados={Object.entries(estadosPortal).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'activas', nombre: 'Cuentas activas', punto: 'bg-ok' },
+        { clave: 'empresas', nombre: 'Empresas aprobadas', punto: 'bg-brand' },
+        { clave: 'usuarios', nombre: 'Usuarios', punto: 'bg-sky' },
+        { clave: 'diferencias', nombre: 'Con diferencias', punto: 'bg-warn' },
+      ]}
+      encabezados={[{ nombre: 'Cuenta' }, { nombre: 'Estado' }, { nombre: 'Empresas' }, { nombre: 'Estado de cuenta' }, { nombre: 'Usuarios' }, { nombre: 'Muestra desde', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.4fr) 7rem minmax(0,1fr) minmax(0,1.1fr) 6rem 8rem 1rem"
+    />
+
+    <!-- Nueva cuenta (mismo formulario que NORIA) -->
+    <dialog
+      data-nueva
+      aria-labelledby="nueva-titulo"
+      class="m-auto w-[calc(100%-2rem)] max-w-[32rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+    >
+      <form data-nueva-form novalidate class="flex flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="nueva-titulo" class="m-0 text-lg font-bold">Nueva cuenta del portal</h2>
+            <p class="m-0 mt-0.5 text-xs text-muted">Cuenta con la que un cliente final entra a su sitio.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex flex-col gap-4 px-5 py-4">
+          <label class={labelClass}>
+            <span>Nombre de la cuenta <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input data-nombre name="nombre" required autocomplete="off" placeholder="Ej. Grupo del cliente" aria-describedby="nombre-error" class={fieldClass} />
+            <p id="nombre-error" data-nombre-error hidden class={errorCampo}></p>
+          </label>
+          <label class={labelClass}>
+            <span>Mostrar movimientos desde <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input data-desde name="desde" type="date" required aria-describedby="desde-ayuda desde-error" class={fieldClass} />
+            <span id="desde-ayuda" class="text-xs text-muted">El cliente no verá ningún movimiento anterior a esa fecha.</span>
+            <p id="desde-error" data-desde-error hidden class={errorCampo}></p>
+          </label>
+          <p class="m-0 flex gap-2 rounded-lg border border-line bg-well px-3 py-2.5 text-xs text-fg-2">
+            <Icon name="info" size={14} class="mt-0.5 shrink-0 text-muted" />
+            <span>La cuenta nace activa. Nadie entra al portal ni ve cifras hasta que una segunda persona apruebe sus empresas y sus usuarios.</span>
+          </p>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Crear cuenta</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { avisar, cerrables } from '../../lib/directorio';
+  import { leerPortal, guardarEn, CLAVES } from '../../lib/almacen';
+  import { q } from '../../lib/ui';
+  import { montarLista, esc, chip } from '../../lib/listaTesoreria';
+  import { fechaCorta } from '../../data/tesoreria';
+  import { estadosPortal, type CuentaPortal } from '../../data/portal';
+
+  const cuentas: CuentaPortal[] = leerPortal();
+  const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
+  const icono = (c: CuentaPortal, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${c.estado === 'activa' ? 'bg-brand/12 text-brand-soft' : 'bg-white/[0.04] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>`;
+  /** Estado de cuenta: punto de color solo si hay algo que decir */
+  const edoCuenta = (c: CuentaPortal) =>
+    c.diferencias === null
+      ? '<span class="text-muted">—</span>'
+      : `<span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-1.5 rounded-full ${c.diferencias ? 'bg-warn' : 'bg-ok'}"></span>${c.diferencias ? 'Con diferencias' : 'Sin diferencias'}</span>`;
+  const empresas = (c: CuentaPortal) => `<span class="${c.empresasAprobadas ? 'text-fg-2' : 'text-muted'}">${n(c.empresasAprobadas, 'aprobada', 'aprobadas')}</span>`;
+
+  const { render } = montarLista<CuentaPortal>({
+    claveVista: 'flujo:vista-portal',
+    datos: () => cuentas,
+    id: (c) => c.nombre,
+    nombre: (c) => `la cuenta ${c.nombre}`,
+    estado: (c) => c.estado,
+    estados: estadosPortal,
+    texto: (c) => [c.nombre],
+    ordenar: (a, b) => a.nombre.localeCompare(b.nombre, 'es'),
+    fila: (c) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(c)}<span class="min-w-0 truncate text-[0.8125rem] font-semibold text-fg">${esc(c.nombre)}</span></span>
+      <span class="hidden @4xl:block">${chip(estadosPortal[c.estado])}</span>
+      <span class="hidden text-xs @4xl:block">${empresas(c)}</span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${edoCuenta(c)}</span>
+      <span class="hidden text-xs text-fg-2 tabular-nums @4xl:block">${c.usuarios}</span>
+      <span class="text-right text-xs text-fg-2">${fechaCorta(c.muestraDesde)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted @4xl:hidden">${chip(estadosPortal[c.estado])}${empresas(c)}<span>${n(c.usuarios, 'usuario', 'usuarios')}</span></span>`,
+    cuadro: (c) => `
+      <span class="flex items-center gap-3">${icono(c, 'size-10')}<span class="min-w-0 flex-1 truncate text-sm font-semibold text-fg">${esc(c.nombre)}</span></span>
+      <span class="flex flex-col gap-1 text-xs text-fg-2"><span><span class="text-muted">Empresas:</span> ${empresas(c)}</span><span><span class="text-muted">Estado de cuenta:</span> ${edoCuenta(c)}</span><span><span class="text-muted">Usuarios:</span> ${c.usuarios}</span></span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosPortal[c.estado])}<span class="text-[0.6875rem] text-muted">Desde ${fechaCorta(c.muestraDesde)}</span></span>`,
+    mini: (c) => `
+      <span class="flex items-center gap-2.5">${icono(c, 'size-8')}<span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(c.nombre)}</span></span>
+      <span class="flex justify-between text-[0.6875rem] text-muted"><span>${n(c.empresasAprobadas, 'empresa', 'empresas')}</span><span>${n(c.usuarios, 'usuario', 'usuarios')}</span></span>`,
+    kpis: () => {
+      const act = cuentas.filter((c) => c.estado === 'activa');
+      const dif = cuentas.filter((c) => c.diferencias).length;
+      return {
+        activas: `${act.length} <span class="text-xs font-normal text-muted">de ${cuentas.length}</span>`,
+        empresas: String(cuentas.reduce((a, c) => a + c.empresasAprobadas, 0)),
+        usuarios: String(cuentas.reduce((a, c) => a + c.usuarios, 0)),
+        diferencias: `<span class="${dif ? 'text-warn-fg' : ''}">${dif}</span>`,
+      };
+    },
+    vacio: (t) => (t ? `No hay cuentas que coincidan con “${t}”.` : 'No hay cuentas en este estado.'),
+    abrir: (id) => avisar(`El detalle de la cuenta ${id} estará disponible pronto.`),
+  });
+
+  // ---------- Nueva cuenta ----------
+  const dlg = q<HTMLDialogElement>('[data-nueva]');
+  const form = q<HTMLFormElement>('[data-nueva-form]');
+  const nombre = q<HTMLInputElement>('[data-nombre]');
+  const desde = q<HTMLInputElement>('[data-desde]');
+  cerrables(dlg);
+  const hoyISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  function error(input: HTMLInputElement, el: string, msg: string) {
+    const p = q(el);
+    p.textContent = msg;
+    p.hidden = !msg;
+    input.setAttribute('aria-invalid', String(!!msg));
+  }
+  q('[data-nuevo]').addEventListener('click', () => {
+    form.reset();
+    desde.value = hoyISO();
+    error(nombre, '[data-nombre-error]', '');
+    error(desde, '[data-desde-error]', '');
+    dlg.showModal();
+    nombre.focus();
+  });
+  nombre.addEventListener('input', () => error(nombre, '[data-nombre-error]', ''));
+  desde.addEventListener('input', () => error(desde, '[data-desde-error]', ''));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = nombre.value.trim().replace(/\s+/g, ' ');
+    const repetida = cuentas.some((c) => c.nombre.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'));
+    error(nombre, '[data-nombre-error]', !n ? 'Escribe el nombre de la cuenta.' : repetida ? 'Ya hay una cuenta con ese nombre.' : '');
+    error(desde, '[data-desde-error]', desde.value ? '' : 'Elige desde qué fecha verá sus movimientos.');
+    if (!n || repetida) return nombre.focus();
+    if (!desde.value) return desde.focus();
+    cuentas.push({ nombre: n, estado: 'activa', empresasAprobadas: 0, diferencias: null, usuarios: 0, muestraDesde: desde.value });
+    guardarEn(CLAVES.portal, cuentas);
+    dlg.close();
+    render();
+    avisar(`Cuenta ${n} creada. Falta que una segunda persona apruebe sus empresas y usuarios.`);
+  });
+  render();
+</script>

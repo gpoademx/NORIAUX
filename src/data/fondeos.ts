@@ -1,0 +1,125 @@
+/**
+ * Tesorería · Fondeos (mismo proceso que NORIA).
+ * Un fondeo mueve el saldo a favor de un cliente (o comisionista) de un sindicato a una empresa.
+ * Se crea eligiendo un saldo a favor que esté en un sindicato (uno que ya está en una empresa no necesita fondeo).
+ * Un fondeo activo se puede anular.
+ */
+
+export type EstadoFondeo = 'activo' | 'anulado';
+export type ParaFondeo = 'cliente' | 'comisionista';
+
+export interface Cuenta {
+  nombre: string;
+  banco: string;
+  cuenta: string;
+}
+
+export interface Fondeo {
+  id: string;
+  para: ParaFondeo;
+  /** Cliente o comisionista dueño del saldo */
+  nombre: string;
+  /** De dónde viene el saldo: "Efectivo bancarizado", "Resguardo"… */
+  tipo: string;
+  origen: Cuenta;
+  destino: Cuenta;
+  /** ISO */
+  fecha: string;
+  monto: number;
+  moneda: 'MXN' | 'USD';
+  estado: EstadoFondeo;
+  anulado?: { fecha: string; por: string };
+}
+
+/** Saldo a favor que está en un sindicato: lo que se puede fondear */
+export interface SaldoAFavor {
+  para: ParaFondeo;
+  nombre: string;
+  tipo: string;
+  sindicato: Cuenta;
+  monto: number;
+  moneda: 'MXN' | 'USD';
+}
+
+export const estadosFondeo: Record<EstadoFondeo, { nombre: string; plural: string; chip: string; punto: string }> = {
+  activo: { nombre: 'Activo', plural: 'Activos', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
+  anulado: { nombre: 'Anulado', plural: 'Anulados', chip: 'bg-white/[0.04] text-muted', punto: 'text-muted' },
+};
+
+export const paraFondeo: Record<ParaFondeo, { nombre: string; plural: string }> = {
+  cliente: { nombre: 'Cliente', plural: 'Clientes' },
+  comisionista: { nombre: 'Comisionista', plural: 'Comisionistas' },
+};
+
+// ---------- Datos de ejemplo ----------
+// Los 2 activos son los de NORIA. Los 3 anulados (NORIA dice que hay 3, pero no se ven) son de ejemplo.
+const sindicato4932: Cuenta = { nombre: 'SINDICATO 4932', banco: 'BANORTE', cuenta: '072580012367674932' };
+
+export const fondeosEjemplo: Fondeo[] = [
+  {
+    id: 'FON-0005',
+    para: 'cliente',
+    nombre: '15TRECE LAW',
+    tipo: 'Efectivo bancarizado',
+    origen: sindicato4932,
+    destino: { nombre: 'ESPACIO INMOBILIARIO BRODY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0126500625' },
+    fecha: '2026-10-27',
+    monto: 29224.14,
+    moneda: 'MXN',
+    estado: 'activo',
+  },
+  {
+    id: 'FON-0004',
+    para: 'cliente',
+    nombre: 'sistemasprueba1111111',
+    tipo: 'Resguardo',
+    origen: sindicato4932,
+    destino: { nombre: 'TECH INNOVATION MTY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '016213499' },
+    fecha: '2026-09-11',
+    monto: 29224.14,
+    moneda: 'MXN',
+    estado: 'activo',
+  },
+  {
+    id: 'FON-0003',
+    para: 'cliente',
+    nombre: '28MAS',
+    tipo: 'Resguardo',
+    origen: sindicato4932,
+    destino: { nombre: 'TECH INNOVATION MTY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '016213499' },
+    fecha: '2026-09-02',
+    monto: 9331.9,
+    moneda: 'MXN',
+    estado: 'anulado',
+    anulado: { fecha: '2026-09-03T10:15:00', por: 'Paola Felix' },
+  },
+  {
+    id: 'FON-0002',
+    para: 'comisionista',
+    nombre: 'ZHABDIEL CANTU',
+    tipo: 'Efectivo bancarizado',
+    origen: { nombre: 'SINDICATO 0232', banco: 'AFIRME', cuenta: '062580001700000232' },
+    destino: { nombre: 'ESPACIO INMOBILIARIO BRODY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0126500625' },
+    fecha: '2026-08-20',
+    monto: 862.07,
+    moneda: 'MXN',
+    estado: 'anulado',
+    anulado: { fecha: '2026-08-21T16:40:00', por: 'Cesar Toro' },
+  },
+  {
+    id: 'FON-0001',
+    para: 'cliente',
+    nombre: 'INMOBILIARIA TRES ISLAS',
+    tipo: 'Efectivo bancarizado',
+    origen: sindicato4932,
+    destino: { nombre: 'ESPACIO INMOBILIARIO BRODY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0126500625' },
+    fecha: '2026-08-12',
+    monto: 15000,
+    moneda: 'MXN',
+    estado: 'anulado',
+    anulado: { fecha: '2026-08-12T18:05:00', por: 'Paola Felix' },
+  },
+];
+
+/** En NORIA ningún cliente tiene saldo a favor en un sindicato, así que "Nuevo fondeo" no ofrece nada. */
+export const saldosAFavorEjemplo: SaldoAFavor[] = [];

@@ -190,11 +190,11 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
 </Layout>
 
 <script>
+  import { leerEfectivos, guardarEn, CLAVES } from '../../lib/almacen';
   import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, coincide, cerrables, atajosBusqueda, selectorVista, puedeAdministrar } from '../../lib/directorio';
   import {
-    efectivosEjemplo,
     estadoDe,
     estados,
     tipos,
@@ -203,6 +203,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     disponible,
     reservado,
     porBancarizar,
+    origenes,
+    origenDe,
     avance,
     usosActivos,
     mxn,
@@ -214,15 +216,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
   } from '../../data/tesoreria';
 
   // ---------- Datos (se guardan en el navegador mientras no hay servidor) ----------
-  const CLAVE = 'flujo:efectivos:v2';
-  let efectivos: Efectivo[] = (() => {
-    try {
-      const s = localStorage.getItem(CLAVE);
-      if (s) return JSON.parse(s) as Efectivo[];
-    } catch {}
-    return structuredClone(efectivosEjemplo);
-  })();
-  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(efectivos));
+  let efectivos: Efectivo[] = leerEfectivos();
+  const guardar = () => guardarEn(CLAVES.efectivos, efectivos);
   const buscarEf = (id: string) => efectivos.find((e) => e.id === id)!;
 
   const hoy = new Date();
@@ -527,9 +522,10 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     fu.replaceChildren();
     q('[data-f-fuente-titulo]').lastChild!.textContent = e.tipo === 'entrega' ? 'Fuente del efectivo' : 'Destino operativo';
     if (e.fuente) {
-      dato(fu, 'Fuente', e.fuente.tipo);
-      dato(fu, 'Empresa', e.fuente.empresa);
-      dato(fu, 'Cuenta origen', e.fuente.cuenta, true);
+      dato(fu, 'Fuente', origenes[e.fuente.origen].nombre);
+      if (e.fuente.proveedor) dato(fu, 'Proveedor', e.fuente.proveedor);
+      dato(fu, e.fuente.origen === 'caja' ? 'Caja' : 'Empresa', e.fuente.empresa);
+      if (e.fuente.cuenta) dato(fu, 'Cuenta origen', e.fuente.cuenta, true);
     } else if (e.destino) {
       dato(fu, e.destino.tipo, e.destino.nombre);
       dato(fu, 'Concepto', e.destino.concepto);
@@ -570,10 +566,12 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
   function llenarLinea(e: Efectivo) {
     const k = estadoDe(e);
     const usos = [...e.usos].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const og = origenes[origenDe(e)];
     const banc = e.bancarizaciones ?? [];
     const totalBanc = banc.reduce((a, b) => a + b.monto, 0) || (e.bancarizado ?? 0);
     const cierres = usos.filter((u) => u.cierreFecha).map((u) => u.cierreFecha!).sort();
 
+    // Mismo orden de pasos que NORIA. El paso 3 cambia de nombre según el origen del efectivo.
     const etapas: { titulo: string; fase: Fase; eventos: Evento[]; vacio: string }[] = [
       {
         titulo: 'Registro de efectivo',
@@ -602,13 +600,13 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
         }),
       },
       {
-        titulo: 'Aprobación para bancarización',
+        titulo: og.paso,
         fase: totalBanc >= e.monto - 0.005 ? 'hecha' : totalBanc > 0 ? 'curso' : 'pendiente',
-        vacio: 'No hay una bancarización registrada.',
+        vacio: og.vacio,
         eventos: banc.length
-          ? banc.map((b) => ({ titulo: 'Bancarización aprobada', detalle: `${mxn(b.monto)} ${e.moneda} depositado`, fecha: b.fecha, por: b.por }))
+          ? banc.map((b) => ({ titulo: og.hecho, detalle: `${mxn(b.monto)} ${e.moneda} ${og.verbo}${e.fuente?.proveedor ? ` · ${e.fuente.proveedor}` : ''}`, fecha: b.fecha, por: b.por }))
           : totalBanc
-            ? [{ titulo: 'Bancarización aprobada', detalle: `${mxn(totalBanc)} ${e.moneda} depositado` }]
+            ? [{ titulo: og.hecho, detalle: `${mxn(totalBanc)} ${e.moneda} ${og.verbo}` }]
             : [],
       },
       {

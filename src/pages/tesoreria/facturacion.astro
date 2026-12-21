@@ -1,0 +1,504 @@
+---
+/**
+ * Tesorería · Facturación CFDI (en NORIA: "Facturación CFDI").
+ * Mismo proceso que NORIA: por empresa emisora se configura su perfil fiscal, se crean borradores
+ * (a mano o importando un XLSX con vista previa) y se emiten con el PAC si el adaptador lo permite.
+ * Cambia la forma: en NORIA todo iba en una sola página larga; aquí la lista de comprobantes es lo
+ * principal, la empresa emisora y su perfil van en una barra arriba, y cada tarea abre su panel.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { tarjeta, botonPrimario, botonSecundario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja, errorCampo } from '../../components/directorio/estilos';
+import { estadosCfdi, tiposCfdi, regimenes, usosCfdi, condiciones, empresasEmisoras } from '../../data/facturacion';
+
+const descripcion = 'Borradores, emisión con el PAC, notas de crédito y carga masiva.';
+const campo = [fieldClass, 'h-10'];
+const pieForm = 'flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end';
+const cabeza = 'flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4';
+const obligatorio = '<span aria-hidden="true" class="text-danger-fg">*</span>';
+---
+
+<Layout title="Facturación CFDI · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="facturacion" {descripcion}>
+      <button type="button" data-abrir-importar class={botonSecundario}><Icon name="upload" size={16} />Importar XLSX</button>
+      <button type="button" data-abrir-borrador class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo borrador</button>
+    </Pestanas>
+
+    <Lista
+      que="comprobantes"
+      placeholder="Receptor, RFC o concepto"
+      estados={Object.entries(estadosCfdi).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'borradores', nombre: 'Borradores', punto: 'bg-fg-2' },
+        { clave: 'emitidos', nombre: 'Emitidos', punto: 'bg-ok' },
+        { clave: 'total', nombre: 'Total con IVA', punto: 'bg-brand' },
+        { clave: 'notas', nombre: 'Notas de crédito', punto: 'bg-violet-fg' },
+      ]}
+      encabezados={[{ nombre: 'Receptor' }, { nombre: 'Tipo' }, { nombre: 'Concepto' }, { nombre: 'Creado' }, { nombre: 'Estado' }, { nombre: 'Total', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.4fr) 8.5rem minmax(0,1.5fr) 7rem 7rem 9rem 1rem"
+    >
+      <!-- Empresa emisora y su perfil fiscal -->
+      <section slot="arriba" aria-label="Empresa emisora" class:list={[tarjeta, 'flex shrink-0 flex-wrap items-end gap-x-4 gap-y-2 px-4 py-3']}>
+        <label class:list={[labelClass, 'min-w-0 flex-[1_1_22rem]']}>
+          <span>Empresa emisora</span>
+          <select data-empresa class:list={campo}>
+            {empresasEmisoras.map((e) => <option value={e.codigo}>{e.nombre}</option>)}
+          </select>
+        </label>
+        <div class="flex min-h-10 flex-[1_1_20rem] flex-wrap items-center gap-x-3 gap-y-1">
+          <span data-rfc-entidad class="text-xs text-muted"></span>
+          <span data-perfil-estado></span>
+          <button type="button" data-abrir-perfil class="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong px-3 text-xs font-semibold text-fg-2 transition hover:border-brand-ring hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><Icon name="gear" size={14} /><span data-perfil-boton>Perfil fiscal</span></button>
+        </div>
+      </section>
+    </Lista>
+
+    <!-- Perfil fiscal emisor -->
+    <dialog data-dlg-perfil aria-labelledby="perfil-titulo" class:list={[drawer, 'max-w-[32rem]']}>
+      <form data-form-perfil novalidate class={drawerCaja}>
+        <div class={cabeza}>
+          <div class="min-w-0 flex-1">
+            <h2 id="perfil-titulo" class="m-0 text-lg font-bold">Perfil fiscal emisor</h2>
+            <p data-perfil-empresa class="m-0 mt-0.5 truncate text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+          <label class={labelClass}><span>RFC <Fragment set:html={obligatorio} /></span><input name="rfc" maxlength="13" autocomplete="off" class:list={[campo, 'font-mono uppercase']} /><p data-error="rfc" hidden class={errorCampo}></p></label>
+          <label class={labelClass}><span>Nombre fiscal <Fragment set:html={obligatorio} /></span><input name="nombre" autocomplete="off" class:list={campo} /><p data-error="nombre" hidden class={errorCampo}></p></label>
+          <label class={labelClass}>
+            <span>Régimen fiscal <Fragment set:html={obligatorio} /></span>
+            <select name="regimen" class:list={campo}><option value="">Elige el régimen</option>{regimenes.map(([k, v]) => <option value={k}>{k} · {v}</option>)}</select>
+            <p data-error="regimen" hidden class={errorCampo}></p>
+          </label>
+          <label class={labelClass}><span>Código postal <Fragment set:html={obligatorio} /></span><input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" class:list={[campo, 'w-32 tabular-nums']} /><p data-error="cp" hidden class={errorCampo}></p></label>
+          <p class="m-0 flex gap-2 rounded-lg border border-line bg-well px-3 py-2.5 text-xs text-fg-2"><Icon name="lock" size={14} class="mt-0.5 shrink-0 text-muted" />Las llaves CSD/PAC no se almacenan en el navegador ni en este perfil.</p>
+        </div>
+        <div class={pieForm}>
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Guardar perfil</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Crear borrador CFDI -->
+    <dialog data-dlg-borrador aria-labelledby="borrador-titulo" class:list={[drawer, 'max-w-[42rem]']}>
+      <form data-form-borrador novalidate class={drawerCaja}>
+        <div class={cabeza}>
+          <div class="min-w-0 flex-1">
+            <h2 id="borrador-titulo" class="m-0 text-lg font-bold">Crear borrador CFDI</h2>
+            <p data-borrador-empresa class="m-0 mt-0.5 truncate text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="grid min-h-0 flex-1 content-start gap-x-4 gap-y-3.5 overflow-y-auto px-5 py-4 sm:grid-cols-2">
+          <label class:list={[labelClass, 'sm:col-span-2']}>
+            <span>Tipo</span>
+            <select name="tipo" class:list={campo}>{Object.entries(tiposCfdi).map(([k, t]) => <option value={k}>{t.nombre}</option>)}</select>
+          </label>
+          <p class="m-0 text-xs font-semibold tracking-wide text-muted uppercase sm:col-span-2">Receptor</p>
+          <label class={labelClass}><span>RFC receptor <Fragment set:html={obligatorio} /></span><input name="rfc" maxlength="13" autocomplete="off" class:list={[campo, 'font-mono uppercase']} /><p data-error="rfc" hidden class={errorCampo}></p></label>
+          <label class={labelClass}><span>Nombre fiscal receptor <Fragment set:html={obligatorio} /></span><input name="nombre" autocomplete="off" class:list={campo} /><p data-error="nombre" hidden class={errorCampo}></p></label>
+          <label class={labelClass}>
+            <span>Régimen fiscal receptor</span>
+            <select name="regimen" class:list={campo}>{regimenes.map(([k, v]) => <option value={k} selected={k === '601'}>{k} · {v}</option>)}</select>
+          </label>
+          <label class={labelClass}><span>CP fiscal receptor <Fragment set:html={obligatorio} /></span><input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" class:list={[campo, 'tabular-nums']} /><p data-error="cp" hidden class={errorCampo}></p></label>
+          <p class="m-0 mt-1 text-xs font-semibold tracking-wide text-muted uppercase sm:col-span-2">Comprobante</p>
+          <label class={labelClass}>
+            <span>Uso CFDI</span>
+            <select name="uso" class:list={campo}>{usosCfdi.map(([k, v]) => <option value={k} selected={k === 'G03'}>{k} · {v}</option>)}</select>
+          </label>
+          <label class={labelClass}><span>Importe antes de IVA <Fragment set:html={obligatorio} /></span><input name="importe" type="number" step="0.01" min="0.01" class:list={[campo, 'tabular-nums']} /><p data-error="importe" hidden class={errorCampo}></p></label>
+          <label class:list={[labelClass, 'sm:col-span-2']}><span>Concepto <Fragment set:html={obligatorio} /></span><input name="concepto" autocomplete="off" class:list={campo} /><p data-error="concepto" hidden class={errorCampo}></p></label>
+          <dl data-calculo class="m-0 grid grid-cols-3 gap-3 rounded-xl border border-line bg-well p-3.5 sm:col-span-2"></dl>
+          <p class="m-0 text-[0.6875rem] text-muted sm:col-span-2">{condiciones}</p>
+        </div>
+        <div class={pieForm}>
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Crear borrador</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Importar facturas desde XLSX -->
+    <dialog data-dlg-importar aria-labelledby="importar-titulo" class:list={[drawer, 'max-w-[32rem]']}>
+      <div class={drawerCaja}>
+        <div class={cabeza}>
+          <div class="min-w-0 flex-1">
+            <h2 id="importar-titulo" class="m-0 text-lg font-bold">Importar facturas desde XLSX</h2>
+            <p data-importar-empresa class="m-0 mt-0.5 truncate text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <ol class="m-0 flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-5 py-4">
+          <li class="rounded-xl border border-line bg-well p-3.5">
+            <p class="m-0 text-sm font-semibold text-fg"><span class="text-muted">1.</span> Descarga la plantilla</p>
+            <p class="m-0 mt-1 text-xs text-muted">Llénala y elimina la fila de ejemplo antes de subirla.</p>
+            <button type="button" data-plantilla class:list={[botonSecundario, 'mt-3 min-h-9 text-xs']}><Icon name="file" size={14} />Descargar plantilla</button>
+          </li>
+          <li class="rounded-xl border border-line bg-well p-3.5">
+            <p class="m-0 text-sm font-semibold text-fg"><span class="text-muted">2.</span> Sube el archivo y valídalo</p>
+            <p class="m-0 mt-1 text-xs text-muted">La vista previa es obligatoria.</p>
+            <label class="mt-3 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-fg-2 hover:border-brand-ring">
+              <Icon name="file" size={14} class="shrink-0 text-muted" />
+              <span data-archivo-nombre class="min-w-0 truncate">Seleccionar archivo .xlsx</span>
+              <input type="file" data-archivo accept=".xlsx" class="sr-only" />
+            </label>
+            <button type="button" data-validar disabled class:list={[botonSecundario, 'mt-2 min-h-9 text-xs']}><Icon name="upload" size={14} />Validar archivo</button>
+            <p data-validacion hidden class="m-0 mt-2 text-xs"></p>
+          </li>
+          <li class="rounded-xl border border-line bg-well p-3.5">
+            <p class="m-0 text-sm font-semibold text-fg"><span class="text-muted">3.</span> Confirma</p>
+            <p class="m-0 mt-1 text-xs text-muted">La confirmación solo crea borradores I/E; nada se emite todavía.</p>
+            <button type="button" data-confirmar-importar disabled class:list={[botonPrimario, 'mt-3 min-h-9 text-xs']}>Confirmar borradores</button>
+          </li>
+        </ol>
+      </div>
+    </dialog>
+
+    <!-- Detalle de un comprobante -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok/12 text-ok-fg"><Icon name="receipt" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 truncate text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted"><span data-f-estado></span><span data-f-sub></span></div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Importes" class="rounded-xl border border-line bg-well p-4">
+              <dl data-f-montos class="m-0 grid grid-cols-3 gap-3"></dl>
+              <p class="m-0 mt-2 text-[0.6875rem] text-muted">{condiciones}</p>
+            </section>
+            <section aria-labelledby="f-comp">
+              <h3 id="f-comp" class={subtitulo}><Icon name="doc" size={14} />Comprobante</h3>
+              <dl data-f-comp class={datosCaja}></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center border-b border-line-soft px-5"><h3 class:list={[subtitulo, 'mb-0']}><Icon name="user" size={14} />Receptor</h3></div>
+            <div class:list={[drawerPanel, 'flex flex-col gap-3']}>
+              <dl data-f-receptor class={datosCaja}></dl>
+              <div data-f-accion class="mt-auto border-t border-line-soft pt-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { montarLista, esc, chip, dato, cifra } from '../../lib/listaTesoreria';
+  import { leerPerfiles, leerComprobantes, guardarEn, CLAVES } from '../../lib/almacen';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { empresasEmisoras, estadosCfdi, tiposCfdi, iva, total, IVA, nombreRegimen, nombreUso, rfcValido, type Comprobante, type PerfilFiscal, type TipoCfdi } from '../../data/facturacion';
+
+  const USUARIO = 'Paola Felix';
+  const perfiles: PerfilFiscal[] = leerPerfiles();
+  const comprobantes: Comprobante[] = leerComprobantes();
+  const guardarPerfiles = () => guardarEn(CLAVES.perfiles, perfiles);
+  const guardarComprobantes = () => guardarEn(CLAVES.comprobantes, comprobantes);
+
+  // ---------- Empresa emisora ----------
+  const selEmpresa = q<HTMLSelectElement>('[data-empresa]');
+  const guardada = localStorage.getItem('flujo:cfdi-empresa');
+  if (guardada && empresasEmisoras.some((e) => e.codigo === guardada)) selEmpresa.value = guardada;
+  const empresa = () => empresasEmisoras.find((e) => e.codigo === selEmpresa.value)!;
+  const perfil = () => perfiles.find((p) => p.empresa === selEmpresa.value);
+
+  function pintarEmisor() {
+    const e = empresa();
+    const p = perfil();
+    q('[data-rfc-entidad]').textContent = e.rfc ? `RFC de la entidad: ${e.rfc}` : 'La entidad no tiene RFC registrado';
+    q('[data-perfil-estado]').innerHTML = p
+      ? `<span class="inline-flex items-center gap-1.5 text-xs text-fg-2"><span aria-hidden="true" class="size-1.5 rounded-full bg-ok"></span>Perfil fiscal activo · ${esc(p.rfc)} · régimen ${esc(p.regimen)}</span>`
+      : '<span class="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-2 py-0.5 text-[0.6875rem] font-medium text-danger-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>No hay perfil fiscal activo para esta empresa</span>';
+    q('[data-perfil-boton]').textContent = p ? 'Editar perfil fiscal' : 'Configurar perfil fiscal';
+  }
+  selEmpresa.addEventListener('change', () => {
+    localStorage.setItem('flujo:cfdi-empresa', selEmpresa.value);
+    pintarEmisor();
+    render();
+  });
+
+  // ---------- Lista ----------
+  const icono = (c: Comprobante, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${c.tipo === 'E' ? 'bg-violet-line/20 text-violet-fg' : c.estado === 'emitido' ? 'bg-ok/12 text-ok-fg' : 'bg-white/[0.05] text-fg-2'}">${c.tipo}</span>`;
+  const signo = (c: Comprobante) => (c.tipo === 'E' ? '−' : '');
+
+  const { render } = montarLista<Comprobante>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => comprobantes.filter((c) => c.empresa === selEmpresa.value),
+    id: (c) => c.id,
+    nombre: (c) => `el comprobante ${c.id}`,
+    estado: (c) => c.estado,
+    estados: estadosCfdi,
+    texto: (c) => [c.id, c.receptor.nombre, c.receptor.rfc, c.concepto],
+    ordenar: (a, b) => b.creado.localeCompare(a.creado),
+    fila: (c) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(c)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(c.receptor.nombre)}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(c.receptor.rfc)}</span></span></span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${tiposCfdi[c.tipo].corto}</span>
+      <span class="hidden min-w-0 truncate text-xs text-fg-2 @4xl:block">${esc(c.concepto)}</span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(c.creado)}</span>
+      <span class="hidden @4xl:block">${chip(estadosCfdi[c.estado])}</span>
+      <span class="text-right text-sm font-semibold text-fg tabular-nums">${signo(c)}${mxn(total(c))}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted @4xl:hidden">${chip(estadosCfdi[c.estado])}<span>${tiposCfdi[c.tipo].corto}</span><span class="truncate">${esc(c.concepto)}</span></span>`,
+    cuadro: (c) => `
+      <span class="flex items-center gap-3">${icono(c, 'size-10')}<span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-fg">${esc(c.receptor.nombre)}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(c.receptor.rfc)}</span></span></span>
+      <span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${signo(c)}${mxn(total(c))}</span>
+      <span class="line-clamp-2 text-xs text-fg-2">${esc(c.concepto)}</span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosCfdi[c.estado])}<span class="text-[0.6875rem] text-muted">${tiposCfdi[c.tipo].corto}</span></span>`,
+    mini: (c) => `
+      <span class="flex items-center gap-2.5">${icono(c, 'size-8')}<span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(c.receptor.nombre)}</span></span>
+      <span class="flex justify-between gap-2 text-[0.6875rem] text-muted"><span class="truncate">${esc(c.concepto)}</span><span class="text-fg-2 tabular-nums">${signo(c)}${mxn(total(c))}</span></span>`,
+    kpis: (ls) => ({
+      borradores: String(ls.filter((c) => c.estado === 'borrador').length),
+      emitidos: String(ls.filter((c) => c.estado === 'emitido').length),
+      total: mxn(ls.reduce((a, c) => a + (c.tipo === 'E' ? -total(c) : total(c)), 0)),
+      notas: String(ls.filter((c) => c.tipo === 'E').length),
+    }),
+    vacio: (t) => (t ? `No hay comprobantes que coincidan con “${t}”.` : 'Todavía no hay comprobantes para esta empresa.'),
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  // ---------- Formularios: utilidades ----------
+  const campoDe = (f: HTMLFormElement, n: string) => f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+  function marcar(f: HTMLFormElement, errores: Record<string, string>) {
+    for (const p of qa<HTMLElement>('[data-error]', f)) {
+      const msg = errores[p.dataset.error!] ?? '';
+      p.textContent = msg;
+      p.hidden = !msg;
+      campoDe(f, p.dataset.error!)?.setAttribute('aria-invalid', String(!!msg));
+    }
+    const primero = Object.keys(errores)[0];
+    if (primero) campoDe(f, primero).focus();
+    return !primero;
+  }
+  for (const f of qa<HTMLFormElement>('form[novalidate]')) {
+    f.addEventListener('input', (e) => {
+      const n = (e.target as HTMLInputElement).name;
+      const p = f.querySelector<HTMLElement>(`[data-error="${n}"]`);
+      if (p && !p.hidden) {
+        p.hidden = true;
+        campoDe(f, n).setAttribute('aria-invalid', 'false');
+      }
+    });
+  }
+  const mayus = (el: Element) => el.addEventListener('input', () => ((el as HTMLInputElement).value = (el as HTMLInputElement).value.toUpperCase().replace(/\s/g, '')));
+  const soloDigitos = (el: Element) => el.addEventListener('input', () => ((el as HTMLInputElement).value = (el as HTMLInputElement).value.replace(/\D/g, '')));
+  const errRfc = (r: string) => (!r ? 'Escribe el RFC.' : rfcValido(r) ? '' : 'El RFC debe tener 12 caracteres (moral) o 13 (física).');
+  const errCp = (cp: string) => (/^\d{5}$/.test(cp) ? '' : 'El código postal son 5 dígitos.');
+  const limpio = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+
+  // ---------- Perfil fiscal ----------
+  const dlgPerfil = q<HTMLDialogElement>('[data-dlg-perfil]');
+  const formPerfil = q<HTMLFormElement>('[data-form-perfil]');
+  cerrables(dlgPerfil);
+  mayus(campoDe(formPerfil, 'rfc'));
+  soloDigitos(campoDe(formPerfil, 'cp'));
+  q('[data-abrir-perfil]').addEventListener('click', () => {
+    const e = empresa();
+    const p = perfil();
+    formPerfil.reset();
+    marcar(formPerfil, {});
+    q('[data-perfil-empresa]').textContent = e.nombre;
+    campoDe(formPerfil, 'rfc').value = p?.rfc ?? e.rfc;
+    campoDe(formPerfil, 'nombre').value = p?.nombre ?? '';
+    campoDe(formPerfil, 'regimen').value = p?.regimen ?? '';
+    campoDe(formPerfil, 'cp').value = p?.cp ?? '';
+    dlgPerfil.showModal();
+    campoDe(formPerfil, p ? 'rfc' : 'nombre').focus();
+  });
+  formPerfil.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = (n: string) => campoDe(formPerfil, n).value.trim();
+    const errores = limpio({ rfc: errRfc(v('rfc')), nombre: v('nombre') ? '' : 'Escribe el nombre fiscal.', regimen: v('regimen') ? '' : 'Elige el régimen fiscal.', cp: errCp(v('cp')) });
+    if (!marcar(formPerfil, errores)) return;
+    const nuevo: PerfilFiscal = { empresa: selEmpresa.value, rfc: v('rfc'), nombre: v('nombre'), regimen: v('regimen'), cp: v('cp') };
+    const i = perfiles.findIndex((p) => p.empresa === selEmpresa.value);
+    if (i >= 0) perfiles[i] = nuevo;
+    else perfiles.push(nuevo);
+    guardarPerfiles();
+    dlgPerfil.close();
+    pintarEmisor();
+    avisar('Perfil fiscal guardado.');
+  });
+
+  /** Sin perfil fiscal no se puede facturar: se ofrece configurarlo primero */
+  function exigirPerfil() {
+    if (perfil()) return true;
+    avisar('Primero configura el perfil fiscal de esta empresa.');
+    q<HTMLButtonElement>('[data-abrir-perfil]').click();
+    return false;
+  }
+
+  // ---------- Borrador ----------
+  const dlgBorrador = q<HTMLDialogElement>('[data-dlg-borrador]');
+  const formBorrador = q<HTMLFormElement>('[data-form-borrador]');
+  cerrables(dlgBorrador);
+  mayus(campoDe(formBorrador, 'rfc'));
+  soloDigitos(campoDe(formBorrador, 'cp'));
+  function calcular() {
+    const base = Number(campoDe(formBorrador, 'importe').value) || 0;
+    const imp = Math.round(base * IVA * 100) / 100;
+    const dl = q('[data-calculo]');
+    dl.replaceChildren();
+    cifra(dl, 'Importe', mxn(base), base ? 'text-fg' : 'text-muted');
+    cifra(dl, 'IVA 16%', mxn(imp), base ? 'text-fg-2' : 'text-muted');
+    cifra(dl, 'Total', mxn(base + imp), base ? 'text-ok-fg' : 'text-muted');
+  }
+  campoDe(formBorrador, 'importe').addEventListener('input', calcular);
+  // Una nota de crédito casi siempre es "Devoluciones, descuentos o bonificaciones"
+  campoDe(formBorrador, 'tipo').addEventListener('change', () => {
+    const uso = campoDe(formBorrador, 'uso');
+    const tipo = campoDe(formBorrador, 'tipo').value;
+    if (tipo === 'E' && uso.value === 'G03') uso.value = 'G02';
+    if (tipo === 'I' && uso.value === 'G02') uso.value = 'G03';
+  });
+  q('[data-abrir-borrador]').addEventListener('click', () => {
+    if (!exigirPerfil()) return;
+    formBorrador.reset();
+    marcar(formBorrador, {});
+    calcular();
+    q('[data-borrador-empresa]').textContent = `Emite ${empresa().nombre} · ${perfil()!.rfc}`;
+    dlgBorrador.showModal();
+    campoDe(formBorrador, 'rfc').focus();
+  });
+  formBorrador.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = (n: string) => campoDe(formBorrador, n).value.trim();
+    const importe = Number(v('importe'));
+    const errores = limpio({
+      rfc: errRfc(v('rfc')),
+      nombre: v('nombre') ? '' : 'Escribe el nombre fiscal del receptor.',
+      cp: errCp(v('cp')),
+      importe: importe > 0 ? '' : 'Escribe un importe mayor a $0.',
+      concepto: v('concepto') ? '' : 'Escribe el concepto.',
+    });
+    if (!marcar(formBorrador, errores)) return;
+    const n = comprobantes.length + 1;
+    comprobantes.push({
+      id: `BOR-${String(n).padStart(4, '0')}`,
+      empresa: selEmpresa.value,
+      tipo: v('tipo') as TipoCfdi,
+      receptor: { rfc: v('rfc'), nombre: v('nombre'), regimen: v('regimen'), cp: v('cp') },
+      usoCfdi: v('uso'),
+      concepto: v('concepto'),
+      subtotal: Math.round(importe * 100) / 100,
+      creado: new Date().toISOString(),
+      por: USUARIO,
+      origen: 'manual',
+      estado: 'borrador',
+    });
+    guardarComprobantes();
+    dlgBorrador.close();
+    render();
+    avisar('Borrador creado.');
+  });
+
+  // ---------- Importar XLSX ----------
+  const dlgImportar = q<HTMLDialogElement>('[data-dlg-importar]');
+  cerrables(dlgImportar);
+  const archivo = q<HTMLInputElement>('[data-archivo]');
+  const validar = q<HTMLButtonElement>('[data-validar]');
+  const validacion = q('[data-validacion]');
+  q('[data-abrir-importar]').addEventListener('click', () => {
+    if (!exigirPerfil()) return;
+    archivo.value = '';
+    q('[data-archivo-nombre]').textContent = 'Seleccionar archivo .xlsx';
+    validar.disabled = true;
+    validacion.hidden = true;
+    q<HTMLButtonElement>('[data-confirmar-importar]').disabled = true;
+    q('[data-importar-empresa]').textContent = `Los borradores serán de ${empresa().nombre}`;
+    dlgImportar.showModal();
+  });
+  archivo.addEventListener('change', () => {
+    const f = archivo.files?.[0];
+    q('[data-archivo-nombre]').textContent = f ? f.name : 'Seleccionar archivo .xlsx';
+    validar.disabled = !f;
+    validacion.hidden = true;
+  });
+  // Leer el XLSX lo hace el servidor; mientras no esté conectado, se avisa en lugar de inventar filas
+  validar.addEventListener('click', () => {
+    validacion.hidden = false;
+    validacion.className = 'm-0 mt-2 text-xs text-warn-fg';
+    validacion.textContent = 'La validación del archivo se hace en el servidor y todavía no está conectada aquí.';
+  });
+  q('[data-plantilla]').addEventListener('click', () => avisar('La plantilla se descarga del servidor; todavía no está conectada aquí.'));
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+  function llenarDetalle(c: Comprobante) {
+    q('[data-f-nombre]').textContent = `${tiposCfdi[c.tipo].corto} · ${c.receptor.nombre}`;
+    q('[data-f-estado]').innerHTML = chip(estadosCfdi[c.estado]);
+    q('[data-f-sub]').textContent = `${c.id} · ${c.origen === 'xlsx' ? 'importado de XLSX' : 'creado a mano'}`;
+    const m = q('[data-f-montos]');
+    m.replaceChildren();
+    cifra(m, 'Importe', mxn(c.subtotal));
+    cifra(m, 'IVA 16%', mxn(iva(c)), 'text-fg-2');
+    cifra(m, 'Total', `${c.tipo === 'E' ? '−' : ''}${mxn(total(c))}`, 'text-ok-fg');
+    const comp = q('[data-f-comp]');
+    comp.replaceChildren();
+    dato(comp, 'Tipo', tiposCfdi[c.tipo].nombre);
+    dato(comp, 'Uso CFDI', `${c.usoCfdi} · ${nombreUso(c.usoCfdi)}`);
+    dato(comp, 'Concepto', c.concepto);
+    dato(comp, 'Creado', `${fechaHora(c.creado)} · ${c.por}`);
+    const rec = q('[data-f-receptor]');
+    rec.replaceChildren();
+    dato(rec, 'RFC', c.receptor.rfc, true);
+    dato(rec, 'Nombre fiscal', c.receptor.nombre);
+    dato(rec, 'Régimen fiscal', `${c.receptor.regimen} · ${nombreRegimen(c.receptor.regimen)}`);
+    dato(rec, 'CP fiscal', c.receptor.cp);
+
+    const accion = q('[data-f-accion]');
+    if (c.estado === 'emitido') {
+      accion.innerHTML = '<p class="m-0 text-xs text-ok-fg">✓ Emitido con el PAC</p>';
+    } else if (puedeAdministrar()) {
+      accion.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" data-borrar class="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-danger/50 px-3 text-xs font-semibold text-danger-fg hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-brand-ring">Eliminar borrador</button>
+        <span class="flex items-center gap-2"><span class="text-[0.6875rem] text-muted">El adaptador configurado determina si la emisión está disponible.</span>
+        <button type="button" data-emitir class="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-ok px-3 text-xs font-semibold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-brand-ring">Emitir con el PAC</button></span></div>`;
+      q('[data-emitir]', accion).addEventListener('click', () => avisar('La emisión con el PAC no está disponible con el adaptador configurado.'));
+      q('[data-borrar]', accion).addEventListener('click', () => borrar(c));
+    } else {
+      accion.innerHTML = '<p class="m-0 text-xs text-muted">Borrador · lo emite administración.</p>';
+    }
+  }
+  function abrirDetalle(id: string) {
+    actual = id;
+    llenarDetalle(comprobantes.find((c) => c.id === id)!);
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+  async function borrar(c: Comprobante) {
+    const ok = await confirmar({ titulo: 'Eliminar borrador', mensaje: 'El borrador se elimina. Nada se había emitido.', aceptar: 'Eliminar', detalle: [['Receptor', c.receptor.nombre], ['Total', mxn(total(c))]] });
+    if (!ok) return;
+    comprobantes.splice(comprobantes.indexOf(c), 1);
+    guardarComprobantes();
+    ficha.close();
+    render();
+    avisar('Borrador eliminado.');
+  }
+
+  document.addEventListener('flujo:rol', () => ficha.open && actual && llenarDetalle(comprobantes.find((c) => c.id === actual)!));
+  pintarEmisor();
+  render();
+</script>

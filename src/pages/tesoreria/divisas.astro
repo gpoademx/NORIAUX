@@ -111,23 +111,17 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
 </Layout>
 
 <script>
+  import { leerDivisas, guardarEn, CLAVES } from '../../lib/almacen';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
   import { montarLista, esc, chip, barra, pedirArchivo, dato, cifra, pestanasDrawer } from '../../lib/listaTesoreria';
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
-  import { divisasEjemplo, estadosDivisa, estadoDivisa, pesos, confirmadas, porConfirmar, dinero, type SolicitudDivisa, type Operacion, type EstadoDivisa, type Moneda } from '../../data/divisas';
+  import { estadosDivisa, estadoDivisa, pesos, confirmadas, porConfirmar, dinero, type SolicitudDivisa, type Operacion, type EstadoDivisa, type Moneda } from '../../data/divisas';
 
-  const CLAVE = 'flujo:divisas:v1';
   const USUARIO = 'Paola Felix';
-  let solicitudes: SolicitudDivisa[] = (() => {
-    try {
-      const s = localStorage.getItem(CLAVE);
-      if (s) return JSON.parse(s) as SolicitudDivisa[];
-    } catch {}
-    return structuredClone(divisasEjemplo);
-  })();
-  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(solicitudes));
+  let solicitudes: SolicitudDivisa[] = leerDivisas();
+  const guardar = () => guardarEn(CLAVES.divisas, solicitudes);
   const buscarSol = (id: string) => solicitudes.find((s) => s.id === id)!;
 
   const icono = (s: SolicitudDivisa, tam = 'size-9') =>

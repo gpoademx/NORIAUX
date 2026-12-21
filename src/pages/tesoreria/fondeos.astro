@@ -1,0 +1,281 @@
+---
+/**
+ * Tesorería · Fondeos (en NORIA: "Fondeos").
+ * Mismo proceso que NORIA: mover el saldo a favor de un cliente o comisionista de un sindicato a una empresa,
+ * y anular un fondeo activo. Cambia la forma: las pestañas Clientes / Comisionistas pasan a ser una columna
+ * y un filtro (se ven juntos), y el detalle se abre en un drawer.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { botonPrimario, botonSecundario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { estadosFondeo, paraFondeo } from '../../data/fondeos';
+
+const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, de un sindicato a una empresa.';
+---
+
+<Layout title="Fondeos · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="fondeos" {descripcion}>
+      <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo fondeo</button>
+    </Pestanas>
+
+    <Lista
+      que="fondeos"
+      placeholder="Cliente, sindicato o empresa"
+      estados={Object.entries(estadosFondeo).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'monto', nombre: 'Monto activo', punto: 'bg-ok' },
+        { clave: 'activos', nombre: 'Fondeos activos', punto: 'bg-brand' },
+        { clave: 'anulados', nombre: 'Anulados', punto: 'bg-line-strong' },
+        { clave: 'ultimo', nombre: 'Último fondeo', punto: 'bg-sky' },
+      ]}
+      encabezados={[{ nombre: 'Saldo de' }, { nombre: 'Sale de (sindicato)' }, { nombre: 'Llega a (empresa)' }, { nombre: 'Fecha' }, { nombre: 'Estado' }, { nombre: 'Monto', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.5fr) 7rem 7rem 9rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Saldo de</span>
+          <select data-filtro-para class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Clientes y comisionistas</option>
+            {Object.entries(paraFondeo).map(([k, v]) => <option value={k}>{v.plural}</option>)}
+          </select>
+        </label>
+        <label class={labelClass}>
+          <span>Sindicato</span>
+          <select data-filtro-sindicato class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Cualquier sindicato</option></select>
+        </label>
+        <label class={labelClass}>
+          <span>Tipo de saldo</span>
+          <select data-filtro-tipo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Cualquier tipo</option></select>
+        </label>
+      </Fragment>
+    </Lista>
+
+    <!-- Detalle -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok/12 text-ok-fg"><Icon name="arrows" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 truncate text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span data-f-estado></span>
+              <span data-f-sub></span>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Monto" class="rounded-xl border border-line bg-well p-4">
+              <p class="m-0 text-[0.6875rem] text-muted">Monto del fondeo</p>
+              <p data-f-monto class="m-0 text-2xl font-semibold tracking-tight tabular-nums"></p>
+            </section>
+            <section aria-labelledby="f-datos">
+              <h3 id="f-datos" class={subtitulo}><Icon name="user" size={14} />Saldo a favor</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center border-b border-line-soft px-5">
+              <h3 class:list={[subtitulo, 'mb-0']}><Icon name="arrows" size={14} />Movimiento</h3>
+            </div>
+            <div data-f-lado class:list={[drawerPanel, 'flex flex-col gap-3']}></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Nuevo fondeo: elegir el saldo a favor -->
+    <dialog
+      data-nuevo-dialogo
+      aria-labelledby="nuevo-titulo"
+      class="m-auto w-[calc(100%-2rem)] max-w-[34rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+    >
+      <div class="flex flex-col gap-4 p-5 sm:p-6">
+        <div>
+          <h2 id="nuevo-titulo" class="m-0 text-lg font-bold">Nuevo fondeo</h2>
+          <p class="m-0 mt-1 text-sm text-fg-2">Elige el saldo a favor que vas a mover. Solo se listan los que están en un sindicato: un saldo que ya está en una empresa no necesita fondeo.</p>
+        </div>
+        <ul data-saldos class="m-0 flex max-h-[50vh] list-none flex-col gap-2 overflow-y-auto p-0"></ul>
+        <div class="flex justify-end"><button type="button" data-cerrar class={botonSecundario}>Cancelar</button></div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { montarLista, esc, chip, dato } from '../../lib/listaTesoreria';
+  import { leerFondeos, guardarEn, CLAVES } from '../../lib/almacen';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { estadosFondeo, paraFondeo, saldosAFavorEjemplo, type Fondeo, type Cuenta } from '../../data/fondeos';
+
+  const USUARIO = 'Paola Felix';
+  const fondeos: Fondeo[] = leerFondeos();
+  const guardar = () => guardarEn(CLAVES.fondeos, fondeos);
+  const buscarFon = (id: string) => fondeos.find((f) => f.id === id)!;
+
+  const dinero = (f: Fondeo) => `${mxn(f.monto)}${f.moneda !== 'MXN' ? ` ${f.moneda}` : ''}`;
+  const icono = (f: Fondeo, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${f.estado === 'activo' ? 'bg-ok/12 text-ok-fg' : 'bg-white/[0.04] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>`;
+  const cuentaCorta = (c: Cuenta) => `${esc(c.banco)} · <span class="font-mono">${esc(c.cuenta)}</span>`;
+  const celdaCuenta = (c: Cuenta) =>
+    `<span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(c.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${cuentaCorta(c)}</span></span>`;
+
+  // ---------- Filtros ----------
+  const fPara = q<HTMLSelectElement>('[data-filtro-para]');
+  const fSindicato = q<HTMLSelectElement>('[data-filtro-sindicato]');
+  const fTipo = q<HTMLSelectElement>('[data-filtro-tipo]');
+  const llenar = (sel: HTMLSelectElement, valores: string[]) => sel.append(...[...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es')).map((v) => new Option(v, v)));
+  llenar(fSindicato, fondeos.map((f) => f.origen.nombre));
+  llenar(fTipo, fondeos.map((f) => f.tipo));
+
+  const { render } = montarLista<Fondeo>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => fondeos,
+    id: (f) => f.id,
+    nombre: (f) => `el fondeo de ${f.nombre}`,
+    estado: (f) => f.estado,
+    estados: estadosFondeo,
+    inicial: 'activo',
+    texto: (f) => [f.id, f.nombre, f.tipo, f.origen.nombre, f.origen.cuenta, f.destino.nombre, f.destino.cuenta],
+    filtros: [
+      { el: fPara, pasa: (f, v) => f.para === v },
+      { el: fSindicato, pasa: (f, v) => f.origen.nombre === v },
+      { el: fTipo, pasa: (f, v) => f.tipo === v },
+    ],
+    ordenar: (a, b) => (a.estado === b.estado ? 0 : a.estado === 'activo' ? -1 : 1) || b.fecha.localeCompare(a.fecha),
+    fila: (f) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(f)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(f.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${paraFondeo[f.para].nombre} · ${esc(f.tipo)}</span></span></span>
+      ${celdaCuenta(f.origen)}
+      ${celdaCuenta(f.destino)}
+      <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(f.fecha)}</span>
+      <span class="hidden @4xl:block">${chip(estadosFondeo[f.estado])}</span>
+      <span class="text-right text-sm font-semibold tabular-nums ${f.estado === 'activo' ? 'text-fg' : 'text-muted line-through decoration-muted/60'}">${dinero(f)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted @4xl:hidden">${chip(estadosFondeo[f.estado])}<span>${esc(f.origen.nombre)} → ${esc(f.destino.nombre)}</span><span>${fechaCorta(f.fecha)}</span></span>`,
+    cuadro: (f) => `
+      <span class="flex items-center gap-3">${icono(f, 'size-10')}<span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-fg">${esc(f.nombre)}</span><span class="line-clamp-1 text-[0.6875rem] text-muted">${paraFondeo[f.para].nombre} · ${esc(f.tipo)}</span></span></span>
+      <span class="block text-xl font-semibold tracking-tight tabular-nums ${f.estado === 'activo' ? 'text-fg' : 'text-muted line-through decoration-muted/60'}">${dinero(f)}</span>
+      <span class="flex flex-col gap-1 text-xs text-fg-2"><span class="truncate"><span class="text-muted">De:</span> ${esc(f.origen.nombre)}</span><span class="truncate"><span class="text-muted">A:</span> ${esc(f.destino.nombre)}</span></span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosFondeo[f.estado])}<span class="text-[0.6875rem] text-muted">${fechaCorta(f.fecha)}</span></span>`,
+    mini: (f) => `
+      <span class="flex items-center gap-2.5">${icono(f, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(f.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(f.origen.nombre)} → ${esc(f.destino.nombre)}</span></span></span>
+      <span class="flex justify-between text-[0.6875rem] text-muted"><span>${fechaCorta(f.fecha)}</span><span class="text-fg-2 tabular-nums">${dinero(f)}</span></span>`,
+    kpis: () => {
+      // Los indicadores son de todo, sin importar el filtro de estado
+      const act = fondeos.filter((f) => f.estado === 'activo');
+      const ultimo = [...act].sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+      return {
+        monto: mxn(act.reduce((a, f) => a + f.monto, 0)),
+        activos: String(act.length),
+        anulados: String(fondeos.length - act.length),
+        ultimo: ultimo ? `${fechaCorta(ultimo.fecha)} <span class="text-xs font-normal text-muted">${esc(ultimo.nombre)}</span>` : '—',
+      };
+    },
+    vacio: (t) => (t ? `No hay fondeos que coincidan con “${t}” con estos filtros.` : 'No hay fondeos en este estado.'),
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+
+  const tarjetaCuenta = (rol: string, c: Cuenta, color: string) =>
+    `<div class="rounded-xl border border-line bg-well p-3.5"><p class="m-0 text-[0.6875rem] text-muted">${rol}</p><p class="m-0 mt-0.5 text-sm font-semibold ${color}">${esc(c.nombre)}</p><p class="m-0 mt-0.5 text-xs text-fg-2">${cuentaCorta(c)}</p></div>`;
+
+  function llenarDetalle(f: Fondeo) {
+    q('[data-f-nombre]').textContent = f.nombre;
+    q('[data-f-estado]').innerHTML = chip(estadosFondeo[f.estado]);
+    q('[data-f-sub]').textContent = `${f.id} · ${fechaCorta(f.fecha)}`;
+    const m = q('[data-f-monto]');
+    m.textContent = dinero(f);
+    m.className = `m-0 text-2xl font-semibold tracking-tight tabular-nums ${f.estado === 'activo' ? 'text-ok-fg' : 'text-muted line-through decoration-muted/60'}`;
+
+    const d = q('[data-f-datos]');
+    d.replaceChildren();
+    dato(d, paraFondeo[f.para].nombre, f.nombre);
+    dato(d, 'Tipo de saldo', f.tipo);
+    dato(d, 'Moneda', f.moneda);
+    dato(d, 'Fecha', fechaCorta(f.fecha));
+
+    const lado = q('[data-f-lado]');
+    lado.innerHTML = `
+      ${tarjetaCuenta('Sale de · sindicato', f.origen, 'text-fg')}
+      <span aria-hidden="true" class="mx-auto grid size-7 place-items-center rounded-full bg-chip text-muted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
+      ${tarjetaCuenta('Llega a · empresa', f.destino, 'text-fg')}
+      <div data-f-accion class="mt-auto border-t border-line-soft pt-3"></div>`;
+    const accion = q('[data-f-accion]', lado);
+    if (f.estado === 'anulado') {
+      accion.innerHTML = `<p class="m-0 text-xs text-muted">Anulado${f.anulado ? ` el ${fechaHora(f.anulado.fecha)} · ${esc(f.anulado.por)}` : ''}. El saldo ya no se mueve.</p>`;
+    } else if (puedeAdministrar()) {
+      accion.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-muted">Si el movimiento no procede, anúlalo.</span><button type="button" data-anular class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-danger/50 px-3 text-xs font-semibold text-danger-fg transition hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring">Anular fondeo</button></div>`;
+      q('[data-anular]', accion).addEventListener('click', () => anular(f));
+    } else {
+      accion.innerHTML = '<p class="m-0 text-xs text-muted">Activo · solo administración puede anularlo.</p>';
+    }
+  }
+
+  function abrirDetalle(id: string) {
+    actual = id;
+    llenarDetalle(buscarFon(id));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  async function anular(f: Fondeo) {
+    const ok = await confirmar({
+      titulo: 'Anular fondeo',
+      mensaje: 'El fondeo queda anulado y pasa a Anulados.',
+      aceptar: 'Anular',
+      detalle: [
+        ['Saldo de', f.nombre],
+        ['De', f.origen.nombre],
+        ['A', f.destino.nombre],
+        ['Monto', dinero(f)],
+      ],
+    });
+    if (!ok) return;
+    f.estado = 'anulado';
+    f.anulado = { fecha: new Date().toISOString(), por: USUARIO };
+    guardar();
+    llenarDetalle(f);
+    render();
+    avisar(`Fondeo de ${f.nombre} anulado.`);
+  }
+
+  // ---------- Nuevo fondeo ----------
+  const nuevo = q<HTMLDialogElement>('[data-nuevo-dialogo]');
+  cerrables(nuevo);
+  q('[data-nuevo]').addEventListener('click', () => {
+    const ul = q('[data-saldos]', nuevo);
+    if (!saldosAFavorEjemplo.length) {
+      ul.innerHTML = '<li class="rounded-lg border border-dashed border-line-strong px-3 py-8 text-center text-sm text-muted">Ningún cliente tiene saldo a favor en un sindicato.</li>';
+    } else {
+      ul.replaceChildren(
+        ...saldosAFavorEjemplo.map((s) => {
+          const li = document.createElement('li');
+          li.innerHTML = `<button type="button" class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0"><span class="block truncate text-sm font-semibold text-fg">${esc(s.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${paraFondeo[s.para].nombre} · ${esc(s.tipo)} · ${esc(s.sindicato.nombre)}</span></span><span class="shrink-0 text-sm font-semibold text-ok-fg tabular-nums">${mxn(s.monto)}</span></button>`;
+          q('button', li).addEventListener('click', () => avisar('El siguiente paso del fondeo estará disponible pronto.'));
+          return li;
+        }),
+      );
+    }
+    nuevo.showModal();
+  });
+
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarFon(actual)));
+  render();
+  const pedido = new URLSearchParams(location.search).get('fondeo');
+  if (pedido && fondeos.some((f) => f.id === pedido)) abrirDetalle(pedido);
+</script>

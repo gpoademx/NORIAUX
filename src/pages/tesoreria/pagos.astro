@@ -90,23 +90,17 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
 </Layout>
 
 <script>
+  import { leerPagos, guardarEn, CLAVES } from '../../lib/almacen';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, cerrables, puedeAdministrar, formatoClabe } from '../../lib/directorio';
   import { montarLista, esc, chip, barra, pedirArchivo, dato, cifra } from '../../lib/listaTesoreria';
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
-  import { ordenesEjemplo, estadosOrden, estadoOrden, totalPagos, pagado, porPagar, pagosPendientes, type OrdenPago, type Pago, type EstadoOrdenPago } from '../../data/pagos';
+  import { estadosOrden, estadoOrden, comisionTotal, totalPagos, pagado, porPagar, pagosPendientes, type OrdenPago, type Pago, type EstadoOrdenPago } from '../../data/pagos';
 
-  const CLAVE = 'flujo:pagos:v1';
   const USUARIO = 'Paola Felix';
-  let ordenes: OrdenPago[] = (() => {
-    try {
-      const s = localStorage.getItem(CLAVE);
-      if (s) return JSON.parse(s) as OrdenPago[];
-    } catch {}
-    return structuredClone(ordenesEjemplo);
-  })();
-  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(ordenes));
+  let ordenes: OrdenPago[] = leerPagos();
+  const guardar = () => guardarEn(CLAVES.pagos, ordenes);
   const buscarOrden = (id: string) => ordenes.find((o) => o.orden === id)!;
 
   const hoy = new Date();
@@ -153,7 +147,7 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
       <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(o.ejecutivo)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(o.grupo)}</span></span>
       <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(o.fecha)}${espera(o)}</span>
       <span class="hidden @4xl:block">${chip(estadosOrden[estadoOrden(o)])}<span class="mt-1 block text-[0.6875rem] text-muted">${nPagos(o)}</span></span>
-      <span class="hidden text-right text-xs @4xl:block"><span class="block text-fg-2 tabular-nums">${mxn(o.comision.monto)}</span><span class="block text-[0.6875rem] text-muted">${o.comision.tipo}</span></span>
+      <span class="hidden text-right text-xs @4xl:block"><span class="block text-fg-2 tabular-nums">${mxn(comisionTotal(o))}</span><span class="block text-[0.6875rem] text-muted">${desglose(o)}</span></span>
       <span class="text-right"><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(monto)}</span></span>
       <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chip(estadosOrden[estadoOrden(o)])}<span class="text-[0.6875rem] text-muted">${nPagos(o)} · ${fechaCorta(o.fecha)}</span></span>`;
     },
@@ -162,7 +156,7 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
       return `
       <span class="flex items-center gap-3">${icono('size-10')}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-fg">Orden <span class="tabular-nums">${esc(o.orden)}</span></span><span class="line-clamp-1 text-[0.6875rem] text-muted">${esc(o.cliente)}</span></span></span>
       <span><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(monto)}</span></span>
-      <span>${barra(pagado(o) / (totalPagos(o) || 1))}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted"><span>${nPagos(o)}</span><span class="tabular-nums">Comisión ${mxn(o.comision.monto)}</span></span></span>
+      <span>${barra(pagado(o) / (totalPagos(o) || 1))}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted"><span>${nPagos(o)}</span><span class="tabular-nums">Comisión ${mxn(comisionTotal(o))}</span></span></span>
       <span class="flex flex-col gap-1 text-xs text-fg-2"><span class="truncate"><span class="text-muted">Ejecutivo:</span> ${esc(o.ejecutivo)} · ${esc(o.grupo)}</span><span class="truncate"><span class="text-muted">Fecha:</span> ${fechaCorta(o.fecha)}</span>${espera(o)}</span>
       <span class="mt-auto flex border-t border-line-soft pt-3">${chip(estadosOrden[estadoOrden(o)])}</span>`;
     },
@@ -179,7 +173,7 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
       return {
         porPagar: mxn(lista.reduce((a, o) => a + porPagar(o), 0)),
         pagos: `${lista.reduce((a, o) => a + pagosPendientes(o), 0)} <span class="text-xs font-normal text-muted">en ${abiertas.length} ${abiertas.length === 1 ? 'orden' : 'órdenes'}</span>`,
-        comision: mxn(lista.reduce((a, o) => a + o.comision.monto, 0)),
+        comision: mxn(lista.reduce((a, o) => a + comisionTotal(o), 0)),
         antigua: abiertas.length ? `<span class="${vieja > 30 ? 'text-danger-fg' : ''}">${vieja} ${vieja === 1 ? 'día' : 'días'}</span> <span class="text-xs font-normal text-muted">esperando</span>` : '—',
       };
     },
@@ -225,6 +219,11 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
     return li;
   }
 
+  /** Debajo del total en la lista: de quién es la comisión */
+  function desglose(o: OrdenPago) {
+    return o.comision.comisionistas ? 'Empresa + comisionistas' : 'Solo empresa';
+  }
+
   function llenarDetalle(o: OrdenPago) {
     const k = estadoOrden(o);
     q('[data-f-orden]').textContent = o.orden;
@@ -236,7 +235,7 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
     cifra(dl, 'Total de pagos', mxn(totalPagos(o)), 'text-fg', `${o.pagos.length} ${o.pagos.length === 1 ? 'pago' : 'pagos'}`);
     cifra(dl, 'Pagado', mxn(pagado(o)), 'text-ok-fg');
     cifra(dl, 'Por pagar', mxn(porPagar(o)), porPagar(o) ? 'text-warn-fg' : 'text-muted');
-    cifra(dl, 'Comisión', mxn(o.comision.monto), 'text-fg-2', o.comision.tipo);
+    cifra(dl, 'Comisión total', mxn(comisionTotal(o)), 'text-fg-2', `Empresa ${mxn(o.comision.empresa)} · Comisionistas ${mxn(o.comision.comisionistas)}`);
     const p = pagado(o) / (totalPagos(o) || 1);
     q('[data-f-barra]').innerHTML = barra(p);
     const d = dias(o);

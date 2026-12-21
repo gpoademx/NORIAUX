@@ -1,23 +1,95 @@
 ---
 /**
- * Encabezado de Tesorería con sus pestañas. Se van agregando conforme se rediseña cada pantalla de NORIA.
+ * Encabezado de Tesorería. En NORIA eran 11 pantallas sueltas; aquí se agrupan por lo que hace la persona:
+ * - Pendientes: todo lo que espera una acción, de todas las pantallas.
+ * - Salidas: lo que pagamos o movemos (órdenes por pagar, financiamientos, fondeos y liquidación a proveedores).
+ * - Entradas: lo que recibimos (control de ingresos, facturación CFDI y conciliación bancaria).
+ * - Efectivo y divisas.
+ * - Saldos: saldos iniciales de cuentas y custodia (el dinero que ya estaba antes del sistema).
+ * Cada sección muestra debajo sus pantallas como una segunda fila.
  */
 import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
+import { ancho } from '../directorio/estilos';
 
 interface Props {
-  /** slug de la pestaña activa */
+  /** slug de la pantalla activa: pendientes, pagos, financiamientos, fondeos, liquidacion, ingresos, facturacion, conciliacion, efectivos, divisas, saldos, custodia */
   actual: string;
   descripcion?: string;
 }
 const { actual, descripcion } = Astro.props;
 
-const pestanas: Pestana[] = [
-  { href: '/tesoreria/pagos', label: 'Órdenes por pagar', icono: 'receipt', texto: 'text-brand-soft' },
-  { href: '/tesoreria/divisas', label: 'Divisas', icono: 'globe', texto: 'text-sky-fg' },
-  { href: '/tesoreria/efectivos', label: 'Efectivos en proceso', icono: 'cash', texto: 'text-s-caja' },
+interface Seccion extends Pestana {
+  pantallas: { slug: string; label: string }[];
+}
+const secciones: Seccion[] = [
+  { href: '/tesoreria/pendientes', label: 'Pendientes', icono: 'bell', texto: 'text-warn-fg', pantallas: [{ slug: 'pendientes', label: 'Pendientes' }] },
+  {
+    href: '/tesoreria/pagos',
+    label: 'Salidas',
+    icono: 'receipt',
+    texto: 'text-brand-soft',
+    pantallas: [
+      { slug: 'pagos', label: 'Órdenes por pagar' },
+      { slug: 'financiamientos', label: 'Financiamientos' },
+      { slug: 'fondeos', label: 'Fondeos' },
+      { slug: 'liquidacion', label: 'Liquidación a proveedores' },
+    ],
+  },
+  {
+    href: '/tesoreria/ingresos',
+    label: 'Entradas',
+    icono: 'wallet',
+    texto: 'text-ok-fg',
+    pantallas: [
+      { slug: 'ingresos', label: 'Control de ingresos' },
+      { slug: 'facturacion', label: 'Facturación CFDI' },
+      { slug: 'conciliacion', label: 'Conciliación bancaria' },
+    ],
+  },
+  {
+    href: '/tesoreria/efectivos',
+    label: 'Efectivo y divisas',
+    icono: 'cash',
+    texto: 'text-s-caja',
+    pantallas: [
+      { slug: 'efectivos', label: 'Efectivos en proceso' },
+      { slug: 'divisas', label: 'Divisas' },
+    ],
+  },
+  {
+    href: '/tesoreria/saldos',
+    label: 'Saldos',
+    icono: 'piggy',
+    texto: 'text-violet-fg',
+    pantallas: [
+      { slug: 'saldos', label: 'Saldos iniciales de cuentas' },
+      { slug: 'custodia', label: 'Custodia' },
+    ],
+  },
 ];
+const seccion = secciones.find((s) => s.pantallas.some((p) => p.slug === actual)) ?? secciones[0];
+const sub = seccion.pantallas.length > 1 ? seccion.pantallas : [];
 ---
 
-<EncabezadoPestanas titulo="Tesorería" etiqueta="Secciones de tesorería" {descripcion} {pestanas} actual={`/tesoreria/${actual}`}>
+<EncabezadoPestanas titulo="Tesorería" etiqueta="Secciones de tesorería" {descripcion} pestanas={secciones} actual={seccion.href}>
   <slot />
 </EncabezadoPestanas>
+{
+  sub.length > 0 && (
+    <nav aria-label={`Pantallas de ${seccion.label}`} class="px-4 pt-3 sm:px-6">
+      <ul class:list={[ancho, 'm-0 flex list-none gap-1 overflow-x-auto p-0']}>
+        {sub.map((p) => (
+          <li class="shrink-0">
+            <a
+              href={`/tesoreria/${p.slug}`}
+              aria-current={p.slug === actual ? 'page' : undefined}
+              class="inline-flex h-8 items-center rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted no-underline transition hover:bg-white/[0.05] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=page]:bg-white/[0.08] aria-[current=page]:text-fg aria-[current=page]:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]"
+            >
+              {p.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

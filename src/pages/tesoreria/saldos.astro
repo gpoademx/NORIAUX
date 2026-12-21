@@ -1,0 +1,192 @@
+---
+/**
+ * Tesorería · Saldos iniciales de cuentas (en NORIA: "Saldos Iniciales" → pestaña "Cuentas").
+ * Mismo proceso que NORIA: a cada cuenta de una empresa o sindicato se le carga el saldo que ya tenía
+ * antes del sistema. Cambia la forma: columnas, indicadores de avance y la carga en un modal.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { botonPrimario, botonSecundario, cerrar } from '../../components/directorio/estilos';
+import { estadosCuentaSaldo } from '../../data/saldos';
+
+const descripcion = 'El dinero que ya estaba en cada cuenta antes de que el sistema registrara movimientos.';
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+---
+
+<Layout title="Saldos iniciales · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="saldos" {descripcion} />
+
+    <Lista
+      que="cuentas"
+      todos="Todas"
+      placeholder="Entidad, cuenta o rol"
+      estados={Object.entries(estadosCuentaSaldo).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'avance', nombre: 'Cuentas cargadas', punto: 'bg-ok' },
+        { clave: 'monto', nombre: 'Saldo inicial cargado', punto: 'bg-brand' },
+        { clave: 'empresas', nombre: 'Empresas pendientes', punto: 'bg-sky' },
+        { clave: 'sindicatos', nombre: 'Sindicatos pendientes', punto: 'bg-violet-fg' },
+      ]}
+      encabezados={[{ nombre: 'Entidad' }, { nombre: 'Rol' }, { nombre: 'Banco y cuenta' }, { nombre: 'Estado' }, { nombre: 'Saldo inicial', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,2fr) 6.5rem minmax(0,1.4fr) 7rem 9rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Rol</span>
+          <select data-filtro-rol class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Empresas y sindicatos</option>
+            <option value="Empresa">Empresas</option>
+            <option value="Sindicato">Sindicatos</option>
+          </select>
+        </label>
+      </Fragment>
+    </Lista>
+
+    <dialog data-dlg aria-labelledby="carga-titulo" class={modal}>
+      <form data-form novalidate class="flex flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="carga-titulo" data-titulo class="m-0 text-lg font-bold">Saldo inicial de la cuenta</h2>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex flex-col gap-4 px-5 py-4">
+          <dl data-cuenta class="m-0 break-words rounded-xl border border-line bg-well px-3.5 py-3 text-[0.8125rem]"></dl>
+          <label class={labelClass}>
+            <span>Monto</span>
+            <input name="monto" type="number" step="0.01" min="0.01" placeholder="0.00" class:list={[fieldClass, 'tabular-nums']} />
+            <span class="text-xs text-muted">Lo que la cuenta tenía antes de que el sistema registrara movimientos.</span>
+          </label>
+          <label class={labelClass}>
+            <span>Nota (opcional)</span>
+            <input name="nota" autocomplete="off" placeholder="Ej. corte al 31 de agosto" class={fieldClass} />
+          </label>
+          <div data-faltan class="rounded-xl border border-warn/40 bg-warn-bg/40 px-3.5 py-3 text-xs text-warn-fg">
+            <p class="m-0 font-semibold">Falta por capturar:</p>
+            <ul class="m-0 mt-1 list-disc pl-4"><li>Captura un monto mayor a cero.</li></ul>
+          </div>
+          <p data-previo hidden class="m-0 text-xs text-muted"></p>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-enviar class={botonPrimario}>Cargar saldo inicial</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { avisar, cerrables, puedeAdministrar, formatoClabe } from '../../lib/directorio';
+  import { montarLista, esc, chip } from '../../lib/listaTesoreria';
+  import { leerCargas, guardarEn, CLAVES } from '../../lib/almacen';
+  import { mxn, fechaHora } from '../../data/tesoreria';
+  import { cuentasSaldo, estadosCuentaSaldo, type CuentaSaldo, type CargaSaldo } from '../../data/saldos';
+
+  const USUARIO = 'Paola Felix';
+  const cargas: CargaSaldo[] = leerCargas();
+  const carga = (c: CuentaSaldo) => cargas.find((x) => x.cuenta === c.id);
+  const estado = (c: CuentaSaldo) => (carga(c) ? 'cargada' : 'pendiente');
+  const clabe = (c: CuentaSaldo) => (c.cuenta ? formatoClabe(c.cuenta) : 'Sin cuenta registrada');
+  const icono = (c: CuentaSaldo, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${carga(c) ? 'bg-ok/12 text-ok-fg' : c.rol === 'Sindicato' ? 'bg-violet-line/20 text-violet-fg' : 'bg-sky/12 text-sky-fg'}">${c.rol === 'Sindicato' ? 'SIN' : 'EMP'}</span>`;
+  const saldo = (c: CuentaSaldo) => {
+    const x = carga(c);
+    return x ? `<span class="text-fg">${mxn(x.monto)}</span>` : '<span class="text-muted">—</span>';
+  };
+
+  const fRol = q<HTMLSelectElement>('[data-filtro-rol]');
+  const { render } = montarLista<CuentaSaldo>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => cuentasSaldo,
+    id: (c) => c.id,
+    nombre: (c) => `la cuenta de ${c.entidad}`,
+    estado,
+    estados: estadosCuentaSaldo,
+    texto: (c) => [c.entidad, c.rol, c.banco, c.cuenta],
+    filtros: [{ el: fRol, pasa: (c, v) => c.rol === v }],
+    ordenar: (a, b) => (estado(a) === estado(b) ? 0 : estado(a) === 'pendiente' ? -1 : 1),
+    fila: (c) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(c)}<span class="min-w-0 truncate text-[0.8125rem] font-semibold text-fg">${esc(c.entidad)}</span></span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${c.rol}</span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(c.banco || '—')}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(clabe(c))}</span></span>
+      <span class="hidden @4xl:block">${chip(estadosCuentaSaldo[estado(c)])}</span>
+      <span class="text-right text-sm font-semibold tabular-nums">${saldo(c)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted @4xl:hidden">${chip(estadosCuentaSaldo[estado(c)])}<span>${c.rol} · ${esc(c.banco)}</span></span>`,
+    cuadro: (c) => `
+      <span class="flex items-center gap-3">${icono(c, 'size-10')}<span class="min-w-0 flex-1"><span class="line-clamp-2 text-sm font-semibold text-fg">${esc(c.entidad)}</span></span></span>
+      <span class="flex flex-col gap-0.5 text-xs"><span class="text-fg-2">${c.rol} · ${esc(c.banco || '—')}</span><span class="truncate font-mono text-[0.6875rem] text-muted">${esc(clabe(c))}</span></span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosCuentaSaldo[estado(c)])}<span class="text-sm font-semibold tabular-nums">${saldo(c)}</span></span>`,
+    mini: (c) => `
+      <span class="flex items-center gap-2.5">${icono(c, 'size-8')}<span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(c.entidad)}</span></span>
+      <span class="flex justify-between gap-2 text-[0.6875rem] text-muted"><span class="truncate">${esc(c.banco)}</span><span class="tabular-nums">${saldo(c)}</span></span>`,
+    kpis: () => {
+      const hechas = cuentasSaldo.filter((c) => carga(c));
+      const pend = (r: string) => cuentasSaldo.filter((c) => c.rol === r && !carga(c)).length;
+      return {
+        avance: `${hechas.length} <span class="text-xs font-normal text-muted">de ${cuentasSaldo.length}</span>`,
+        monto: mxn(hechas.reduce((a, c) => a + carga(c)!.monto, 0)),
+        empresas: String(pend('Empresa')),
+        sindicatos: String(pend('Sindicato')),
+      };
+    },
+    vacio: (t) => (t ? `No hay cuentas que coincidan con “${t}”.` : 'No hay cuentas en este estado.'),
+    abrir: (id) => abrirCarga(id),
+  });
+
+  // ---------- Cargar saldo inicial ----------
+  const dlg = q<HTMLDialogElement>('[data-dlg]');
+  const form = q<HTMLFormElement>('[data-form]');
+  const monto = form.elements.namedItem('monto') as HTMLInputElement;
+  const nota = form.elements.namedItem('nota') as HTMLInputElement;
+  cerrables(dlg);
+  let actual: CuentaSaldo | null = null;
+  function abrirCarga(id: string) {
+    if (!puedeAdministrar()) return avisar('Solo tesorería puede cargar saldos iniciales.');
+    actual = cuentasSaldo.find((c) => c.id === id)!;
+    const x = carga(actual);
+    q('[data-enviar]').textContent = x ? 'Guardar corrección' : 'Cargar saldo inicial';
+    q('[data-cuenta]', form).innerHTML = `<dt class="text-[0.6875rem] text-muted">${actual.rol}</dt><dd class="m-0 font-semibold text-fg">${esc(actual.entidad)}</dd><dd class="m-0 mt-0.5 text-xs text-fg-2">${esc(actual.banco || '—')} · <span class="font-mono">${esc(clabe(actual))}</span></dd>`;
+    monto.value = x ? String(x.monto) : '';
+    nota.value = x?.nota ?? '';
+    const previo = q('[data-previo]');
+    previo.hidden = !x;
+    previo.textContent = x ? `Cargado el ${fechaHora(x.fecha)} por ${x.por}.` : '';
+    faltan();
+    dlg.showModal();
+    monto.focus();
+  }
+  /** Igual que NORIA: el botón se habilita cuando el monto es mayor a cero */
+  const faltan = () => {
+    const falta = !(Number(monto.value) > 0);
+    q('[data-faltan]').hidden = !falta;
+    q<HTMLButtonElement>('[data-enviar]').disabled = falta;
+    return falta;
+  };
+  monto.addEventListener('input', faltan);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = Number(monto.value);
+    if (faltan()) return monto.focus();
+    const nueva: CargaSaldo = { cuenta: actual!.id, monto: Math.round(n * 100) / 100, nota: nota.value.trim() || undefined, fecha: new Date().toISOString(), por: USUARIO };
+    const i = cargas.findIndex((x) => x.cuenta === actual!.id);
+    if (i >= 0) cargas[i] = nueva;
+    else cargas.push(nueva);
+    guardarEn(CLAVES.cargas, cargas);
+    dlg.close();
+    render();
+    avisar(`Saldo inicial de ${actual!.entidad}: ${mxn(nueva.monto)}.`);
+  });
+
+  render();
+</script>

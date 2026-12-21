@@ -28,9 +28,13 @@ export interface OrdenPago {
   cliente: string;
   /** ISO */
   fecha: string;
-  comision: { monto: number; tipo: 'Total' | 'Parcial' };
+  /** Desglose de comisiones de la orden: lo que cobra la empresa y lo que va a comisionistas */
+  comision: { empresa: number; comisionistas: number };
   pagos: Pago[];
 }
+
+/** Comisión total de la orden = empresa + comisionistas (el "Total" del desglose de la orden) */
+export const comisionTotal = (o: OrdenPago) => o.comision.empresa + o.comision.comisionistas;
 
 const suma = (ps: Pago[]) => ps.reduce((a, p) => a + p.monto, 0);
 export const totalPagos = (o: OrdenPago) => suma(o.pagos);
@@ -52,6 +56,7 @@ export const estadosOrden: Record<EstadoOrdenPago, { nombre: string; plural: str
 
 // ---------- Datos de ejemplo ----------
 // 00.00.06 y 12.12.12 son las de NORIA (monto pendiente y comisión iguales);
+// 00.00.06 trae el desglose real (empresa $290.17 + comisionistas $180); el de las demás,
 // cómo se reparte cada una en pagos, y las órdenes 10.00.27 y 10.00.22, son de ejemplo.
 export const ordenesEjemplo: OrdenPago[] = [
   {
@@ -60,7 +65,7 @@ export const ordenesEjemplo: OrdenPago[] = [
     grupo: 'GRUPO MTY',
     cliente: 'A . C POLLO NORESTE',
     fecha: '2026-12-17',
-    comision: { monto: 470.17, tipo: 'Total' },
+    comision: { empresa: 290.17, comisionistas: 180 },
     pagos: [
       { id: '00.00.06-1', beneficiario: 'A . C POLLO NORESTE', banco: 'BBVA', cuenta: '012580001234567891', concepto: 'Retorno al cliente', monto: 5000, estado: 'pendiente' },
       { id: '00.00.06-2', beneficiario: 'PROVEEDORA INDUSTRIAL DEL NORTE', banco: 'Santander', cuenta: '014580605512345678', concepto: 'Pago a proveedor', monto: 3709.83, estado: 'pendiente' },
@@ -72,7 +77,7 @@ export const ordenesEjemplo: OrdenPago[] = [
     grupo: 'GRUPO MTY',
     cliente: 'sistemasprueba1111111',
     fecha: '2026-11-10',
-    comision: { monto: 4763.79, tipo: 'Total' },
+    comision: { empresa: 3263.79, comisionistas: 1500 },
     pagos: [{ id: '12.12.12-1', beneficiario: 'sistemasprueba1111111', banco: 'Banorte', cuenta: '072580012345678901', concepto: 'Retorno al cliente', monto: 85236.21, estado: 'pendiente' }],
   },
   {
@@ -81,7 +86,7 @@ export const ordenesEjemplo: OrdenPago[] = [
     grupo: 'GRUPO NORTE',
     cliente: 'INMOBILIARIA TRES ISLAS',
     fecha: '2026-10-23',
-    comision: { monto: 2296.55, tipo: 'Total' },
+    comision: { empresa: 1396.55, comisionistas: 900 },
     pagos: [
       { id: '10.00.27-1', beneficiario: 'INMOBILIARIA TRES ISLAS', banco: 'BBVA', cuenta: '012580009876543210', concepto: 'Retorno al cliente', monto: 30000, estado: 'pagado', comprobante: 'spei-10.00.27-1.pdf', fechaPago: '2026-10-24T12:40:00', pagadoPor: 'Paola Felix' },
       { id: '10.00.27-2', beneficiario: 'CONSTRUCTORA LAS PALMAS', banco: 'Banamex', cuenta: '002580700112233445', concepto: 'Pago a proveedor', monto: 25117.24, estado: 'pendiente' },
@@ -93,7 +98,7 @@ export const ordenesEjemplo: OrdenPago[] = [
     grupo: 'GRUPO MTY',
     cliente: 'ABA SEGUROS, S.A. DE C.V.',
     fecha: '2026-10-21',
-    comision: { monto: 1939.66, tipo: 'Total' },
+    comision: { empresa: 1939.66, comisionistas: 0 },
     pagos: [
       { id: '10.00.22-1', beneficiario: 'ABA SEGUROS, S.A. DE C.V.', banco: 'Santander', cuenta: '014580605598765432', concepto: 'Retorno al cliente', monto: 46551.72, estado: 'pagado', comprobante: 'spei-10.00.22-1.pdf', fechaPago: '2026-10-22T10:15:00', pagadoPor: 'Paola Felix' },
     ],

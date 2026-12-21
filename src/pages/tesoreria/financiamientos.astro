@@ -1,0 +1,475 @@
+---
+/**
+ * Tesorería · Financiamientos y cambios de grupo (en NORIA: "Financiamientos").
+ * Mismo proceso que NORIA. Cambia la forma: lista / tarjetas / kanban con indicadores,
+ * y el detalle en un drawer (antes era otra página) con la acción que toca según el estado.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { botonPrimario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { estadosFin, tiposFin } from '../../data/financiamientos';
+
+const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.';
+---
+
+<Layout title="Financiamientos · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="financiamientos" {descripcion}>
+      <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo financiamiento</button>
+    </Pestanas>
+
+    <Lista
+      que="financiamientos"
+      todos="Activos"
+      placeholder="Orden, cliente, empresa o sindicato"
+      estados={Object.entries(estadosFin).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'solicitudes', nombre: 'Solicitudes por aprobar', punto: 'bg-warn' },
+        { clave: 'activo', nombre: 'Monto activo', punto: 'bg-brand' },
+        { clave: 'porAprobar', nombre: 'Pagos por aprobar', punto: 'bg-violet-fg' },
+        { clave: 'restante', nombre: 'Restante por liquidar', punto: 'bg-sky' },
+      ]}
+      encabezados={[{ nombre: 'Orden y cliente' }, { nombre: 'Tipo' }, { nombre: 'Sindicato' }, { nombre: 'Empresa destino' }, { nombre: 'Estado' }, { nombre: 'Monto', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.6fr) 8.5rem minmax(0,0.9fr) minmax(0,1.4fr) 9.5rem 9rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Tipo</span>
+          <select data-filtro-tipo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}>
+            <option value="">Todos los tipos</option>
+            {Object.entries(tiposFin).map(([k, v]) => <option value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label class={labelClass}>
+          <span>Sindicato</span>
+          <select data-filtro-sindicato class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Cualquier sindicato</option></select>
+        </label>
+        <label class={labelClass}>
+          <span>Grupo</span>
+          <select data-filtro-grupo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}><option value="">Todos los grupos</option></select>
+        </label>
+      </Fragment>
+    </Lista>
+
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-violet-line/20 text-violet-fg"><Icon name="landmark" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" class="m-0 text-lg leading-tight font-bold"><span data-f-tipo></span> · Orden <span data-f-orden class="tabular-nums"></span></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span data-f-estado></span>
+              <span data-f-cliente class="truncate"></span>
+            </div>
+          </div>
+          <a data-f-ver-orden href="/orden" class="hidden min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring sm:inline-flex">Ver orden</a>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Montos" class="rounded-xl border border-line bg-well p-4">
+              <dl data-f-montos class="m-0 grid grid-cols-2 gap-3"></dl>
+              <div data-f-barra class="mt-3 flex h-1.5 overflow-hidden rounded-full bg-line-soft"></div>
+              <p class="m-0 mt-1.5 flex flex-wrap gap-x-3 text-[0.6875rem] text-muted">
+                <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="size-1.5 rounded-full bg-brand"></span>Aprobado</span>
+                <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="size-1.5 rounded-full bg-violet-fg"></span>Por aprobar</span>
+                <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="size-1.5 rounded-full bg-line-strong"></span>Restante</span>
+                <span data-f-avance class="ml-auto tabular-nums"></span>
+              </p>
+            </section>
+            <section aria-labelledby="f-datos">
+              <h3 id="f-datos" class={subtitulo}><Icon name="landmark" size={14} />Datos del financiamiento</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+            <section aria-labelledby="f-destino">
+              <h3 id="f-destino" class={subtitulo}><Icon name="building" size={14} />Empresa destino</h3>
+              <dl data-f-destino class={datosCaja}></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center gap-2 border-b border-line-soft px-5">
+              <h3 data-f-lado-titulo class:list={[subtitulo, 'mb-0']}></h3>
+              <span data-f-lado-nota class="ml-auto text-[0.6875rem] text-muted"></span>
+            </div>
+            <div data-f-lado class:list={[drawerPanel, 'flex flex-col gap-3']}></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { leerFinanciamientos, guardarEn, CLAVES } from '../../lib/almacen';
+  import { q } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { montarLista, esc, chip, pedirArchivo, dato, cifra } from '../../lib/listaTesoreria';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { contrapartesDirectorio } from '../../data/contrapartes';
+  import {
+    estadosFin,
+    estadoFin,
+    tiposFin,
+    aprobado,
+    porAprobar,
+    restante,
+    type Financiamiento,
+    type EstadoFin,
+    type PagoFin,
+  } from '../../data/financiamientos';
+
+  const USUARIO = 'Paola Felix';
+  let lista: Financiamiento[] = leerFinanciamientos();
+  const guardar = () => guardarEn(CLAVES.financiamientos, lista);
+  const buscarFin = (id: string) => lista.find((f) => f.orden === id)!;
+  const sindicatos = contrapartesDirectorio.filter((c) => c.tipo === 'sindicato' && c.activo).map((c) => c.nombre);
+
+  const icono = (tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg bg-violet-line/20 text-violet-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span>`;
+  const etiquetaTipo = (f: Financiamiento) =>
+    `<span class="inline-flex items-center gap-1.5 text-xs text-fg-2"><span aria-hidden="true" class="size-1.5 rounded-full ${f.tipo === 'cambio' ? 'bg-ok' : 'bg-violet-fg'}"></span>${tiposFin[f.tipo]}</span>`;
+  const destinoCorto = (f: Financiamiento) => (f.destino ? f.destino.empresa : '');
+  /** Lo que NORIA pone bajo el monto */
+  function nota(f: Financiamiento) {
+    switch (estadoFin(f)) {
+      case 'solicitado':
+        return 'Esperando aprobación';
+      case 'autorizado':
+        return 'Sin pagos registrados';
+      case 'porAprobar':
+        return `${mxn(porAprobar(f))} por aprobar`;
+      case 'parcial':
+        return `Restan ${mxn(restante(f))}`;
+      case 'liquidado':
+        return 'Liquidado';
+      default:
+        return f.situacion === 'rechazado' ? 'Rechazado' : 'Cancelado';
+    }
+  }
+
+  // ---------- Filtros ----------
+  const fTipo = q<HTMLSelectElement>('[data-filtro-tipo]');
+  const fSindicato = q<HTMLSelectElement>('[data-filtro-sindicato]');
+  const fGrupo = q<HTMLSelectElement>('[data-filtro-grupo]');
+  const llenar = (sel: HTMLSelectElement, valores: (string | undefined)[]) =>
+    sel.append(...[...new Set(valores.filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'es')).map((v) => new Option(v, v)));
+  llenar(fSindicato, lista.map((f) => f.sindicato));
+  llenar(fGrupo, lista.map((f) => f.grupo));
+
+  const orden: Record<EstadoFin, number> = { solicitado: 0, porAprobar: 1, parcial: 2, autorizado: 3, liquidado: 4, archivo: 5 };
+  const { render } = montarLista<Financiamiento>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => lista,
+    id: (f) => f.orden,
+    nombre: (f) => `la orden ${f.orden}`,
+    estado: estadoFin,
+    estados: estadosFin,
+    activo: (f) => estadoFin(f) !== 'archivo',
+    texto: (f) => [f.orden, f.cliente, f.grupo, f.sindicato, f.destino?.empresa, tiposFin[f.tipo]],
+    filtros: [
+      { el: fTipo, pasa: (f, v) => f.tipo === v },
+      { el: fSindicato, pasa: (f, v) => f.sindicato === v },
+      { el: fGrupo, pasa: (f, v) => f.grupo === v },
+    ],
+    ordenar: (a, b) => orden[estadoFin(a)] - orden[estadoFin(b)] || b.creado.localeCompare(a.creado),
+    fila: (f) => `
+      <span class="flex min-w-0 items-center gap-3">${icono()}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">Orden <span class="tabular-nums">${esc(f.orden)}</span></span><span class="block truncate text-[0.6875rem] text-muted">${esc(f.cliente)}</span></span></span>
+      <span class="hidden @4xl:block">${etiquetaTipo(f)}</span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate ${f.sindicato ? 'text-fg-2' : 'text-muted italic'}">${esc(f.sindicato ?? 'Sin asignar')}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(f.grupo)}</span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate ${f.destino ? 'text-fg-2' : 'text-muted'}">${esc(destinoCorto(f) || '—')}</span>${f.destino ? `<span class="block truncate text-[0.6875rem] text-muted">${esc(f.destino.banco)}</span>` : ''}</span>
+      <span class="hidden @4xl:block">${chip(estadosFin[estadoFin(f)])}</span>
+      <span class="text-right"><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(f.monto)}</span><span class="block text-[0.6875rem] text-muted">${nota(f)}</span></span>
+      <span class="col-span-2 flex flex-wrap items-center gap-3 @4xl:hidden">${chip(estadosFin[estadoFin(f)])}${etiquetaTipo(f)}<span class="text-[0.6875rem] text-muted">${esc(f.sindicato ?? 'Sin sindicato')}</span></span>`,
+    cuadro: (f) => `
+      <span class="flex items-center gap-3">${icono('size-10')}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-fg">Orden <span class="tabular-nums">${esc(f.orden)}</span></span><span class="line-clamp-1 text-[0.6875rem] text-muted">${esc(f.cliente)}</span></span></span>
+      <span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(f.monto)}</span><span class="block text-[0.6875rem] text-muted">${nota(f)}</span></span>
+      <span class="flex flex-col gap-1 text-xs text-fg-2">${etiquetaTipo(f)}<span class="truncate"><span class="text-muted">Sindicato:</span> ${esc(f.sindicato ?? 'Sin asignar')}</span><span class="truncate"><span class="text-muted">Destino:</span> ${esc(destinoCorto(f) || '—')}</span></span>
+      <span class="mt-auto flex border-t border-line-soft pt-3">${chip(estadosFin[estadoFin(f)])}</span>`,
+    mini: (f) => `
+      <span class="flex items-center gap-2.5">${icono('size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">Orden ${esc(f.orden)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(f.cliente)}</span></span></span>
+      <span class="flex justify-between gap-2 text-[0.6875rem] text-muted"><span class="truncate">${tiposFin[f.tipo]}</span><span class="text-fg-2 tabular-nums">${mxn(f.monto)}</span></span>`,
+    kpis: (ls) => {
+      const act = ls.filter((f) => estadoFin(f) !== 'archivo');
+      const sol = act.filter((f) => estadoFin(f) === 'solicitado').length;
+      const autorizados = act.filter((f) => f.situacion === 'autorizado');
+      return {
+        solicitudes: `<span class="${sol ? 'text-warn-fg' : ''}">${sol}</span>`,
+        activo: `${mxn(act.reduce((a, f) => a + f.monto, 0))} <span class="text-xs font-normal text-muted">en ${act.length}</span>`,
+        porAprobar: mxn(act.reduce((a, f) => a + porAprobar(f), 0)),
+        restante: mxn(autorizados.reduce((a, f) => a + restante(f), 0)),
+      };
+    },
+    vacio: (t) => (t ? `No hay financiamientos que coincidan con “${t}” con estos filtros.` : 'No hay financiamientos en este estado.'),
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  q('[data-nuevo]').addEventListener('click', () => avisar('El registro de un nuevo financiamiento estará disponible pronto.'));
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+  const boton = 'inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-50';
+  const iconoArchivo = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="size-3.5 shrink-0 text-muted"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>';
+  const caja = (clase: string, html: string) => {
+    const div = document.createElement('div');
+    div.className = `rounded-xl border p-4 ${clase}`;
+    div.innerHTML = html;
+    return div;
+  };
+
+  function llenarResumen(f: Financiamiento) {
+    const k = estadoFin(f);
+    q('[data-f-tipo]').textContent = tiposFin[f.tipo];
+    q('[data-f-orden]').textContent = f.orden;
+    q('[data-f-estado]').innerHTML = chip(estadosFin[k]);
+    q('[data-f-cliente]').textContent = f.cliente;
+    q<HTMLAnchorElement>('[data-f-ver-orden]').href = `/orden?orden=${encodeURIComponent(f.orden)}`;
+
+    const ap = aprobado(f);
+    const pa = porAprobar(f);
+    const rest = restante(f);
+    const nAp = f.pagos.filter((p) => p.aprobado).length;
+    const nPa = f.pagos.length - nAp;
+    const dl = q('[data-f-montos]');
+    dl.replaceChildren();
+    cifra(dl, 'Monto', mxn(f.monto), 'text-fg', f.moneda);
+    cifra(dl, 'Pagado (aprobado)', mxn(ap), ap ? 'text-ok-fg' : 'text-muted', `${nAp} ${nAp === 1 ? 'pago' : 'pagos'}`);
+    cifra(dl, 'Por aprobar', mxn(pa), pa ? 'text-violet-fg' : 'text-muted', `${nPa} ${nPa === 1 ? 'pago' : 'pagos'}`);
+    cifra(dl, 'Restante', mxn(rest), rest ? 'text-fg-2' : 'text-muted');
+    const pct = (n: number) => `${Math.min(100, (n / (f.monto || 1)) * 100)}%`;
+    q('[data-f-barra]').innerHTML = `<span class="block h-full bg-brand" style="width:${pct(ap)}"></span><span class="block h-full bg-violet-fg" style="width:${pct(pa)}"></span>`;
+    q('[data-f-avance]').textContent = `${((ap / (f.monto || 1)) * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 })}% liquidado`;
+
+    const datos = q('[data-f-datos]');
+    datos.replaceChildren();
+    dato(datos, 'Cliente', f.cliente);
+    dato(datos, 'Tipo', tiposFin[f.tipo]);
+    dato(datos, 'Grupo', f.grupo);
+    dato(datos, 'Sindicato', f.sindicato ?? 'Sin asignar');
+    if (!f.sindicato) datos.lastElementChild!.children[1].className = 'm-0 min-w-0 text-right text-muted italic';
+    dato(datos, 'Creado', fechaCorta(f.creado));
+
+    const des = q('[data-f-destino]');
+    des.replaceChildren();
+    if (f.destino) {
+      dato(des, 'Empresa', f.destino.empresa);
+      dato(des, 'Cuenta', [f.destino.banco, f.destino.clabe && `CLABE ${f.destino.clabe.replace(/(\d{4})(?=\d)/g, '$1 ')}`, f.moneda].filter(Boolean).join(' · '), true);
+    } else {
+      des.innerHTML = '<p class="m-0 py-2.5 text-xs text-muted">Sin empresa destino registrada.</p>';
+    }
+  }
+
+  function tarjetaPago(f: Financiamiento, p: PagoFin) {
+    const li = document.createElement('li');
+    li.className = `rounded-xl border p-3.5 ${p.aprobado ? 'border-line-soft bg-well/60' : 'border-violet-line/40 bg-well'}`;
+    li.innerHTML = `
+      <div class="flex items-start justify-between gap-3">
+        <span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-2">${iconoArchivo}<span data-comp class="truncate"></span></span>
+        <span class="shrink-0 text-sm font-semibold tabular-nums ${p.aprobado ? 'text-ok-fg' : 'text-violet-fg'}">${mxn(p.monto)}</span>
+      </div>
+      <p class="m-0 mt-1 text-[0.6875rem] text-muted">Registrado ${fechaHora(p.fecha)} · ${esc(p.por)}</p>
+      <div data-accion class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3"></div>`;
+    q('[data-comp]', li).textContent = p.comprobante;
+    const accion = q('[data-accion]', li);
+    if (p.aprobado) {
+      accion.innerHTML = `<span class="text-[0.6875rem] text-ok-fg">✓ Aprobado · ${fechaHora(p.aprobado.fecha)} · ${esc(p.aprobado.por)}</span>`;
+    } else if (puedeAdministrar()) {
+      accion.innerHTML = `<span class="text-xs text-muted">Revisa el comprobante antes de aprobar</span><button type="button" data-aprobar class="${boton} bg-ok text-ink hover:brightness-110">Aprobar pago</button>`;
+      q('[data-aprobar]', li).addEventListener('click', () => aprobarPago(f, p));
+    } else {
+      accion.innerHTML = '<span class="text-xs text-muted">Por aprobar · lo aprueba administración</span>';
+    }
+    return li;
+  }
+
+  function llenarLado(f: Financiamiento) {
+    const k = estadoFin(f);
+    const lado = q('[data-f-lado]');
+    const titulo = q('[data-f-lado-titulo]');
+    const notaLado = q('[data-f-lado-nota]');
+    lado.replaceChildren();
+    notaLado.textContent = '';
+
+    if (k === 'solicitado') {
+      titulo.textContent = 'Solicitud';
+      const admin = puedeAdministrar();
+      const c = caja(
+        'border-warn/40 bg-warn-bg/40',
+        `<p class="m-0 text-sm font-semibold text-warn-fg">Solicitud de financiamiento pendiente</p>
+        <p class="m-0 mt-1 text-xs text-fg-2">El administrador debe aprobar la solicitud y asignar el sindicato que financiará.</p>
+        ${
+          admin
+            ? `<label class="mt-4 flex flex-col gap-1.5 text-[0.8125rem] text-fg-2"><span>Sindicato que financia</span>
+                <select data-sindicato class="h-10 w-full appearance-none rounded-lg border border-line-strong bg-field px-3 text-sm font-medium text-fg scheme-dark outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25"><option value="">Elige un sindicato</option></select></label>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" data-aprobar-sol disabled class="${boton} bg-ok text-ink hover:brightness-110">Aprobar y asignar sindicato</button>
+                <button type="button" data-rechazar class="${boton} border border-danger/50 text-danger-fg hover:bg-danger/10">Rechazar</button>
+              </div>`
+            : '<p class="m-0 mt-3 text-xs text-muted">Esperando a administración.</p>'
+        }
+        <div class="mt-4 border-t border-warn/20 pt-3"><button type="button" data-cancelar class="${boton} border border-line-strong text-fg-2 hover:bg-chip">Cancelar solicitud</button></div>`,
+      );
+      lado.append(c);
+      if (admin) {
+        const sel = q<HTMLSelectElement>('[data-sindicato]', c);
+        sel.append(...sindicatos.map((s) => new Option(s, s)));
+        const btn = q<HTMLButtonElement>('[data-aprobar-sol]', c);
+        sel.addEventListener('change', () => (btn.disabled = !sel.value));
+        btn.addEventListener('click', () => aprobarSolicitud(f, sel.value));
+        q('[data-rechazar]', c).addEventListener('click', () => cerrarSolicitud(f, 'rechazado'));
+      }
+      q('[data-cancelar]', c).addEventListener('click', () => cerrarSolicitud(f, 'cancelado'));
+      return;
+    }
+
+    if (k === 'archivo') {
+      titulo.textContent = 'Archivo';
+      const r = f.situacion === 'rechazado';
+      lado.append(
+        caja(
+          'border-line bg-well',
+          `<p class="m-0 text-sm font-semibold text-fg">${r ? 'Solicitud rechazada' : 'Solicitud cancelada'}</p>
+          ${f.cierre?.motivo ? `<p class="m-0 mt-1 text-xs text-fg-2">${esc(f.cierre.motivo)}</p>` : ''}
+          <p class="m-0 mt-2 text-[0.6875rem] text-muted">${f.cierre ? `${fechaHora(f.cierre.fecha)} · ${esc(f.cierre.por)}` : 'Sin registro de quién la cerró'}</p>`,
+        ),
+      );
+      return;
+    }
+
+    titulo.textContent = 'Pagos';
+    notaLado.textContent = f.pagos.length ? `${f.pagos.length} ${f.pagos.length === 1 ? 'pago' : 'pagos'}` : 'Sin pagos registrados';
+    const rest = restante(f);
+    if (rest > 0.005 && puedeAdministrar()) {
+      const form = document.createElement('form');
+      form.className = 'flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-line-strong p-3';
+      form.innerHTML = `<label class="flex min-w-0 flex-[1_1_9rem] flex-col gap-1 text-xs text-fg-2"><span>Monto del pago</span>
+          <input data-monto type="number" step="0.01" min="0.01" max="${rest.toFixed(2)}" value="${rest.toFixed(2)}" required class="h-9 w-full rounded-lg border border-line-strong bg-field px-3 text-sm text-fg tabular-nums scheme-dark outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25" /></label>
+        <button type="submit" class="${boton} bg-brand text-white hover:bg-brand-soft">Registrar pago con comprobante</button>
+        <p class="m-0 w-full text-[0.6875rem] text-muted">Restante: ${mxn(rest)}. El pago queda por aprobar.</p>`;
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const monto = Number(q<HTMLInputElement>('[data-monto]', form).value);
+        if (!(monto > 0) || monto > rest + 0.005) return avisar(`El pago debe ser mayor a $0 y no pasar del restante (${mxn(rest)}).`);
+        registrarPago(f, Math.round(monto * 100) / 100);
+      });
+      lado.append(form);
+    }
+    if (!f.pagos.length) {
+      lado.insertAdjacentHTML('beforeend', '<p class="m-0 rounded-lg border border-dashed border-line-soft px-3 py-6 text-center text-xs text-muted">Todavía no hay pagos registrados.</p>');
+      return;
+    }
+    const ol = document.createElement('ol');
+    ol.className = 'm-0 flex list-none flex-col gap-2 p-0';
+    const ord = (p: PagoFin) => (p.aprobado ? 1 : 0);
+    ol.append(...[...f.pagos].sort((a, b) => ord(a) - ord(b) || b.fecha.localeCompare(a.fecha)).map((p) => tarjetaPago(f, p)));
+    lado.append(ol);
+  }
+
+  function llenarDetalle(f: Financiamiento) {
+    llenarResumen(f);
+    llenarLado(f);
+  }
+  const refrescar = (f: Financiamiento) => {
+    guardar();
+    llenarDetalle(f);
+    render();
+  };
+
+  function abrirDetalle(id: string) {
+    actual = id;
+    llenarDetalle(buscarFin(id));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  async function aprobarSolicitud(f: Financiamiento, sindicato: string) {
+    const ok = await confirmar({
+      titulo: 'Aprobar solicitud',
+      mensaje: 'El financiamiento queda autorizado y lo financia el sindicato elegido.',
+      aceptar: 'Aprobar',
+      tono: 'normal',
+      detalle: [
+        ['Orden', f.orden],
+        ['Cliente', f.cliente],
+        ['Monto', mxn(f.monto)],
+        ['Sindicato', sindicato],
+      ],
+    });
+    if (!ok) return;
+    f.situacion = 'autorizado';
+    f.sindicato = sindicato;
+    refrescar(f);
+    avisar(`Orden ${f.orden} autorizada · financia ${sindicato}.`);
+  }
+
+  async function cerrarSolicitud(f: Financiamiento, como: 'rechazado' | 'cancelado') {
+    const r = como === 'rechazado';
+    const ok = await confirmar({
+      titulo: r ? 'Rechazar solicitud' : 'Cancelar solicitud',
+      mensaje: r ? 'La solicitud se rechaza y pasa al archivo.' : 'La solicitud se cancela y pasa al archivo.',
+      aceptar: r ? 'Rechazar' : 'Cancelar solicitud',
+      detalle: [
+        ['Orden', f.orden],
+        ['Monto', mxn(f.monto)],
+      ],
+    });
+    if (!ok) return;
+    f.situacion = como;
+    f.cierre = { fecha: new Date().toISOString(), por: USUARIO };
+    refrescar(f);
+    avisar(`Solicitud ${f.orden} ${r ? 'rechazada' : 'cancelada'}. Está en Archivo.`);
+  }
+
+  async function registrarPago(f: Financiamiento, monto: number) {
+    const archivo = await pedirArchivo();
+    if (!archivo) return;
+    const ok = await confirmar({
+      titulo: 'Registrar pago',
+      mensaje: 'El pago queda registrado con este comprobante y pendiente de aprobación.',
+      aceptar: 'Registrar pago',
+      tono: 'normal',
+      detalle: [
+        ['Orden', f.orden],
+        ['Monto', mxn(monto)],
+        ['Comprobante', archivo.name],
+      ],
+    });
+    if (!ok) return;
+    f.pagos.push({ id: `${f.orden}-${f.pagos.length + 1}`, monto, comprobante: archivo.name, fecha: new Date().toISOString(), por: USUARIO });
+    refrescar(f);
+    avisar('Pago registrado. Queda por aprobar.');
+  }
+
+  async function aprobarPago(f: Financiamiento, p: PagoFin) {
+    const ok = await confirmar({
+      titulo: 'Aprobar pago',
+      mensaje: 'El pago cuenta como pagado en el financiamiento.',
+      aceptar: 'Aprobar pago',
+      tono: 'normal',
+      detalle: [
+        ['Orden', f.orden],
+        ['Monto', mxn(p.monto)],
+        ['Comprobante', p.comprobante],
+      ],
+    });
+    if (!ok) return;
+    p.aprobado = { fecha: new Date().toISOString(), por: USUARIO };
+    refrescar(f);
+    avisar(estadoFin(f) === 'liquidado' ? `Orden ${f.orden} liquidada.` : 'Pago aprobado.');
+  }
+
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarFin(actual)));
+  render();
+  const pedido = new URLSearchParams(location.search).get('orden');
+  if (pedido && lista.some((f) => f.orden === pedido)) abrirDetalle(pedido);
+</script>

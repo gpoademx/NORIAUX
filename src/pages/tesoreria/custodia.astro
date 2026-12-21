@@ -1,0 +1,331 @@
+---
+/**
+ * Tesorería · Custodia (en NORIA: "Saldos Iniciales" → pestaña "Custodia").
+ * Mismo proceso que NORIA: se declara el saldo a favor que un cliente ya tenía en una empresa o sindicato
+ * (origen resguardo o bancarización) o lo que un sindicato ya le guardaba a un comisionista; luego se concilia
+ * o se anula. Los formularios piden lo mismo y muestran igual "Falta por capturar".
+ * Cambia la forma: columnas, filtros por estado (en lugar de la casilla "solo por conciliar") y detalle en drawer.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { botonPrimario, botonSecundario, cerrar, drawer, drawerCaja, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { estadosCustodia, origenesSaldo } from '../../data/saldos';
+
+const descripcion = 'Saldos a favor de clientes y custodias de comisionistas que ya existían antes del sistema.';
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+const campo = [fieldClass, 'h-10'];
+---
+
+<Layout title="Custodia · Saldos iniciales · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="custodia" {descripcion}>
+      <button type="button" data-nuevo="comisionista" class={botonSecundario}><Icon name="plus" size={16} strokeWidth={2.2} />Custodia de comisionista</button>
+      <button type="button" data-nuevo="cliente" class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Saldo a favor de cliente</button>
+    </Pestanas>
+
+    <Lista
+      que="custodias"
+      placeholder="Cliente, comisionista o custodio"
+      estados={Object.entries(estadosCustodia).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'porConciliar', nombre: 'Por conciliar', punto: 'bg-warn' },
+        { clave: 'montoPor', nombre: 'Monto por conciliar', punto: 'bg-brand' },
+        { clave: 'conciliado', nombre: 'Conciliado', punto: 'bg-ok' },
+        { clave: 'comisionistas', nombre: 'Custodias de comisionistas', punto: 'bg-violet-fg' },
+      ]}
+      encabezados={[{ nombre: 'Dueño del saldo' }, { nombre: 'Custodiado por' }, { nombre: 'Origen' }, { nombre: 'Registro' }, { nombre: 'Estado' }, { nombre: 'Monto', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.3fr) minmax(0,1.6fr) 7.5rem minmax(0,1fr) 7.5rem 9rem 1rem"
+    />
+
+    <!-- Alta: saldo a favor de cliente o custodia de comisionista -->
+    <dialog data-dlg aria-labelledby="alta-titulo" class={modal}>
+      <form data-form novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="alta-titulo" data-titulo class="m-0 text-lg font-bold"></h2>
+            <p data-subtitulo class="m-0 mt-0.5 text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+          <label class={labelClass}><span data-etq-entidad></span><select name="entidad" class:list={campo}></select></label>
+          <label class={labelClass}><span data-etq-custodio></span><select name="custodio" class:list={campo}></select></label>
+          <label class={labelClass}><span>Cuenta</span><select name="cuenta" disabled class:list={[campo, 'disabled:opacity-60']}></select></label>
+          <label data-campo-origen class={labelClass}>
+            <span>Origen del saldo</span>
+            <select name="origen" class:list={campo}><option value="">De dónde nació el saldo</option>{Object.entries(origenesSaldo).map(([k, v]) => <option value={k}>{v}</option>)}</select>
+          </label>
+          <div class="grid gap-3.5 sm:grid-cols-2">
+            <label class={labelClass}><span>Monto</span><input name="monto" type="number" step="0.01" min="0.01" placeholder="0.00" class:list={[campo, 'tabular-nums']} /><span data-ayuda-monto class="text-xs text-muted"></span></label>
+            <label class={labelClass}><span>Nota (opcional)</span><input name="nota" autocomplete="off" placeholder="Ej. corte al 31 de agosto" class:list={campo} /></label>
+          </div>
+          <div data-faltan class="rounded-xl border border-warn/40 bg-warn-bg/40 px-3.5 py-3 text-xs text-warn-fg">
+            <p class="m-0 font-semibold">Falta por capturar:</p>
+            <ul data-faltan-lista class="m-0 mt-1 list-disc pl-4"></ul>
+          </div>
+        </div>
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-enviar disabled class={botonPrimario}>Cargar saldo inicial</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Detalle -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-violet-line/20 text-violet-fg"><Icon name="piggy" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 truncate text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted"><span data-f-estado></span><span data-f-sub></span></div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Monto" class="rounded-xl border border-line bg-well p-4">
+              <p class="m-0 text-[0.6875rem] text-muted">Saldo inicial</p>
+              <p data-f-monto class="m-0 text-2xl font-semibold tracking-tight tabular-nums"></p>
+              <p class="m-0 mt-1 text-[0.6875rem] text-muted">No genera ningún movimiento: el dinero ya está en esa cuenta.</p>
+            </section>
+            <section aria-labelledby="f-datos">
+              <h3 id="f-datos" class={subtitulo}><Icon name="doc" size={14} />Saldo</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center border-b border-line-soft px-5"><h3 class:list={[subtitulo, 'mb-0']}><Icon name="check" size={14} />Conciliación</h3></div>
+            <div data-f-lado class:list={[drawerPanel, 'flex flex-col gap-3']}></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { montarLista, esc, chip, dato } from '../../lib/listaTesoreria';
+  import { leerCustodias, guardarEn, CLAVES } from '../../lib/almacen';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { estadosCustodia, origenesSaldo, clientesSaldo, comisionistasSaldo, custodios, type Custodia, type EstadoCustodia, type OrigenSaldo } from '../../data/saldos';
+
+  const USUARIO = 'Paola Felix';
+  const custodias: Custodia[] = leerCustodias();
+  const guardar = () => guardarEn(CLAVES.custodias, custodias);
+  const buscarCus = (id: string) => custodias.find((c) => c.id === id)!;
+  const quien = (c: Custodia) => (c.para === 'cliente' ? 'Cliente' : 'Comisionista');
+  const origenTxt = (c: Custodia) => (c.origen ? origenesSaldo[c.origen] : 'Custodia');
+  const montoClase = (c: Custodia) => (c.estado === 'anulado' ? 'text-muted line-through decoration-muted/60' : 'text-ok-fg');
+  const icono = (c: Custodia, tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${c.estado === 'anulado' ? 'bg-white/[0.04] text-muted' : c.para === 'cliente' ? 'bg-brand/12 text-brand-soft' : 'bg-violet-line/20 text-violet-fg'}">${c.para === 'cliente' ? 'CLI' : 'COM'}</span>`;
+
+  const orden: Record<EstadoCustodia, number> = { porConciliar: 0, conciliado: 1, anulado: 2 };
+  const { render } = montarLista<Custodia>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => custodias,
+    id: (c) => c.id,
+    nombre: (c) => `el saldo de ${c.nombre}`,
+    estado: (c) => c.estado,
+    estados: estadosCustodia,
+    texto: (c) => [c.nombre, c.custodio, c.cuenta, c.nota, c.por],
+    ordenar: (a, b) => orden[a.estado] - orden[b.estado] || b.fecha.localeCompare(a.fecha),
+    fila: (c) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(c)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(c.nombre)}</span><span class="block text-[0.6875rem] text-muted">${quien(c)}</span></span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(c.custodio)}</span>${c.cuenta ? `<span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(c.cuenta)}</span>` : ''}</span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${origenTxt(c)}</span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block text-fg-2">${fechaCorta(c.fecha)} · ${esc(c.por)}</span>${c.nota ? `<span class="block truncate text-[0.6875rem] text-muted">${esc(c.nota)}</span>` : ''}</span>
+      <span class="hidden @4xl:block">${chip(estadosCustodia[c.estado])}</span>
+      <span class="text-right text-sm font-semibold tabular-nums ${montoClase(c)}">${mxn(c.monto)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted @4xl:hidden">${chip(estadosCustodia[c.estado])}<span class="truncate">${esc(c.custodio)}</span></span>`,
+    cuadro: (c) => `
+      <span class="flex items-center gap-3">${icono(c, 'size-10')}<span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-fg">${esc(c.nombre)}</span><span class="text-[0.6875rem] text-muted">${quien(c)} · ${origenTxt(c)}</span></span></span>
+      <span class="block text-xl font-semibold tracking-tight tabular-nums ${montoClase(c)}">${mxn(c.monto)}</span>
+      <span class="line-clamp-2 text-xs text-fg-2"><span class="text-muted">Custodiado por</span> ${esc(c.custodio)}</span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosCustodia[c.estado])}<span class="text-[0.6875rem] text-muted">${fechaCorta(c.fecha)}</span></span>`,
+    mini: (c) => `
+      <span class="flex items-center gap-2.5">${icono(c, 'size-8')}<span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(c.nombre)}</span></span>
+      <span class="flex justify-between gap-2 text-[0.6875rem] text-muted"><span class="truncate">${esc(c.custodio)}</span><span class="tabular-nums ${montoClase(c)}">${mxn(c.monto)}</span></span>`,
+    kpis: () => {
+      const por = custodias.filter((c) => c.estado === 'porConciliar');
+      return {
+        porConciliar: `<span class="${por.length ? 'text-warn-fg' : ''}">${por.length}</span>`,
+        montoPor: mxn(por.reduce((a, c) => a + c.monto, 0)),
+        conciliado: mxn(custodias.filter((c) => c.estado === 'conciliado').reduce((a, c) => a + c.monto, 0)),
+        comisionistas: String(custodias.filter((c) => c.para === 'comisionista' && c.estado !== 'anulado').length),
+      };
+    },
+    vacio: (t) => (t ? `No hay saldos que coincidan con “${t}”.` : 'No hay saldos en este estado.'),
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  // ---------- Alta ----------
+  const dlg = q<HTMLDialogElement>('[data-dlg]');
+  const form = q<HTMLFormElement>('[data-form]');
+  cerrables(dlg);
+  const el = <T extends HTMLElement = HTMLSelectElement>(n: string) => form.elements.namedItem(n) as unknown as T;
+  const entidad = el('entidad');
+  const custodio = el('custodio');
+  const cuenta = el('cuenta');
+  const origen = el('origen');
+  const monto = el<HTMLInputElement>('monto');
+  const nota = el<HTMLInputElement>('nota');
+  let modo: 'cliente' | 'comisionista' = 'cliente';
+
+  const opciones = (sel: HTMLSelectElement, vacio: string, valores: string[]) => sel.replaceChildren(new Option(vacio, ''), ...valores.map((v) => new Option(v, v)));
+  function llenarCuentas() {
+    const c = custodios.find((x) => x.nombre === custodio.value);
+    if (!c) {
+      opciones(cuenta, 'Elige primero el custodio', []);
+      cuenta.disabled = true;
+    } else if (!c.cuentas.length) {
+      opciones(cuenta, 'Este custodio no tiene cuentas registradas', []);
+      cuenta.disabled = true;
+    } else {
+      opciones(cuenta, 'Elige la cuenta', c.cuentas);
+      cuenta.disabled = false;
+      if (c.cuentas.length === 1) cuenta.value = c.cuentas[0];
+    }
+  }
+  /** Mismo aviso que NORIA: lo que falta, en su orden; el botón se habilita cuando no falta nada */
+  function faltan() {
+    const lista = [
+      !entidad.value && 'Elige la entidad dueña del saldo.',
+      !cuenta.value && 'Elige la cuenta donde está el dinero.',
+      !(Number(monto.value) > 0) && 'Captura un monto mayor a cero.',
+      !custodio.value && (modo === 'cliente' ? 'Elige la empresa o el sindicato que custodia el saldo a favor.' : 'Elige el sindicato que le guarda el saldo.'),
+      modo === 'cliente' && !origen.value && 'Declara el origen del saldo a favor (resguardo o bancarización).',
+    ].filter(Boolean) as string[];
+    q('[data-faltan-lista]').innerHTML = lista.map((t) => `<li>${t}</li>`).join('');
+    q('[data-faltan]').hidden = !lista.length;
+    q<HTMLButtonElement>('[data-enviar]').disabled = !!lista.length;
+    return lista;
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-nuevo]')) {
+    b.addEventListener('click', () => {
+      if (!puedeAdministrar()) return avisar('Solo tesorería puede cargar saldos iniciales.');
+      modo = b.dataset.nuevo as typeof modo;
+      const cli = modo === 'cliente';
+      form.reset();
+      q('[data-titulo]').textContent = cli ? 'Saldo a favor inicial de un cliente' : 'Custodia inicial de un comisionista';
+      q('[data-subtitulo]').textContent = cli
+        ? 'Declara cuánto saldo a favor tenía el cliente y dónde está custodiado. No genera ningún movimiento: el dinero ya está en esa cuenta.'
+        : 'Declara cuánto le guardaba ya un sindicato a este comisionista. No genera ningún movimiento: el dinero ya está en esa cuenta.';
+      q('[data-etq-entidad]').textContent = cli ? 'Cliente' : 'Comisionista';
+      q('[data-etq-custodio]').textContent = cli ? 'Custodio del saldo' : 'Sindicato que le guarda el saldo';
+      q('[data-ayuda-monto]').textContent = cli ? 'El saldo a favor que el cliente ya tenía en esa cuenta.' : 'Lo que el sindicato ya le guardaba a este comisionista.';
+      q('[data-campo-origen]').hidden = !cli;
+      opciones(entidad, cli ? 'Selecciona el cliente' : 'Selecciona el comisionista', cli ? clientesSaldo : comisionistasSaldo);
+      opciones(custodio, cli ? 'Empresa o sindicato donde está el dinero' : 'Sindicato donde está el dinero', custodios.filter((c) => cli || c.rol === 'Sindicato').map((c) => c.nombre));
+      llenarCuentas();
+      faltan();
+      dlg.showModal();
+      entidad.focus();
+    });
+  }
+  custodio.addEventListener('change', () => {
+    llenarCuentas();
+    faltan();
+  });
+  form.addEventListener('input', faltan);
+  form.addEventListener('change', faltan);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (faltan().length) return;
+    const n = custodias.length + 1;
+    custodias.push({
+      id: `CUS-${String(n).padStart(4, '0')}`,
+      para: modo,
+      nombre: entidad.value,
+      custodio: custodio.value,
+      cuenta: cuenta.value,
+      origen: modo === 'cliente' ? (origen.value as OrigenSaldo) : undefined,
+      monto: Math.round(Number(monto.value) * 100) / 100,
+      nota: nota.value.trim() || undefined,
+      fecha: new Date().toISOString().slice(0, 10),
+      por: USUARIO,
+      estado: 'porConciliar',
+    });
+    guardar();
+    dlg.close();
+    render();
+    avisar(`Saldo inicial de ${entidad.value} cargado. Queda por conciliar.`);
+  });
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+  const boton = 'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+  function llenarDetalle(c: Custodia) {
+    q('[data-f-nombre]').textContent = c.nombre;
+    q('[data-f-estado]').innerHTML = chip(estadosCustodia[c.estado]);
+    q('[data-f-sub]').textContent = `${quien(c)} · ${c.id}`;
+    const m = q('[data-f-monto]');
+    m.textContent = mxn(c.monto);
+    m.className = `m-0 text-2xl font-semibold tracking-tight tabular-nums ${montoClase(c)}`;
+    const d = q('[data-f-datos]');
+    d.replaceChildren();
+    dato(d, quien(c), c.nombre);
+    dato(d, 'Custodiado por', c.custodio);
+    dato(d, 'Cuenta', c.cuenta ?? 'Sin cuenta registrada', !!c.cuenta);
+    if (c.origen) dato(d, 'Origen', origenesSaldo[c.origen]);
+    dato(d, 'Registro', `${fechaCorta(c.fecha)} · ${c.por}`);
+    dato(d, 'Nota', c.nota ?? '—');
+
+    const lado = q('[data-f-lado]');
+    if (c.estado !== 'porConciliar') {
+      lado.innerHTML = `<p class="m-0 text-xs ${c.estado === 'conciliado' ? 'text-ok-fg' : 'text-muted'}">${c.estado === 'conciliado' ? '✓ Conciliado' : 'Anulado'}${c.cierre ? ` · ${fechaHora(c.cierre.fecha)} · ${esc(c.cierre.por)}` : ''}</p>`;
+    } else if (puedeAdministrar()) {
+      lado.innerHTML = `<p class="m-0 text-xs text-muted">Confirma que el saldo sí está en la cuenta del custodio para conciliarlo. Si no procede, anúlalo.</p>
+        <div class="mt-auto flex flex-wrap justify-end gap-2 border-t border-line-soft pt-3"><button type="button" data-anular class="${boton} border border-danger/50 text-danger-fg hover:bg-danger/10">Anular</button><button type="button" data-conciliar class="${boton} bg-brand text-white hover:bg-brand-soft">Conciliar</button></div>`;
+      q('[data-conciliar]', lado).addEventListener('click', () => cerrarCus(c, 'conciliado'));
+      q('[data-anular]', lado).addEventListener('click', () => cerrarCus(c, 'anulado'));
+    } else {
+      lado.innerHTML = '<p class="m-0 text-xs text-muted">Por conciliar · lo concilia tesorería.</p>';
+    }
+  }
+  function abrirDetalle(id: string) {
+    actual = id;
+    llenarDetalle(buscarCus(id));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+  async function cerrarCus(c: Custodia, como: 'conciliado' | 'anulado') {
+    const si = como === 'conciliado';
+    const ok = await confirmar({
+      titulo: si ? 'Conciliar saldo' : 'Anular saldo',
+      mensaje: si ? 'El saldo queda conciliado con la cuenta del custodio.' : 'El saldo inicial queda anulado.',
+      aceptar: si ? 'Conciliar' : 'Anular',
+      tono: si ? 'normal' : 'peligro',
+      detalle: [
+        [quien(c), c.nombre],
+        ['Custodio', c.custodio],
+        ['Monto', mxn(c.monto)],
+      ],
+    });
+    if (!ok) return;
+    c.estado = como;
+    c.cierre = { fecha: new Date().toISOString(), por: USUARIO };
+    guardar();
+    llenarDetalle(c);
+    render();
+    avisar(si ? `Saldo de ${c.nombre} conciliado.` : `Saldo de ${c.nombre} anulado.`);
+  }
+
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarCus(actual)));
+  render();
+  const pedido = new URLSearchParams(location.search).get('custodia');
+  if (pedido && custodias.some((c) => c.id === pedido)) abrirDetalle(pedido);
+</script>

@@ -3,6 +3,7 @@
  * Esqueleto común de las listas de Tesorería: búsqueda, estados, filtros (opcional),
  * selector de vista, indicadores y la caja con lista / tarjetas / kanban.
  * La lógica vive en lib/listaTesoreria.ts (montarLista).
+ * slot "arriba": algo que va antes de la búsqueda (p. ej. la empresa emisora en Facturación).
  *
  * Las columnas de la lista se definen con `columnas` (grid-template-columns en CSS);
  * el encabezado y las filas usan la misma variable --cols.
@@ -20,14 +21,17 @@ interface Props {
   encabezados: { nombre: string; derecha?: boolean }[];
   /** grid-template-columns de la lista en pantallas anchas */
   columnas: string;
+  /** Nombre del primer filtro (p. ej. "Activos" cuando el archivo no cuenta). Por omisión "Todos". */
+  todos?: string;
 }
-const { que, placeholder, estados, kpis, encabezados, columnas } = Astro.props;
+const { que, placeholder, estados, kpis, encabezados, columnas, todos = 'Todos' } = Astro.props;
 const conFiltros = Astro.slots.has('filtros');
 const enc = 'text-xs font-medium whitespace-nowrap text-muted';
 ---
 
 <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
   <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+    <slot name="arriba" />
     <div class="relative flex shrink-0 flex-wrap items-center gap-2">
       <label class="relative min-w-0 flex-[1_1_18rem]">
         <span class="sr-only">Buscar {que}</span>
@@ -38,7 +42,7 @@ const enc = 'text-xs font-medium whitespace-nowrap text-muted';
       <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0 max-sm:w-full">
         <legend class="sr-only">Estado</legend>
         <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
-          <label class={segmento}><input type="radio" name="estado" value="todos" checked class="sr-only" />Todos<span data-cuenta="todos" class={conteo}></span></label>
+          <label class={segmento}><input type="radio" name="estado" value="todos" checked class="sr-only" />{todos}<span data-cuenta="todos" class={conteo}></span></label>
           {
             estados.map((e) => (
               <label class={segmento}>

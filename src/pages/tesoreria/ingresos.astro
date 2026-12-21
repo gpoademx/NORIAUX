@@ -1,0 +1,266 @@
+---
+/**
+ * Tesorería · Control de ingresos (en NORIA: "Control de ingresos").
+ * Mismo proceso que NORIA: los clientes reportan depósitos desde su portal y tesorería
+ * los verifica contra el banco o los rechaza. Cambia la forma: los filtros de empresa, cliente
+ * y fechas van en "Filtros", hay indicadores, lista / tarjetas / kanban y el detalle en un drawer.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+import { drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { estadosIngreso } from '../../data/ingresos';
+
+const descripcion = 'Depósitos que reportan los clientes desde su portal, para verificarlos contra el banco.';
+const filtro = [fieldClass, 'h-9 text-[0.8125rem]'];
+---
+
+<Layout title="Control de ingresos · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="ingresos" {descripcion} />
+
+    <Lista
+      que="depósitos"
+      placeholder="Clave de rastreo, factura, cliente o empresa"
+      estados={Object.entries(estadosIngreso).map(([clave, e]) => ({ clave, plural: e.plural }))}
+      kpis={[
+        { clave: 'porVerificar', nombre: 'Por verificar', punto: 'bg-warn' },
+        { clave: 'montoPor', nombre: 'Monto por verificar', punto: 'bg-brand' },
+        { clave: 'verificado', nombre: 'Verificado este mes', punto: 'bg-ok' },
+        { clave: 'antiguo', nombre: 'El más antiguo sin verificar', punto: 'bg-danger' },
+      ]}
+      encabezados={[{ nombre: 'Cliente' }, { nombre: 'Recibe' }, { nombre: 'Clave de rastreo' }, { nombre: 'Fecha' }, { nombre: 'Estado' }, { nombre: 'Monto', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,1.2fr) 7rem 8rem 9rem 1rem"
+    >
+      <Fragment slot="filtros">
+        <label class={labelClass}>
+          <span>Empresa que recibe</span>
+          <select data-filtro-empresa class:list={filtro}><option value="">Todas las empresas</option></select>
+        </label>
+        <label class={labelClass}>
+          <span>Cliente</span>
+          <select data-filtro-cliente class:list={filtro}><option value="">Todos los clientes</option></select>
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class={labelClass}><span>Desde</span><input type="date" data-filtro-desde class:list={filtro} /></label>
+          <label class={labelClass}><span>Hasta</span><input type="date" data-filtro-hasta class:list={filtro} /></label>
+        </div>
+      </Fragment>
+    </Lista>
+
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok/12 text-ok-fg"><Icon name="wallet" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-nombre class="m-0 truncate text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span data-f-estado></span>
+              <span data-f-sub></span>
+            </div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-label="Monto" class="rounded-xl border border-line bg-well p-4">
+              <p class="m-0 text-[0.6875rem] text-muted">Monto reportado</p>
+              <p data-f-monto class="m-0 text-2xl font-semibold tracking-tight tabular-nums"></p>
+              <p data-f-reportado class="m-0 mt-1 text-[0.6875rem] text-muted"></p>
+            </section>
+            <section aria-labelledby="f-datos">
+              <h3 id="f-datos" class={subtitulo}><Icon name="doc" size={14} />Depósito</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center border-b border-line-soft px-5">
+              <h3 class:list={[subtitulo, 'mb-0']}><Icon name="check" size={14} />Verificación contra el banco</h3>
+            </div>
+            <div data-f-lado class:list={[drawerPanel, 'flex flex-col gap-3']}></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { confirmar } from '../../lib/confirmar';
+  import { avisar, cerrables, puedeAdministrar, copiar } from '../../lib/directorio';
+  import { montarLista, esc, chip, dato } from '../../lib/listaTesoreria';
+  import { leerIngresos, guardarEn, CLAVES } from '../../lib/almacen';
+  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { estadosIngreso, type Ingreso, type EstadoIngreso } from '../../data/ingresos';
+
+  const USUARIO = 'Paola Felix';
+  const ingresos: Ingreso[] = leerIngresos();
+  const guardar = () => guardarEn(CLAVES.ingresos, ingresos);
+  const buscarIng = (id: string) => ingresos.find((i) => i.id === id)!;
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const dias = (i: Ingreso) => Math.max(0, Math.floor((hoy.getTime() - new Date(i.reportado).getTime()) / 86400000));
+  const icono = (i: Ingreso, tam = 'size-9') => {
+    const c = i.estado === 'verificado' ? 'bg-ok/12 text-ok-fg' : i.estado === 'rechazado' ? 'bg-white/[0.04] text-muted' : 'bg-warn/12 text-warn-fg';
+    return `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></span>`;
+  };
+  const montoClase = (i: Ingreso) => (i.estado === 'rechazado' ? 'text-muted line-through decoration-muted/60' : 'text-fg');
+
+  // ---------- Filtros ----------
+  const fEmpresa = q<HTMLSelectElement>('[data-filtro-empresa]');
+  const fCliente = q<HTMLSelectElement>('[data-filtro-cliente]');
+  const fDesde = q<HTMLInputElement>('[data-filtro-desde]');
+  const fHasta = q<HTMLInputElement>('[data-filtro-hasta]');
+  const llenar = (sel: HTMLSelectElement, valores: string[]) => sel.append(...[...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es')).map((v) => new Option(v, v)));
+  llenar(fEmpresa, ingresos.map((i) => i.empresaRecibe));
+  llenar(fCliente, ingresos.map((i) => i.cliente));
+
+  const orden: Record<EstadoIngreso, number> = { porVerificar: 0, verificado: 1, rechazado: 2 };
+  const { render } = montarLista<Ingreso>({
+    claveVista: 'flujo:vista-tesoreria',
+    datos: () => ingresos,
+    id: (i) => i.id,
+    nombre: (i) => `el depósito de ${i.cliente}`,
+    estado: (i) => i.estado,
+    estados: estadosIngreso,
+    texto: (i) => [i.id, i.claveRastreo, i.factura, i.cliente, i.empresaOrigen, i.empresaRecibe, i.banco],
+    filtros: [
+      { el: fEmpresa, pasa: (i, v) => i.empresaRecibe === v },
+      { el: fCliente, pasa: (i, v) => i.cliente === v },
+      { el: fDesde, pasa: (i, v) => i.fecha >= v },
+      { el: fHasta, pasa: (i, v) => i.fecha <= v },
+    ],
+    // Lo que falta verificar, primero el más antiguo; lo demás, lo más reciente arriba
+    ordenar: (a, b) => orden[a.estado] - orden[b.estado] || (a.estado === 'porVerificar' ? a.reportado.localeCompare(b.reportado) : b.reportado.localeCompare(a.reportado)),
+    fila: (i) => `
+      <span class="flex min-w-0 items-center gap-3">${icono(i)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(i.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(i.empresaOrigen)}${i.factura ? ` · Factura ${esc(i.factura)}` : ''}</span></span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(i.empresaRecibe)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(i.banco)}</span></span>
+      <span class="hidden min-w-0 truncate font-mono text-[0.6875rem] text-fg-2 @4xl:block">${esc(i.claveRastreo)}</span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(i.fecha)}</span>
+      <span class="hidden @4xl:block">${chip(estadosIngreso[i.estado])}</span>
+      <span class="text-right text-sm font-semibold tabular-nums ${montoClase(i)}">${mxn(i.monto)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted @4xl:hidden">${chip(estadosIngreso[i.estado])}<span>${esc(i.empresaRecibe)}</span><span>${fechaCorta(i.fecha)}</span></span>`,
+    cuadro: (i) => `
+      <span class="flex items-center gap-3">${icono(i, 'size-10')}<span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-fg">${esc(i.cliente)}</span><span class="line-clamp-1 text-[0.6875rem] text-muted">${esc(i.empresaOrigen)}</span></span></span>
+      <span class="block text-xl font-semibold tracking-tight tabular-nums ${montoClase(i)}">${mxn(i.monto)}</span>
+      <span class="flex flex-col gap-1 text-xs text-fg-2"><span class="truncate"><span class="text-muted">Recibe:</span> ${esc(i.empresaRecibe)}</span><span class="truncate font-mono text-[0.6875rem]"><span class="font-sans text-muted">Rastreo:</span> ${esc(i.claveRastreo)}</span></span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estadosIngreso[i.estado])}<span class="text-[0.6875rem] text-muted">${fechaCorta(i.fecha)}</span></span>`,
+    mini: (i) => `
+      <span class="flex items-center gap-2.5">${icono(i, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(i.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(i.empresaRecibe)}</span></span></span>
+      <span class="flex justify-between text-[0.6875rem] text-muted"><span>${fechaCorta(i.fecha)}</span><span class="tabular-nums ${montoClase(i)}">${mxn(i.monto)}</span></span>`,
+    kpis: () => {
+      const por = ingresos.filter((i) => i.estado === 'porVerificar');
+      const mes = new Date().toISOString().slice(0, 7);
+      const viejo = por.reduce((m, i) => Math.max(m, dias(i)), 0);
+      return {
+        porVerificar: `<span class="${por.length ? 'text-warn-fg' : ''}">${por.length}</span>`,
+        montoPor: mxn(por.reduce((a, i) => a + i.monto, 0)),
+        verificado: mxn(ingresos.filter((i) => i.estado === 'verificado' && i.revision?.fecha.startsWith(mes)).reduce((a, i) => a + i.monto, 0)),
+        antiguo: por.length ? `${viejo ? `${viejo} ${viejo === 1 ? 'día' : 'días'}` : 'Hoy'}` : '—',
+      };
+    },
+    vacio: (t) =>
+      t || ingresos.length
+        ? `No hay depósitos que coincidan${t ? ` con “${t}”` : ''} con estos filtros.`
+        : 'Sin depósitos reportados. Aquí aparecen los depósitos que los clientes reportan desde su portal. Quien no usa el portal captura el depósito en la orden, como siempre.',
+    abrir: (id) => abrirDetalle(id),
+  });
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  let actual = '';
+  const boton = 'inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+
+  function llenarDetalle(i: Ingreso) {
+    q('[data-f-nombre]').textContent = i.cliente;
+    q('[data-f-estado]').innerHTML = chip(estadosIngreso[i.estado]);
+    q('[data-f-sub]').textContent = `${i.id}${i.factura ? ` · Factura ${i.factura}` : ''}`;
+    const m = q('[data-f-monto]');
+    m.textContent = `${mxn(i.monto)}${i.moneda !== 'MXN' ? ` ${i.moneda}` : ''}`;
+    m.className = `m-0 text-2xl font-semibold tracking-tight tabular-nums ${i.estado === 'verificado' ? 'text-ok-fg' : montoClase(i)}`;
+    q('[data-f-reportado]').textContent = `Reportado desde el portal el ${fechaHora(i.reportado)}`;
+
+    const d = q('[data-f-datos]');
+    d.replaceChildren();
+    dato(d, 'Cliente', i.cliente);
+    dato(d, 'Empresa origen', i.empresaOrigen);
+    dato(d, 'Empresa que recibe', i.empresaRecibe);
+    dato(d, 'Banco', i.banco);
+    dato(d, 'Fecha del depósito', fechaCorta(i.fecha));
+    dato(d, 'Factura', i.factura ?? 'Sin factura');
+    if (!i.factura) d.lastElementChild!.children[1].className = 'm-0 min-w-0 text-right text-muted italic';
+
+    const lado = q('[data-f-lado]');
+    lado.innerHTML = `
+      <div class="rounded-xl border border-line bg-well p-3.5">
+        <p class="m-0 text-[0.6875rem] text-muted">Clave de rastreo</p>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <span class="min-w-0 truncate font-mono text-sm text-fg">${esc(i.claveRastreo)}</span>
+          <button type="button" data-copiar class="shrink-0 cursor-pointer rounded-md border border-line-strong px-2 py-1 text-[0.6875rem] text-fg-2 hover:border-brand-ring hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">Copiar</button>
+        </div>
+        <p class="m-0 mt-2 text-xs text-muted">Búscala en el estado de cuenta de <span class="text-fg-2">${esc(i.empresaRecibe)}</span> y revisa que el monto sea ${mxn(i.monto)}.</p>
+      </div>
+      <div class="rounded-xl border border-line bg-well p-3.5">
+        <p class="m-0 text-[0.6875rem] text-muted">Comprobante que subió el cliente</p>
+        <p class="m-0 mt-1 text-sm ${i.comprobante ? 'text-fg' : 'text-muted italic'}">${esc(i.comprobante ?? 'No subió comprobante')}</p>
+      </div>
+      <div data-f-accion class="mt-auto border-t border-line-soft pt-3"></div>`;
+    q('[data-copiar]', lado).addEventListener('click', () => copiar(i.claveRastreo, 'Clave de rastreo'));
+
+    const accion = q('[data-f-accion]', lado);
+    if (i.estado !== 'porVerificar') {
+      const ok = i.estado === 'verificado';
+      accion.innerHTML = `<p class="m-0 text-xs ${ok ? 'text-ok-fg' : 'text-danger-fg'}">${ok ? '✓ Verificado contra el banco' : 'Rechazado: no se encontró en el banco'}${i.revision ? `<span class="text-muted"> · ${fechaHora(i.revision.fecha)} · ${esc(i.revision.por)}</span>` : ''}</p>`;
+    } else if (puedeAdministrar()) {
+      accion.innerHTML = `<div class="flex flex-wrap items-center justify-end gap-2"><button type="button" data-rechazar class="${boton} border border-danger/50 text-danger-fg hover:bg-danger/10">Rechazar</button><button type="button" data-verificar class="${boton} bg-ok text-ink hover:brightness-110">Verificado en el banco</button></div>`;
+      q('[data-verificar]', accion).addEventListener('click', () => revisar(i, 'verificado'));
+      q('[data-rechazar]', accion).addEventListener('click', () => revisar(i, 'rechazado'));
+    } else {
+      accion.innerHTML = '<p class="m-0 text-xs text-muted">Por verificar · lo revisa tesorería.</p>';
+    }
+  }
+
+  function abrirDetalle(id: string) {
+    actual = id;
+    llenarDetalle(buscarIng(id));
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+
+  async function revisar(i: Ingreso, como: 'verificado' | 'rechazado') {
+    const ok = como === 'verificado';
+    const si = await confirmar({
+      titulo: ok ? 'Marcar como verificado' : 'Rechazar depósito',
+      mensaje: ok ? 'Confirmas que el depósito sí está en el banco.' : 'El depósito no se encontró en el banco y queda rechazado.',
+      aceptar: ok ? 'Verificado' : 'Rechazar',
+      tono: ok ? 'normal' : 'peligro',
+      detalle: [
+        ['Cliente', i.cliente],
+        ['Recibe', i.empresaRecibe],
+        ['Rastreo', i.claveRastreo],
+        ['Monto', mxn(i.monto)],
+      ],
+    });
+    if (!si) return;
+    i.estado = como;
+    i.revision = { fecha: new Date().toISOString(), por: USUARIO };
+    guardar();
+    llenarDetalle(i);
+    render();
+    avisar(ok ? `Depósito de ${i.cliente} verificado.` : `Depósito de ${i.cliente} rechazado.`);
+  }
+
+  document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarIng(actual)));
+  render();
+  const pedido = new URLSearchParams(location.search).get('deposito');
+  if (pedido && ingresos.some((i) => i.id === pedido)) abrirDetalle(pedido);
+</script>

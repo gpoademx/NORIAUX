@@ -1,0 +1,140 @@
+---
+/**
+ * Tesorería · Liquidación a proveedores (en NORIA: "Liquidación a Proveedores").
+ * Mismo proceso que NORIA: se elige proveedor y período y se ve lo devengado.
+ * Cambia la forma: el período se elige con flechas por mes (antes se escribía AAAA-MM),
+ * se ve la cuenta del proveedor y el período se lee en palabras.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import { tarjeta, ancho } from '../../components/directorio/estilos';
+import { contrapartesDirectorio } from '../../data/contrapartes';
+import { proveedoresLiquidacion, conceptos } from '../../data/liquidacion';
+
+const descripcion = 'Comisión mensual de cada proveedor por el volumen transferido.';
+const proveedores = contrapartesDirectorio.filter((c) => proveedoresLiquidacion.includes(c.codigo));
+const flecha = 'grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-strong bg-field text-fg-2 transition hover:border-brand-ring hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40';
+---
+
+<Layout title="Liquidación a proveedores · Tesorería · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="liquidacion" {descripcion} />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <!-- Qué liquidar -->
+        <section aria-label="Proveedor y período" class:list={[tarjeta, 'grid shrink-0 gap-4 p-4 md:grid-cols-[minmax(0,1fr)_auto]']}>
+          <div class="grid gap-3 sm:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] sm:items-end">
+            <label class={labelClass}>
+              <span>Proveedor</span>
+              <select data-proveedor class:list={[fieldClass, 'h-10']}>
+                {proveedores.map((p) => <option value={p.codigo}>{p.nombre}</option>)}
+              </select>
+            </label>
+            <p data-cuenta class="m-0 truncate pb-2.5 text-xs text-muted"></p>
+          </div>
+          <div class="flex flex-col gap-1.5 text-[0.8125rem] text-fg-2">
+            <span id="periodo-etq">Período</span>
+            <div role="group" aria-labelledby="periodo-etq" class="flex items-center gap-2">
+              <button type="button" data-mes-menos aria-label="Mes anterior" class={flecha}><Icon name="chevron-left" size={16} /></button>
+              <label class="relative">
+                <span class="sr-only">Mes</span>
+                <input type="month" data-periodo class:list={[fieldClass, 'h-10 w-44 text-center']} />
+              </label>
+              <button type="button" data-mes-mas aria-label="Mes siguiente" class={flecha}><Icon name="chevron-right" size={16} /></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lo devengado en el período -->
+        <ul aria-label="Devengado en el período" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 sm:grid-cols-3 sm:divide-x sm:divide-line-soft']}>
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-brand"></span>{conceptos.volumen}</span>
+            <span data-total="volumen" class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums"></span>
+          </li>
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-violet-fg"></span>{conceptos.tarjetas}</span>
+            <span data-total="tarjetas" class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums"></span>
+          </li>
+          <li class="col-span-2 min-w-0 border-t border-line-soft px-4 py-3 sm:col-span-1 sm:border-t-0">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-sky"></span>Período</span>
+            <span data-periodo-txt class="mt-0.5 block truncate text-base font-semibold tracking-tight first-letter:uppercase"></span>
+          </li>
+        </ul>
+
+        <section aria-live="polite" class:list={[tarjeta, 'flex flex-col escritorio:min-h-0 escritorio:flex-1']}>
+          <div data-vacio class="m-auto flex max-w-lg flex-col items-center gap-3 px-4 py-12 text-center">
+            <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="calendar" size={20} /></span>
+            <p class="m-0 text-sm font-semibold text-fg">No hay volumen ni compra de tarjetas devengados en <span data-periodo-vacio></span></p>
+            <p class="m-0 text-xs text-muted">Cuenta lo que ya salió de una cuenta de origen. Una dispersión sin cuenta de origen todavía no movió dinero, así que no devenga.</p>
+          </div>
+          <ul data-devengos hidden class="m-0 list-none divide-y divide-line-soft p-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>
+        </section>
+      </div>
+    </main>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { mxn } from '../../data/tesoreria';
+  import { formatoClabe } from '../../lib/directorio';
+  import { contrapartesDirectorio } from '../../data/contrapartes';
+  import { devengosEjemplo, conceptos, type ConceptoDevengo } from '../../data/liquidacion';
+
+  const selProv = q<HTMLSelectElement>('[data-proveedor]');
+  const periodo = q<HTMLInputElement>('[data-periodo]');
+
+  const hoy = new Date();
+  const aPeriodo = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const pedido = new URLSearchParams(location.search);
+  periodo.value = /^\d{4}-\d{2}$/.test(pedido.get('periodo') ?? '') ? pedido.get('periodo')! : aPeriodo(hoy);
+  const prov = pedido.get('proveedor');
+  if (prov && [...selProv.options].some((o) => o.value === prov)) selProv.value = prov;
+
+  const enPalabras = (p: string) => {
+    const [a, m] = p.split('-').map(Number);
+    return new Date(a, m - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+  };
+
+  function mover(meses: number) {
+    const [a, m] = (periodo.value || aPeriodo(hoy)).split('-').map(Number);
+    periodo.value = aPeriodo(new Date(a, m - 1 + meses, 1));
+    pintar();
+  }
+
+  function pintar() {
+    const p = periodo.value || aPeriodo(hoy);
+    const c = contrapartesDirectorio.find((x) => x.codigo === selProv.value);
+    const cta = c?.cuentas[0];
+    q('[data-cuenta]').textContent = c ? `${c.codigo}${cta ? ` · ${cta.banco} ${formatoClabe(cta.clabe)}` : ' · sin cuenta registrada'}` : '';
+
+    const delMes = devengosEjemplo.filter((d) => d.proveedor === selProv.value && d.periodo === p);
+    const total = (k: ConceptoDevengo) => delMes.filter((d) => d.concepto === k).reduce((a, d) => a + d.monto, 0);
+    for (const k of Object.keys(conceptos) as ConceptoDevengo[]) {
+      const el = q(`[data-total="${k}"]`);
+      el.textContent = mxn(total(k));
+      el.classList.toggle('text-muted', !total(k));
+    }
+    q('[data-periodo-txt]').textContent = enPalabras(p);
+    q('[data-periodo-vacio]').textContent = enPalabras(p);
+    q('[data-vacio]').hidden = !!delMes.length;
+    q('[data-devengos]').hidden = !delMes.length;
+    // No adelantarse al mes en curso: lo que no ha pasado no devenga
+    q<HTMLButtonElement>('[data-mes-mas]').disabled = p >= aPeriodo(hoy);
+    history.replaceState(null, '', `?proveedor=${encodeURIComponent(selProv.value)}&periodo=${p}`);
+  }
+
+  q('[data-mes-menos]').addEventListener('click', () => mover(-1));
+  q('[data-mes-mas]').addEventListener('click', () => mover(1));
+  periodo.addEventListener('change', pintar);
+  selProv.addEventListener('change', pintar);
+  periodo.max = aPeriodo(hoy);
+  pintar();
+</script>

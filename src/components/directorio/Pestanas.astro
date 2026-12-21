@@ -2,6 +2,7 @@
 /**
  * Encabezado del Directorio con sus pestañas. Antes eran seis pantallas separadas en NORIA;
  * ahora cada una es una pestaña de /directorio/… y todas comparten búsqueda, ficha y formulario.
+ * Portal de clientes (en NORIA estaba en Tesorería) va junto a Clientes porque es de ellos.
  */
 import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
 
@@ -15,6 +16,7 @@ const { actual, descripcion } = Astro.props;
 
 const pestanas: Pestana[] = [
   { href: '/directorio/clientes', label: 'Clientes', icono: 'user', texto: 'text-brand-soft' },
+  { href: '/directorio/portal', label: 'Portal de clientes', icono: 'globe', texto: 'text-sky-fg' },
   { href: '/directorio/empresas', label: 'Empresas', icono: 'building', texto: 'text-sky-fg' },
   { href: '/directorio/proveedores', label: 'Proveedores', icono: 'truck', texto: 'text-s-caja' },
   { href: '/directorio/sindicatos', label: 'Sindicatos', icono: 'club', texto: 'text-s-sindicato' },

@@ -35,8 +35,12 @@ export interface ConfigLista<T> {
   /** Texto donde busca la caja de búsqueda */
   texto: (t: T) => (string | undefined)[];
   /** Selects del panel de Filtros y cómo filtran */
-  filtros?: { el: HTMLSelectElement; pasa: (t: T, valor: string) => boolean }[];
+  filtros?: { el: HTMLSelectElement | HTMLInputElement; pasa: (t: T, valor: string) => boolean }[];
   ordenar: (a: T, b: T) => number;
+  /** Estado con el que abre la lista (por omisión, el primer filtro) */
+  inicial?: string;
+  /** Qué entra en el primer filtro ("Todos" / "Activos"). Por omisión, todo. */
+  activo?: (t: T) => boolean;
   /** Celdas de la fila (sin el botón); la última columna es la flecha que se agrega sola */
   fila: (t: T) => string;
   cuadro: (t: T) => string;
@@ -52,7 +56,7 @@ export function montarLista<T>(c: ConfigLista<T>) {
   const tarjetas = q('[data-tarjetas]');
   const kanban = q('[data-kanban]');
   const vistaActual = selectorVista(() => render(), c.claveVista);
-  let estado = 'todos';
+  let estado = c.inicial ?? 'todos';
 
   const etiqueta = (li: HTMLElement, t: T) => q('[data-ver]', li).setAttribute('aria-label', `Ver detalle de ${c.nombre(t)}`);
 
@@ -96,11 +100,12 @@ export function montarLista<T>(c: ConfigLista<T>) {
     const texto = buscar.value.trim();
     const vista = vistaActual();
     const base = c.datos().filter((t) => coincide(texto, c.texto(t)) && (c.filtros ?? []).every((f) => !f.el.value || f.pasa(t, f.el.value)));
-    const cuenta: Record<string, number> = { todos: base.length };
+    const activo = c.activo ?? (() => true);
+    const cuenta: Record<string, number> = { todos: base.filter(activo).length };
     for (const k of Object.keys(c.estados)) cuenta[k] = base.filter((t) => c.estado(t) === k).length;
     for (const el of qa('[data-filtro-estado] [data-cuenta]')) el.textContent = String(cuenta[el.dataset.cuenta!] ?? 0);
 
-    const lista = base.filter((t) => vista === 'kanban' || estado === 'todos' || c.estado(t) === estado).sort(c.ordenar);
+    const lista = base.filter((t) => vista === 'kanban' || (estado === 'todos' ? activo(t) : c.estado(t) === estado)).sort(c.ordenar);
     for (const [k, v] of Object.entries(c.kpis(lista))) {
       const el = document.querySelector<HTMLElement>(`[data-kpi="${k}"]`);
       if (el) el.innerHTML = v;
@@ -126,6 +131,7 @@ export function montarLista<T>(c: ConfigLista<T>) {
     }
   }
 
+  if (c.inicial) q<HTMLInputElement>(`input[name="estado"][value="${c.inicial}"]`).checked = true;
   atajosBusqueda(buscar, render);
   for (const f of c.filtros ?? []) f.el.addEventListener('change', render);
   for (const r of qa<HTMLInputElement>('input[name="estado"]')) {

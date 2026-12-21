@@ -33,7 +33,19 @@ export interface Uso {
   cierrePor?: string;
 }
 
-/** Depósito del efectivo al banco, aprobado por tesorería */
+/**
+ * De dónde se obtiene el efectivo de una entrega a cliente. Define el paso 3 de la línea de tiempo.
+ * El efectivo manual siempre se bancariza (se deposita al banco).
+ */
+export type OrigenEfectivo = 'proveedor' | 'bancarizacion' | 'caja';
+
+export const origenes: Record<OrigenEfectivo, { nombre: string; paso: string; hecho: string; vacio: string; verbo: string }> = {
+  proveedor: { nombre: 'Proveedor', paso: 'Entrega del proveedor', hecho: 'Proveedor entregó el efectivo', vacio: 'El proveedor aún no entrega el efectivo.', verbo: 'recibido' },
+  bancarizacion: { nombre: 'Bancarizado', paso: 'Aprobación para bancarización', hecho: 'Bancarización aprobada', vacio: 'No hay una bancarización registrada.', verbo: 'depositado' },
+  caja: { nombre: 'Caja chica', paso: 'Salida de caja chica', hecho: 'Salida de caja chica aprobada', vacio: 'Aún no se aprueba la salida de caja chica.', verbo: 'tomado de caja chica' },
+};
+
+/** Movimiento del paso 3: depósito aprobado, efectivo recibido del proveedor o salida de caja chica */
 export interface Bancarizacion {
   fecha: string;
   monto: number;
@@ -50,8 +62,8 @@ export interface Efectivo {
   lugar: string;
   /** Entrega: monto a entregar. Manual: monto original registrado. */
   monto: number;
-  /** De dónde sale el efectivo (entrega a cliente) */
-  fuente?: { tipo: 'Bancarizado' | 'Caja'; empresa: string; cuenta: string };
+  /** De dónde sale el efectivo (entrega a cliente). Caja chica no trae cuenta; proveedor trae su nombre. */
+  fuente?: { origen: OrigenEfectivo; empresa: string; cuenta?: string; proveedor?: string };
   /** A dónde entra el efectivo (manual) */
   destino?: { tipo: string; nombre: string; concepto: string; banco: string; cuenta: string };
   /** Manual: cuánto ya se depositó al banco */
@@ -60,6 +72,7 @@ export interface Efectivo {
   cuentas?: number;
   /** Auditoría del registro. Los datos históricos pueden no traer responsable. */
   registro?: { fecha: string; por?: string };
+  /** Movimientos del paso 3 (ver OrigenEfectivo) */
   bancarizaciones?: Bancarizacion[];
   usos: Uso[];
 }
@@ -74,6 +87,7 @@ export const reservado = (e: Efectivo) => suma(usosActivos(e));
 export const pendiente = (e: Efectivo) => Math.max(0, e.monto - entregado(e));
 /** Manual: lo que todavía se puede solicitar */
 export const disponible = (e: Efectivo) => Math.max(0, e.monto - reservado(e) - entregado(e));
+export const origenDe = (e: Efectivo): OrigenEfectivo => (e.tipo === 'manual' ? 'bancarizacion' : (e.fuente?.origen ?? 'bancarizacion'));
 export const porBancarizar = (e: Efectivo) => Math.max(0, e.monto - (e.bancarizado ?? 0));
 export const avance = (e: Efectivo) => (e.monto ? Math.min(1, entregado(e) / e.monto) : 0);
 
@@ -102,7 +116,7 @@ export const estadosUso: Record<EstadoUso, { nombre: string; chip: string }> = {
 };
 
 // ---------- Datos de ejemplo (los de NORIA) ----------
-const fuenteSindicato = { tipo: 'Bancarizado' as const, empresa: 'SINDICATO 4932', cuenta: 'BANORTE · 072580012367674932' };
+const fuenteSindicato = { origen: 'bancarizacion' as const, empresa: 'SINDICATO 4932', cuenta: 'BANORTE · 072580012367674932' };
 const entrega = (id: string, cliente: string, monto: number, fecha: string, orden: string, solicito = 'Cesar Toro'): Efectivo => ({
   id,
   tipo: 'entrega',
