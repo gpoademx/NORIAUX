@@ -1,0 +1,358 @@
+---
+/**
+ * Permisos · Usuarios (en NORIA: "Administración de Permisos" → pestaña "Usuarios").
+ * Igual que NORIA: elegir usuario; "Nuevo usuario"; conteo de usuarios, activos y personalizados; datos del
+ * usuario (correo, departamento, rol) con Editar, Cambiar contraseña, Desactivar y Eliminar; "Hereda del
+ * departamento" o "Permisos personalizados"; buscar módulo; por módulo Ver, Crear, Editar y Eliminar,
+ * donde "Ver" habilita los demás y las casillas que no aplican quedan deshabilitadas; estado Ninguno / Parcial.
+ * Cambia la forma (pedido de la usuaria: en NORIA la lista de módulos se hacía infinita):
+ * - los módulos son una tabla compacta, un renglón por módulo, agrupada por sección; solo la tabla se desplaza;
+ * - los usuarios van en una lista a la izquierda, con búsqueda, en lugar del selector.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/permisos/Pestanas.astro';
+import UsuarioForm from '../../components/permisos/UsuarioForm.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, campoBusqueda, botonPrimario, botonSecundario, grupoSegmentos, segmento, conteo, cerrar, errorCampo } from '../../components/directorio/estilos';
+import { permisos } from '../../data/permisos';
+
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[28rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+const accion =
+  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-brand-ring';
+const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<Layout title="Permisos · NORIA" description="Gestiona accesos por departamento, usuario y consulta la auditoría.">
+  <AppShell>
+    <Pestanas actual="usuarios" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[19rem_minmax(0,1fr)]']}>
+        <!-- Usuarios -->
+        <section aria-label="Usuarios" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 max-lg:max-h-80']}>
+          <div class="flex shrink-0 flex-col gap-2 border-b border-line-soft p-3">
+            <button type="button" data-nuevo class:list={[botonPrimario, 'w-full']}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo usuario</button>
+            <label class="relative">
+              <span class="sr-only">Buscar usuario</span>
+              <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+              <input type="search" data-buscar-usuario autocomplete="off" placeholder="Nombre, correo o departamento" class={campoBusqueda} />
+            </label>
+            <fieldset class="m-0 border-0 p-0">
+              <legend class="sr-only">Mostrar</legend>
+              <span class:list={[grupoSegmentos, 'flex w-full *:flex-1 *:justify-center']}>
+                <label class={segmento}><input type="radio" name="ver-usuarios" value="" checked class="sr-only" />Todos<span data-cu="todos" class={conteo}></span></label>
+                <label class={segmento}><input type="radio" name="ver-usuarios" value="activos" class="sr-only" />Activos<span data-cu="activos" class={conteo}></span></label>
+                <label class={segmento}><input type="radio" name="ver-usuarios" value="propios" class="sr-only" />Propios<span data-cu="propios" class={conteo}></span></label>
+              </span>
+            </fieldset>
+          </div>
+          <ul data-usuarios class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+        </section>
+
+        <!-- Usuario elegido -->
+        <section aria-labelledby="u-nombre" class="flex min-w-0 flex-col gap-3 escritorio:min-h-0">
+          <div class:list={[tarjeta, 'shrink-0 p-4']}>
+            <div class="flex flex-wrap items-start gap-3">
+              <span data-u-avatar aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-full bg-brand/15 text-sm font-bold text-brand-soft"></span>
+              <div class="min-w-0 flex-1">
+                <h2 id="u-nombre" class="m-0 flex flex-wrap items-center gap-2 text-base font-bold"><span data-u-nombre></span><span data-u-estado></span></h2>
+                <p data-u-email class="m-0 font-mono text-xs text-fg-2"></p>
+                <p data-u-depto class="m-0 mt-0.5 text-xs text-muted"></p>
+              </div>
+              <div data-acciones class="flex flex-wrap gap-1.5">
+                <button type="button" data-editar class:list={[accion, 'border-line-strong text-fg hover:bg-chip']}><Icon name="pencil" size={13} />Editar</button>
+                <button type="button" data-contrasena class:list={[accion, 'border-brand/50 text-brand-soft hover:bg-brand/10']}><Icon name="key" size={13} />Cambiar contraseña</button>
+                <button type="button" data-activar class:list={[accion, 'border-warn/50 text-warn-fg hover:bg-warn/10']}><Icon name="bolt" size={13} /><span data-activar-txt>Desactivar</span></button>
+                <button type="button" data-eliminar class:list={[accion, 'border-danger/50 text-danger-fg hover:bg-danger/10']}><Icon name="trash" size={13} />Eliminar</button>
+              </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft pt-3">
+              <fieldset class="m-0 border-0 p-0">
+                <legend class="sr-only">Origen de los permisos</legend>
+                <span class={grupoSegmentos}>
+                  <label class={segmento}><input type="radio" name="origen" value="hereda" class="sr-only" /><Icon name="building" size={13} class="mr-1.5" />Hereda del departamento</label>
+                  <label class={segmento}><input type="radio" name="origen" value="propios" class="sr-only" /><Icon name="sliders" size={13} class="mr-1.5" />Permisos personalizados</label>
+                </span>
+              </fieldset>
+              <p data-u-origen class="m-0 min-w-0 flex-1 text-xs text-sky-fg"></p>
+            </div>
+          </div>
+
+          <!-- Matriz de permisos -->
+          <div class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+            <div class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-soft p-3">
+              <label class="relative min-w-0 flex-[1_1_14rem]">
+                <span class="sr-only">Buscar módulo</span>
+                <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                <input type="search" data-buscar-modulo autocomplete="off" placeholder="Buscar módulo" class={campoBusqueda} />
+              </label>
+              <fieldset class="m-0 border-0 p-0">
+                <legend class="sr-only">Módulos</legend>
+                <span class={grupoSegmentos}>
+                  <label class={segmento}><input type="radio" name="ver-modulos" value="" checked class="sr-only" />Todos<span data-cm="todos" class={conteo}></span></label>
+                  <label class={segmento}><input type="radio" name="ver-modulos" value="con" class="sr-only" />Con acceso<span data-cm="con" class={conteo}></span></label>
+                  <label class={segmento}><input type="radio" name="ver-modulos" value="sin" class="sr-only" />Sin acceso<span data-cm="sin" class={conteo}></span></label>
+                </span>
+              </fieldset>
+            </div>
+            <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+              <table class="w-full min-w-[40rem] border-collapse text-[0.8125rem]">
+                <thead>
+                  <tr>
+                    <th class:list={[enc, 'text-left']}>Módulo</th>
+                    <th class:list={[enc, 'w-28 text-left']}>Acceso</th>
+                    {permisos.map((p) => <th class:list={[enc, 'w-20 text-center']}>{p.nombre}</th>)}
+                  </tr>
+                </thead>
+                <tbody data-modulos></tbody>
+              </table>
+              <p data-sin-modulos hidden class="m-0 px-4 py-8 text-center text-sm text-fg-2"></p>
+            </div>
+            <p class="m-0 flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-line-soft px-4 py-2 text-[0.6875rem] text-muted">
+              <span class="flex items-center gap-1.5"><Icon name="info" size={12} />Activa “Ver” para habilitar los demás permisos.</span>
+              <span class="flex items-center gap-1.5"><span aria-hidden="true" class="font-semibold">—</span>No tiene efecto en ese módulo.</span>
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <UsuarioForm />
+
+    <!-- Cambiar contraseña -->
+    <dialog data-dlg-clave aria-labelledby="fc-titulo" class={modal}>
+      <form data-form-clave novalidate class="flex flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="fc-titulo" class="m-0 text-lg font-bold">Cambiar contraseña</h2>
+            <p data-fc-quien class="m-0 mt-0.5 text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex flex-col gap-3.5 px-5 py-4">
+          <label class={labelClass}><span>Nueva contraseña</span><input name="clave" type="password" autocomplete="new-password" class={fieldClass} /><span class="text-xs text-muted">Mínimo 6 caracteres.</span></label>
+          <label class={labelClass}><span>Confirma la contraseña</span><input name="confirma" type="password" autocomplete="new-password" class={fieldClass} /><p data-fc-error hidden class={errorCampo}></p></label>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Cambiar contraseña</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, cerrables, coincide, puedeAdministrar } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { esc } from '../../lib/listaTesoreria';
+  import { modulos, type Usuario, type Permiso, type Modulo } from '../../data/permisos';
+  import { leerUsuarios, guardarUsuarios, leerDepartamentos, efectivos, registrar, detallePermiso } from '../../lib/permisosDatos';
+  import { permisos } from '../../data/permisos';
+  import { activosEn, filasPermisos, cambiarPermiso } from '../../lib/matrizPermisos';
+
+  const usuarios: Usuario[] = leerUsuarios();
+  let deptos = leerDepartamentos();
+  const guardar = () => guardarUsuarios(usuarios);
+  let elegido = usuarios[0]?.id ?? '';
+  const actual = () => usuarios.find((u) => u.id === elegido)!;
+  const iniciales = (n: string) => n.split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+  const valor = (n: string) => q<HTMLInputElement>(`input[name="${n}"]:checked`).value;
+  const soloAdmin = () => {
+    if (puedeAdministrar()) return true;
+    avisar('Solo un administrador puede cambiar usuarios y permisos.');
+    return false;
+  };
+
+  // ---------- Lista de usuarios ----------
+  const buscarU = q<HTMLInputElement>('[data-buscar-usuario]');
+  function renderUsuarios() {
+    const t = buscarU.value.trim();
+    const base = usuarios.filter((u) => !t || coincide(t, [u.nombre, u.email, u.departamento, u.rol]));
+    q('[data-cu="todos"]').textContent = String(base.length);
+    q('[data-cu="activos"]').textContent = String(base.filter((u) => u.activo).length);
+    q('[data-cu="propios"]').textContent = String(base.filter((u) => u.personalizados).length);
+    const ver = valor('ver-usuarios');
+    const l = base.filter((u) => (ver === 'activos' ? u.activo : ver === 'propios' ? !!u.personalizados : true));
+    q('[data-usuarios]').innerHTML =
+      l
+        .map(
+          (u) => `<li><button type="button" data-usuario="${u.id}" aria-current="${u.id === elegido}" class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=true]:bg-brand-tint aria-[current=true]:shadow-[inset_0_0_0_1px] aria-[current=true]:shadow-brand/40 ${u.activo ? '' : 'opacity-60'}">
+            <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-full bg-chip text-[0.6875rem] font-bold text-fg-2">${iniciales(u.nombre)}</span>
+            <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(u.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${u.departamento} · ${u.rol}</span></span>
+            ${!u.activo ? '<span class="text-[0.625rem] font-semibold text-muted">Inactivo</span>' : u.personalizados ? '<span title="Permisos personalizados" class="size-2 shrink-0 rounded-full bg-violet-fg"></span>' : ''}
+          </button></li>`,
+        )
+        .join('') || '<li class="px-3 py-6 text-center text-xs text-muted">No hay usuarios que coincidan.</li>';
+  }
+  q('[data-usuarios]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-usuario]');
+    if (!b) return;
+    elegido = b.dataset.usuario!;
+    renderTodo();
+  });
+  buscarU.addEventListener('input', renderUsuarios);
+  for (const r of qa('input[name="ver-usuarios"]')) r.addEventListener('change', renderUsuarios);
+
+  // ---------- Usuario elegido ----------
+  function renderUsuario() {
+    const u = actual();
+    if (!u) return;
+    q('[data-u-avatar]').textContent = iniciales(u.nombre);
+    q('[data-u-nombre]').textContent = u.nombre;
+    q('[data-u-estado]').innerHTML = u.activo
+      ? ''
+      : '<span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span class="size-1.5 rounded-full bg-current"></span>Inactivo</span>';
+    q('[data-u-email]').textContent = u.email;
+    q('[data-u-depto]').textContent = `Departamento: ${u.departamento} · Rol: ${u.rol}`;
+    q('[data-activar-txt]').textContent = u.activo ? 'Desactivar' : 'Activar';
+    q<HTMLInputElement>(`input[name="origen"][value="${u.personalizados ? 'propios' : 'hereda'}"]`).checked = true;
+    q('[data-u-origen]').innerHTML = u.personalizados
+      ? `<span class="text-violet-fg">Tiene permisos propios: lo que marques aquí solo aplica a ${esc(u.nombre.split(' ')[0])}.</span>`
+      : `Este usuario hereda los permisos del departamento <strong class="font-semibold">${u.departamento}${deptos.find((d) => d.nombre === u.departamento)?.niveles ? ` · ${esc(u.rol)}` : ''}</strong>. Cambia a “Permisos personalizados” para asignar accesos individuales.`;
+  }
+
+  // ---------- Matriz ----------
+  const buscarM = q<HTMLInputElement>('[data-buscar-modulo]');
+  const activosDe = (m: Modulo) => activosEn(efectivos(actual(), deptos), m);
+  function renderModulos() {
+    const u = actual();
+    if (!u) return;
+    const editable = !!u.personalizados;
+    const t = buscarM.value.trim();
+    const base = modulos.filter((m) => !t || coincide(t, [m.nombre, m.seccion]));
+    q('[data-cm="todos"]').textContent = String(base.length);
+    q('[data-cm="con"]').textContent = String(base.filter((m) => activosDe(m).length).length);
+    q('[data-cm="sin"]').textContent = String(base.filter((m) => !activosDe(m).length).length);
+    const ver = valor('ver-modulos');
+    const l = base.filter((m) => (ver === 'con' ? activosDe(m).length : ver === 'sin' ? !activosDe(m).length : true));
+    const html = filasPermisos(l, efectivos(u, deptos), { editable, motivo: 'Heredado del departamento' });
+    q('[data-modulos]').innerHTML = html;
+    const vacio = q('[data-sin-modulos]');
+    vacio.hidden = l.length > 0;
+    vacio.textContent = t ? `Ningún módulo coincide con “${t}”.` : 'No hay módulos en este filtro.';
+  }
+  q('[data-modulos]').addEventListener('change', (e) => {
+    const c = e.target as HTMLInputElement;
+    if (!c.dataset.m || !soloAdmin()) return renderModulos();
+    const u = actual();
+    const m = modulos.find((x) => x.clave === c.dataset.m)!;
+    const antes = structuredClone(u.personalizados![m.clave] ?? []);
+    cambiarPermiso(u.personalizados!, m, c.dataset.p as Permiso, c.checked);
+    const despues = u.personalizados![m.clave];
+    for (const p of permisos) {
+      const a = antes.includes(p.clave), b = despues.includes(p.clave);
+      if (a !== b) registrar('usuario', `Permiso "${p.nombre}" ${b ? 'activado' : 'desactivado'}`, u.nombre, detallePermiso(m.nombre, p.nombre, a, b));
+    }
+    guardar();
+    renderModulos();
+  });
+  buscarM.addEventListener('input', renderModulos);
+  for (const r of qa('input[name="ver-modulos"]')) r.addEventListener('change', renderModulos);
+
+  // Hereda / personalizados
+  for (const r of qa<HTMLInputElement>('input[name="origen"]'))
+    r.addEventListener('change', async () => {
+      const u = actual();
+      if (!soloAdmin()) return renderUsuario();
+      if (r.value === 'propios') {
+        // Empieza con lo que heredaba
+        u.personalizados = structuredClone(efectivos({ ...u, personalizados: undefined }, deptos));
+        registrar('usuario', 'Cambiado a permisos personalizados', u.nombre, `Departamento: ${u.departamento}`);
+        avisar(`${u.nombre} ahora tiene permisos personalizados, empezando con los de ${u.departamento}.`);
+      } else {
+        const ok = await confirmar({
+          titulo: 'Volver a heredar del departamento',
+          mensaje: `Se quitan los permisos personalizados de ${u.nombre} y vuelve a tener los de ${u.departamento}.`,
+          aceptar: 'Heredar del departamento',
+          tono: 'normal',
+        });
+        if (!ok) return renderUsuario();
+        delete u.personalizados;
+        registrar('usuario', 'Cambiado a herencia de departamento', u.nombre, `Departamento: ${u.departamento}`);
+        avisar(`${u.nombre} hereda los permisos de ${u.departamento}.`);
+      }
+      guardar();
+      renderTodo();
+    });
+
+  // ---------- Nuevo / editar (components/permisos/UsuarioForm.astro) ----------
+  q('[data-editar]').addEventListener('click', () => document.dispatchEvent(new CustomEvent('flujo:editar-usuario', { detail: elegido })));
+  document.addEventListener('flujo:usuarios', () => {
+    deptos = leerDepartamentos();
+    usuarios.splice(0, usuarios.length, ...leerUsuarios());
+    renderTodo();
+  });
+
+  // ---------- Contraseña ----------
+  const dlgC = q<HTMLDialogElement>('[data-dlg-clave]');
+  const formC = q<HTMLFormElement>('[data-form-clave]');
+  cerrables(dlgC);
+  q('[data-contrasena]').addEventListener('click', () => {
+    if (!soloAdmin()) return;
+    formC.reset();
+    q('[data-fc-error]').hidden = true;
+    q('[data-fc-quien]').textContent = `${actual().nombre} · ${actual().email}`;
+    dlgC.showModal();
+    (formC.elements.namedItem('clave') as HTMLInputElement).focus();
+  });
+  formC.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const a = (formC.elements.namedItem('clave') as HTMLInputElement).value;
+    const b = (formC.elements.namedItem('confirma') as HTMLInputElement).value;
+    const err = q('[data-fc-error]');
+    err.hidden = a.length >= 6 && a === b;
+    err.textContent = a.length < 6 ? 'La contraseña debe tener al menos 6 caracteres.' : 'Las contraseñas no coinciden.';
+    if (!err.hidden) return;
+    dlgC.close();
+    registrar('usuario', 'Contraseña cambiada', actual().nombre);
+    avisar(`Se cambió la contraseña de ${actual().nombre}.`);
+  });
+
+  // ---------- Desactivar / eliminar ----------
+  q('[data-activar]').addEventListener('click', async () => {
+    if (!soloAdmin()) return;
+    const u = actual();
+    if (u.activo) {
+      const ok = await confirmar({ titulo: 'Desactivar usuario', mensaje: `${u.nombre} ya no podrá entrar al sistema hasta que lo actives de nuevo.`, aceptar: 'Desactivar', tono: 'peligro' });
+      if (!ok) return;
+    }
+    u.activo = !u.activo;
+    registrar('usuario', u.activo ? 'Usuario activado' : 'Usuario desactivado', u.nombre, `Activo: ${!u.activo} → ${u.activo}`);
+    guardar();
+    renderTodo();
+    avisar(u.activo ? `${u.nombre} está activo.` : `${u.nombre} quedó desactivado.`);
+  });
+  q('[data-eliminar]').addEventListener('click', async () => {
+    if (!soloAdmin()) return;
+    const u = actual();
+    const ok = await confirmar({ titulo: 'Eliminar usuario', mensaje: `Se elimina ${u.nombre} y sus permisos. No se puede deshacer.`, aceptar: 'Eliminar', detalle: [['Correo', u.email], ['Departamento', u.departamento]] });
+    if (!ok) return;
+    usuarios.splice(usuarios.indexOf(u), 1);
+    registrar('usuario', 'Usuario eliminado', u.nombre, `Correo: ${u.email}`);
+    elegido = usuarios[0]?.id ?? '';
+    guardar();
+    renderTodo();
+    avisar(`Se eliminó ${u.nombre}.`);
+  });
+
+  function renderTodo() {
+    renderUsuarios();
+    renderUsuario();
+    renderModulos();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscarM.focus();
+    }
+  });
+  renderTodo();
+</script>

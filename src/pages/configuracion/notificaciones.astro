@@ -1,0 +1,131 @@
+---
+/**
+ * Configuración · Notificaciones (en NORIA: Administración → "Configuración", pestaña "Notificaciones").
+ * Igual que NORIA: "Notificaciones por correo": activar o desactivar cada tipo de correo (aplica de inmediato para
+ * todos los usuarios): Orden enviada a revisión, Orden aprobada, Orden rechazada, Orden cancelada, Bienvenida /
+ * Invitación y Límite de depósito alcanzado (este, apagado); "Guardar preferencias".
+ * El de límite de depósito le llega a cada usuario, a su correo (dicho por la usuaria).
+ * Cambia la forma: los correos se agrupan por tema y dicen a quién le llegan; el de límite de depósito avisa si en
+ * Límites de depósito no hay porcentajes para avisar; "Guardar" se activa con un cambio.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { tarjeta, ancho, botonPrimario, interruptor } from '../../components/directorio/estilos';
+
+const grupos = [
+  {
+    titulo: 'Órdenes',
+    correos: [
+      { clave: 'revision', nombre: 'Orden enviada a revisión', texto: 'Notifica a coordinadores cuando un ejecutivo manda una OC a revisión', para: 'Coordinadores' },
+      { clave: 'aprobada', nombre: 'Orden aprobada', texto: 'Notifica al ejecutivo cuando su OC es aprobada', para: 'Ejecutivo' },
+      { clave: 'rechazada', nombre: 'Orden rechazada', texto: 'Notifica al ejecutivo cuando su OC es rechazada', para: 'Ejecutivo' },
+      { clave: 'cancelada', nombre: 'Orden cancelada', texto: 'Notifica al ejecutivo cuando su OC es cancelada', para: 'Ejecutivo' },
+    ],
+  },
+  {
+    titulo: 'Usuarios',
+    correos: [{ clave: 'bienvenida', nombre: 'Bienvenida / Invitación', texto: 'Envía credenciales de acceso al crear o reinvitar un usuario', para: 'Usuario nuevo' }],
+  },
+  {
+    titulo: 'Tesorería',
+    correos: [{ clave: 'limite', nombre: 'Límite de depósito alcanzado', texto: 'Avisa cuando una pagadora llega a un umbral de uso de su límite. Cada umbral se avisa una sola vez por mes', para: 'Cada usuario, a su correo' }],
+  },
+];
+---
+
+<Layout title="Notificaciones · Configuración · NORIA" description="Notificaciones por correo.">
+  <AppShell>
+    <Pestanas actual="notificaciones" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <form data-correos novalidate class:list={[ancho, tarjeta, 'flex flex-col gap-4 p-5']}>
+        <div class="flex flex-wrap items-start gap-3">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky-fg"><Icon name="mail" size={18} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 class="m-0 text-[0.9375rem] font-semibold text-fg">Notificaciones por correo</h2>
+            <p class="m-0 mt-0.5 text-xs text-muted">Activa o desactiva cada tipo de correo. Los cambios aplican de inmediato para todos los usuarios.</p>
+            <p class="m-0 mt-0.5 text-xs text-muted">Cada correo llega al correo con el que el usuario está dado de alta en <a href="/permisos" class="font-semibold text-brand-soft hover:underline">Permisos</a>.</p>
+          </div>
+          <span data-activos class="rounded-full bg-white/[0.04] px-2.5 py-1 text-xs text-fg-2 tabular-nums"></span>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {
+            [grupos.slice(0, 1), grupos.slice(1)].map((col) => (
+              <div class="flex flex-col gap-4">
+                {col.map((g) => (
+                  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+                    <legend class="mb-2 text-[0.6875rem] font-semibold tracking-wide text-muted uppercase">{g.titulo}</legend>
+                    <div class:list={['grid gap-2', g.correos.length > 1 && 'sm:grid-cols-2']}>
+                      {g.correos.map((c) => (
+                        <label class="relative flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3.5 py-3 transition hover:border-line-strong has-checked:border-brand/40 has-checked:bg-brand-tint">
+                          <input type="checkbox" name={c.clave} class="peer sr-only" />
+                          <span class:list={[interruptor, 'mt-0.5']} />
+                          <span class="min-w-0 flex-1">
+                            <span class="block text-[0.8125rem] font-semibold text-fg">{c.nombre}</span>
+                            <span class="block text-xs leading-relaxed text-fg-2">{c.texto}</span>
+                            <span class="mt-1.5 inline-flex items-center gap-1 text-[0.6875rem] text-muted">
+                              <Icon name="user" size={11} />
+                              Le llega a: {c.para}
+                            </span>
+                            {c.clave === 'limite' && <span data-limite-aviso hidden class="mt-1.5 block text-[0.6875rem] text-warn-fg" />}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            ))
+          }
+        </div>
+
+        <div class="flex items-center gap-3 border-t border-line-soft pt-4">
+          <button type="submit" class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="save" size={15} />Guardar preferencias</button>
+          <span data-estado class="text-xs text-muted"></span>
+        </div>
+      </form>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { leerCorreos, guardarCorreos, leerConfigLimites, type Correo } from '../../lib/configuracion';
+
+  const config = leerCorreos();
+  const form = q<HTMLFormElement>('[data-correos]');
+  const casillas = qa<HTMLInputElement>('input[type=checkbox]', form);
+  for (const c of casillas) c.checked = config[c.name as Correo];
+
+  // El correo de límite solo sale si en Límites de depósito hay límites y porcentajes para avisar
+  const limites = leerConfigLimites();
+  const sinUmbrales = !limites.avisos.length || (limites.operacion === null && limites.mensual === null && limites.anual === null);
+
+  function render() {
+    const actual = Object.fromEntries(casillas.map((c) => [c.name, c.checked])) as Record<Correo, boolean>;
+    const cambio = casillas.some((c) => c.checked !== config[c.name as Correo]);
+    q<HTMLButtonElement>('button[type=submit]', form).disabled = !cambio;
+    q('[data-estado]', form).textContent = cambio ? 'Hay cambios sin guardar.' : 'Sin cambios.';
+    const n = Object.values(actual).filter(Boolean).length;
+    q('[data-activos]').textContent = `${n} de ${casillas.length} activos`;
+    const aviso = q('[data-limite-aviso]');
+    aviso.hidden = !(actual.limite && sinUmbrales);
+    aviso.innerHTML = 'No llegará ningún correo: en <a href="/configuracion/limites-deposito" class="font-semibold underline">Límites de depósito</a> no hay límites con porcentajes para avisar.';
+  }
+  form.addEventListener('change', render);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede cambiar las notificaciones.');
+    for (const c of casillas) config[c.name as Correo] = c.checked;
+    guardarCorreos(config);
+    render();
+    avisar('Se guardaron las preferencias de correo.');
+  });
+  render();
+</script>

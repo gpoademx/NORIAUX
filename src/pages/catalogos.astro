@@ -1,0 +1,394 @@
+---
+/**
+ * Catálogos (en NORIA: Administración → "Catálogos").
+ * Igual que NORIA: opciones configurables que se muestran en pantalla; "Nueva opción"; buscar opción o clave;
+ * Activos / Todos / Inactivos con conteo; tipo de catálogo con "Renombrar"; tabla Opción, Módulos, detalles
+ * técnicos (clave técnica y orden), Estado (Activo / Inactivo) y editar. Nueva opción y Editar usan la misma
+ * ventana: tipo, clave técnica, etiqueta, color del indicador, ícono del sistema, orden, configuración avanzada
+ * (JSON) y estado.
+ * Cambia la forma: la clave técnica y el orden van en columnas propias; el estado es un interruptor; la clave
+ * se sugiere a partir de la etiqueta; el color muestra su muestra; el JSON se revisa antes de guardar.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import Aviso from '../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../components/field';
+import { tarjeta, ancho, campoBusqueda, botonPrimario, botonSecundario, botonBarra, grupoSegmentos, segmento, conteo, cerrar, errorCampo } from '../components/directorio/estilos';
+
+/** Sugerencias: tokens de color e íconos que ya existen en el sistema */
+const colores = ['brand', 'ok', 'warn', 'danger', 'sky', 'violet', 'muted'];
+const iconos = ['card', 'coins', 'dollar', 'wallet', 'piggy', 'receipt', 'landmark', 'repeat', 'arrows', 'doc', 'file', 'check', 'clock', 'tag', 'star', 'user', 'building', 'briefcase', 'handshake', 'shield', 'bolt', 'gift', 'globe', 'truck', 'list'];
+
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted';
+const sel = [fieldClass, 'h-10 text-[0.8125rem]'];
+---
+
+<Layout title="Catálogos · NORIA" description="Opciones configurables que se muestran en pantalla.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex min-w-0 items-center gap-3']}>
+        <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-bg text-violet-fg"><Icon name="list" size={18} /></span>
+        <div class="min-w-0 flex-1">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Catálogos</h1>
+          <p class="m-0 text-xs text-muted">Opciones configurables que se muestran en pantalla.</p>
+        </div>
+        <button type="button" data-nueva class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nueva opción</button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="flex items-center gap-2">
+            <span class="text-[0.6875rem] font-semibold tracking-wide whitespace-nowrap text-muted uppercase">Tipo de catálogo</span>
+            <select data-tipo class:list={[sel, 'w-60']}></select>
+          </label>
+          <button type="button" data-renombrar class={botonBarra}><Icon name="pencil" size={14} />Renombrar</button>
+          <label class="relative min-w-0 flex-[1_1_16rem]">
+            <span class="sr-only">Buscar opción o clave</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Buscar opción o clave" class={campoBusqueda} />
+          </label>
+          <fieldset class="m-0 flex border-0 p-0">
+            <legend class="sr-only">Estado</legend>
+            <span class={grupoSegmentos}>
+              <label class={segmento}><input type="radio" name="estado" value="activos" checked class="sr-only" /><span aria-hidden="true" class="mr-1.5 size-1.5 rounded-full bg-ok-fg"></span>Activos<span data-cuenta="activos" class={conteo}></span></label>
+              <label class={segmento}><input type="radio" name="estado" value="" class="sr-only" />Todos<span data-cuenta="todos" class={conteo}></span></label>
+              <label class={segmento}><input type="radio" name="estado" value="inactivos" class="sr-only" /><span aria-hidden="true" class="mr-1.5 size-1.5 rounded-full bg-muted"></span>Inactivos<span data-cuenta="inactivos" class={conteo}></span></label>
+            </span>
+          </fieldset>
+        </div>
+
+        <section aria-labelledby="c-tipo" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0']}>
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5">
+            <h2 id="c-tipo" data-tipo-nombre class="m-0 text-sm font-semibold"></h2>
+            <span data-registros class="text-xs text-muted tabular-nums"></span>
+          </div>
+          <div class="overflow-auto escritorio:min-h-0">
+            <table class="w-full min-w-[52rem] table-fixed border-collapse text-[0.8125rem]">
+              <colgroup><col /><col class="w-64" /><col class="w-48" /><col class="w-20" /><col class="w-32" /><col class="w-14" /></colgroup>
+              <thead>
+                <tr><th class={enc}>Opción</th><th class={enc}>Módulos</th><th class={enc}>Clave técnica</th><th class={enc}>Orden</th><th class={enc}>Estado</th><th class={enc}><span class="sr-only">Acciones</span></th></tr>
+              </thead>
+              <tbody data-filas></tbody>
+            </table>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="list" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Nueva opción / Editar opción (igual que NORIA) -->
+    <dialog data-dlg-opcion aria-labelledby="fo-titulo" class={modal}>
+      <form data-form-opcion novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex shrink-0 items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <Icon name="list" size={18} class="text-violet-fg" />
+          <h2 id="fo-titulo" data-fo-titulo class="m-0 flex-1 text-lg font-bold">Nueva opción</h2>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+          <div class="grid gap-3.5 sm:grid-cols-2">
+            <label class={labelClass}>
+              <span>Tipo de catálogo <span aria-hidden="true" class="text-danger-fg">*</span></span>
+              <select name="tipo" disabled class:list={[fieldClass, 'disabled:opacity-60']}></select>
+            </label>
+            <label class={labelClass}>
+              <span>Clave técnica <span aria-hidden="true" class="text-danger-fg">*</span></span>
+              <input name="clave" autocomplete="off" spellcheck="false" placeholder="Identificador interno" class:list={[fieldClass, 'font-mono']} />
+              <span class="text-xs text-muted">Identifica esta opción en las reglas del sistema.</span>
+              <p data-e="clave" hidden class={errorCampo}></p>
+            </label>
+          </div>
+          <label class={labelClass}>
+            <span>Etiqueta <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input name="nombre" autocomplete="off" placeholder="Ej. Solicitado" class={fieldClass} />
+            <p data-e="nombre" hidden class={errorCampo}></p>
+          </label>
+          <div class="grid gap-3.5 sm:grid-cols-[1fr_1fr_6rem]">
+            <label class={labelClass}>
+              <span>Color del indicador</span>
+              <span class="relative">
+                <span data-color-muestra aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-3 -translate-y-1/2 rounded-full border border-line-strong"></span>
+                <input name="color" list="colores" autocomplete="off" spellcheck="false" placeholder="Token de color" class:list={[fieldClass, 'pl-8 font-mono']} />
+              </span>
+            </label>
+            <label class={labelClass}>
+              <span>Ícono del sistema</span>
+              <input name="icono" list="iconos" autocomplete="off" spellcheck="false" placeholder="Nombre interno del ícono" class:list={[fieldClass, 'font-mono']} />
+            </label>
+            <label class={labelClass}>
+              <span>Orden</span>
+              <input name="orden" type="number" min="0" step="1" class={fieldClass} />
+            </label>
+          </div>
+          <datalist id="colores">{colores.map((c) => <option value={c} />)}</datalist>
+          <datalist id="iconos">{iconos.map((c) => <option value={c} />)}</datalist>
+          <details data-avanzada class="group/a rounded-lg border border-line bg-well">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-[0.8125rem] font-medium text-fg-2 select-none hover:text-fg [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" class="text-[0.625rem] text-muted transition group-open/a:rotate-90">▶</span>Configuración avanzada · JSON
+            </summary>
+            <div class="flex flex-col gap-1.5 border-t border-line-soft p-3">
+              <textarea name="config" rows="5" spellcheck="false" placeholder={'{\n  "ejemplo": true\n}'} class:list={[fieldClass, 'h-auto py-2 font-mono text-xs']}></textarea>
+              <p data-e="config" hidden class={errorCampo}></p>
+            </div>
+          </details>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
+            <div>
+              <p class="m-0 text-[0.8125rem] font-medium text-fg">Estado</p>
+              <p class="m-0 text-xs text-muted">Visible en el sistema</p>
+            </div>
+            <fieldset class="m-0 border-0 p-0">
+              <legend class="sr-only">Estado</legend>
+              <span class={grupoSegmentos}>
+                <label class={segmento}><input type="radio" name="activo" value="1" class="sr-only" /><span aria-hidden="true" class="mr-1.5 size-1.5 rounded-full bg-ok-fg"></span>Activo</label>
+                <label class={segmento}><input type="radio" name="activo" value="0" class="sr-only" /><span aria-hidden="true" class="mr-1.5 size-1.5 rounded-full bg-muted"></span>Inactivo</label>
+              </span>
+            </fieldset>
+          </div>
+        </div>
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Renombrar tipo de catálogo -->
+    <dialog data-dlg-renombrar aria-labelledby="fr-titulo" class={modal}>
+      <form data-form-renombrar novalidate class="flex flex-col">
+        <div class="flex items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <Icon name="pencil" size={18} class="text-violet-fg" />
+          <h2 id="fr-titulo" class="m-0 flex-1 text-lg font-bold">Renombrar tipo de catálogo</h2>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex flex-col gap-3.5 px-5 py-4">
+          <label class={labelClass}>
+            <span>Nombre <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input name="nombre" autocomplete="off" class={fieldClass} />
+            <p data-fr-error hidden class={errorCampo}></p>
+          </label>
+          <p class="m-0 text-xs text-muted">Solo cambia el nombre que se ve; las claves técnicas de las opciones no cambian.</p>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" class={botonPrimario}>Renombrar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../lib/ui';
+  import { avisar, cerrables, coincide, puedeAdministrar, normalizar } from '../lib/directorio';
+  import { esc } from '../lib/listaTesoreria';
+  import { modulos } from '../data/permisos';
+  import { catalogosEjemplo, type TipoCatalogo, type OpcionCatalogo } from '../data/catalogos';
+
+  const CLAVE = 'flujo:catalogos:v1';
+  const tipos: TipoCatalogo[] = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return JSON.parse(s);
+    } catch {}
+    return structuredClone(catalogosEjemplo);
+  })();
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(tipos));
+  let tipoSel = tipos[0].clave;
+  const tipo = () => tipos.find((t) => t.clave === tipoSel)!;
+  const claveDe = (n: string) => normalizar(n.trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const nombreModulo = (k: string) => modulos.find((m) => m.clave === k)?.nombre.split(' · ')[0] ?? k;
+  const soloAdmin = () => {
+    if (puedeAdministrar()) return true;
+    avisar('Solo un administrador puede cambiar los catálogos.');
+    return false;
+  };
+
+  // ---------- Tipo de catálogo ----------
+  const selTipo = q<HTMLSelectElement>('[data-tipo]');
+  function renderTipos() {
+    selTipo.innerHTML = tipos.map((t) => `<option value="${t.clave}">${esc(t.nombre)} (${t.opciones.length})</option>`).join('');
+    selTipo.value = tipoSel;
+  }
+  selTipo.addEventListener('change', () => {
+    tipoSel = selTipo.value;
+    render();
+  });
+
+  // ---------- Tabla ----------
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  function render() {
+    const t = buscar.value.trim();
+    const base = tipo().opciones.filter((o) => !t || coincide(t, [o.nombre, o.clave])).sort((a, b) => a.orden - b.orden);
+    q('[data-cuenta="activos"]').textContent = String(base.filter((o) => o.activo).length);
+    q('[data-cuenta="todos"]').textContent = String(base.length);
+    q('[data-cuenta="inactivos"]').textContent = String(base.filter((o) => !o.activo).length);
+    const e = q<HTMLInputElement>('input[name="estado"]:checked').value;
+    const l = base.filter((o) => (e === 'activos' ? o.activo : e === 'inactivos' ? !o.activo : true));
+    q('[data-tipo-nombre]').textContent = tipo().nombre;
+    q('[data-registros]').textContent = `${l.length} ${l.length === 1 ? 'registro' : 'registros'}`;
+    q('[data-filas]').innerHTML = l
+      .map(
+        (o) => `<tr data-opcion="${o.id}" class="cursor-pointer border-b border-line-soft transition-colors hover:bg-white/[0.03] ${o.activo ? '' : 'opacity-60'}">
+        <td class="px-3 py-2.5"><span class="flex items-center gap-2.5"><span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-violet-bg text-violet-fg"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="truncate font-medium text-fg">${esc(o.nombre)}</span>${o.color ? `<span title="Color: ${esc(o.color)}" class="size-2 shrink-0 rounded-full" style="background: var(--color-${esc(o.color)}, transparent)"></span>` : ''}</span></td>
+        <td class="px-3 py-2.5">${o.modulos.length ? `<span class="block truncate text-xs text-fg-2" title="${esc(o.modulos.map(nombreModulo).join(', '))}">${esc(o.modulos.map(nombreModulo).join(', '))}</span>` : '<span class="text-muted">—</span>'}</td>
+        <td class="px-3 py-2.5"><span class="block truncate font-mono text-xs text-fg-2">${esc(o.clave)}</span></td>
+        <td class="px-3 py-2.5 text-xs text-fg-2 tabular-nums">${o.orden}</td>
+        <td class="px-3 py-2.5"><label data-no-abrir class="inline-flex cursor-pointer items-center gap-2 text-xs"><input type="checkbox" data-activo="${o.id}" ${o.activo ? 'checked' : ''} aria-label="${esc(o.nombre)} activa" class="peer sr-only" /><span class="relative h-4 w-7 shrink-0 rounded-full bg-line-strong transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-ok peer-checked:after:translate-x-3 peer-focus-visible:outline-2 peer-focus-visible:outline-brand-ring"></span><span class="${o.activo ? 'text-ok-fg' : 'text-muted'}">${o.activo ? 'Activo' : 'Inactivo'}</span></label></td>
+        <td class="px-3 py-2.5 text-right"><button type="button" aria-label="Editar ${esc(o.nombre)}" class="grid size-8 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button></td>
+      </tr>`,
+      )
+      .join('');
+    q('[data-vacio]').hidden = l.length > 0;
+    q('[data-vacio-texto]').textContent = t ? `Ninguna opción coincide con “${t}”.` : e === 'inactivos' ? 'No hay opciones inactivas.' : 'No hay opciones en este catálogo.';
+  }
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="estado"]')) r.addEventListener('change', render);
+
+  // Activo / Inactivo
+  q('[data-filas]').addEventListener('change', (e) => {
+    const c = e.target as HTMLInputElement;
+    if (!c.dataset.activo) return;
+    if (!soloAdmin()) return render();
+    const o = tipo().opciones.find((x) => x.id === c.dataset.activo)!;
+    o.activo = c.checked;
+    guardar();
+    render();
+    avisar(o.activo ? `${o.nombre} se vuelve a mostrar en pantalla.` : `${o.nombre} ya no se muestra en pantalla.`);
+  });
+  q('[data-filas]').addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest('[data-no-abrir]')) return;
+    const fila = el.closest<HTMLElement>('[data-opcion]');
+    if (fila) abrir(fila.dataset.opcion);
+  });
+
+  // ---------- Nueva / editar opción ----------
+  const dlg = q<HTMLDialogElement>('[data-dlg-opcion]');
+  const form = q<HTMLFormElement>('[data-form-opcion]');
+  const campo = <T extends HTMLElement = HTMLInputElement>(n: string) => form.elements.namedItem(n) as unknown as T;
+  cerrables(dlg);
+  let editando: OpcionCatalogo | undefined;
+  /** Si la clave técnica la escribió la persona, ya no se sugiere desde la etiqueta */
+  let claveTocada = false;
+  const siguiente = (t: TipoCatalogo) => Math.max(0, ...t.opciones.map((o) => o.orden)) + 1;
+  campo('nombre').addEventListener('input', () => {
+    if (!editando && !claveTocada) campo('clave').value = claveDe(campo('nombre').value);
+  });
+  campo('clave').addEventListener('input', () => (claveTocada = true));
+  const muestra = () => {
+    const c = campo('color').value.trim();
+    q<HTMLElement>('[data-color-muestra]').style.background = c ? `var(--color-${c}, transparent)` : 'transparent';
+  };
+  campo('color').addEventListener('input', muestra);
+  function abrir(id?: string) {
+    if (!soloAdmin()) return;
+    editando = id ? tipo().opciones.find((o) => o.id === id) : undefined;
+    claveTocada = !!editando;
+    form.reset();
+    const selT = campo<HTMLSelectElement>('tipo');
+    selT.innerHTML = tipos.map((t) => `<option value="${t.clave}">${esc(t.nombre)}</option>`).join('');
+    selT.value = tipoSel;
+    q('[data-fo-titulo]').textContent = editando ? 'Editar opción' : 'Nueva opción';
+    campo('nombre').value = editando?.nombre ?? '';
+    campo('clave').value = editando?.clave ?? '';
+    campo('color').value = editando?.color ?? '';
+    campo('icono').value = editando?.icono ?? '';
+    campo('orden').value = String(editando?.orden ?? siguiente(tipo()));
+    campo<HTMLTextAreaElement>('config').value = editando?.config ?? '';
+    q<HTMLDetailsElement>('[data-avanzada]').open = !!editando?.config;
+    q<HTMLInputElement>(`input[name="activo"][value="${editando?.activo === false ? '0' : '1'}"]`, form).checked = true;
+    for (const p of qa('[data-e]', form)) p.hidden = true;
+    muestra();
+    dlg.showModal();
+    (editando ? campo('nombre') : campo('clave')).focus();
+  }
+  q('[data-nueva]').addEventListener('click', () => abrir());
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = tipo();
+    const nombre = campo('nombre').value.trim();
+    const clave = campo('clave').value.trim().toLowerCase();
+    const config = campo<HTMLTextAreaElement>('config').value.trim();
+    const errores: Record<string, string> = {};
+    if (!clave) errores.clave = 'Escribe la clave técnica.';
+    else if (!/^[a-z0-9_-]+$/.test(clave)) errores.clave = 'Solo minúsculas, números, guiones y guion bajo.';
+    else if (t.opciones.some((o) => o !== editando && o.clave === clave)) errores.clave = 'Ya hay una opción con esa clave en este catálogo.';
+    if (!nombre) errores.nombre = 'Escribe la etiqueta.';
+    if (config) {
+      try {
+        JSON.parse(config);
+      } catch {
+        errores.config = 'El JSON no es válido: revisa comas, comillas y llaves.';
+        q<HTMLDetailsElement>('[data-avanzada]').open = true;
+      }
+    }
+    for (const p of qa('[data-e]', form)) {
+      p.hidden = !errores[p.dataset.e!];
+      p.textContent = errores[p.dataset.e!] ?? '';
+    }
+    const primero = Object.keys(errores)[0];
+    if (primero) return campo(primero).focus();
+    const datos = {
+      nombre,
+      clave,
+      color: campo('color').value.trim() || undefined,
+      icono: campo('icono').value.trim() || undefined,
+      orden: Math.max(0, Math.round(Number(campo('orden').value)) || 0),
+      config: config || undefined,
+      activo: q<HTMLInputElement>('input[name="activo"]:checked', form).value === '1',
+    };
+    if (editando) Object.assign(editando, datos);
+    else t.opciones.push({ id: `c${Date.now()}`, modulos: [], ...datos });
+    guardar();
+    dlg.close();
+    renderTipos();
+    render();
+    avisar(editando ? `Se guardó ${nombre}.` : `Se creó ${nombre} en ${t.nombre}.`);
+  });
+
+  // ---------- Renombrar ----------
+  const dlgR = q<HTMLDialogElement>('[data-dlg-renombrar]');
+  const formR = q<HTMLFormElement>('[data-form-renombrar]');
+  const nombreR = formR.elements.namedItem('nombre') as HTMLInputElement;
+  cerrables(dlgR);
+  q('[data-renombrar]').addEventListener('click', () => {
+    if (!soloAdmin()) return;
+    nombreR.value = tipo().nombre;
+    q('[data-fr-error]').hidden = true;
+    dlgR.showModal();
+    nombreR.select();
+  });
+  formR.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = nombreR.value.trim();
+    const err = q('[data-fr-error]');
+    err.hidden = !!n && !tipos.some((t) => t !== tipo() && normalizar(t.nombre) === normalizar(n));
+    err.textContent = !n ? 'Escribe el nombre.' : 'Ya hay un catálogo con ese nombre.';
+    if (!err.hidden) return nombreR.focus();
+    const antes = tipo().nombre;
+    tipo().nombre = n;
+    guardar();
+    dlgR.close();
+    renderTipos();
+    render();
+    avisar(`“${antes}” ahora se llama “${n}”.`);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscar.focus();
+    }
+  });
+  renderTipos();
+  render();
+</script>

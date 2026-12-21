@@ -1,0 +1,284 @@
+---
+/**
+ * Configuración · Órdenes y comisiones (en NORIA: Administración → "Configuración", pestaña "Órdenes y comisiones").
+ * Igual que NORIA, cinco ajustes:
+ * - Impresión de órdenes: Siempre / Cuando esté completa / Sólo autorizada (canceladas y rechazadas, siempre).
+ * - Comisión máxima de traslados: tope en % (sin configurar, 1.5 %); el excedente va a Utilidad Restante; no
+ *   toca las órdenes ya guardadas.
+ * - Tolerancia de saldo en dispersiones (MXN): entre 0.00 y 1.00 (sin configurar, 0.01).
+ * - Bancos sin comisión de traslado: buscar y elegir bancos; aplica a lo que se capture desde ahora.
+ * - Resguardo pendiente de registrar: casilla que se guarda al cambiarla; cuántos resguardos faltan por conciliar.
+ * Cambia la forma: los ajustes van en tres columnas para no desplazar la página; "Guardar" se activa con un cambio;
+ * el tope muestra un ejemplo con números; los bancos elegidos se ven arriba y se quitan con un clic.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { fieldClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, campoBusqueda, errorCampo, interruptor } from '../../components/directorio/estilos';
+
+const impresiones = [
+  { valor: 'siempre', titulo: 'Siempre', texto: 'La orden se puede imprimir en cualquier momento, incluso incompleta.' },
+  { valor: 'completa', titulo: 'Cuando esté completa', texto: 'Mientras la orden se captura exige que no tenga pendientes — los mismos que pide enviar a revisión. Ya enviada, se imprime.' },
+  { valor: 'autorizada', titulo: 'Sólo autorizada', texto: 'No se imprime hasta que la orden esté autorizada. En captura y en revisión el imprimible está bloqueado.' },
+];
+const cabeza = 'm-0 text-[0.9375rem] font-semibold text-fg';
+const sub = 'm-0 mt-1 text-xs leading-relaxed text-muted';
+const pie = 'mt-auto flex items-center gap-3 border-t border-line-soft pt-3';
+const aviso = 'm-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn-fg';
+const columna = 'flex min-w-0 flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto';
+const guardar = [botonPrimario, 'min-h-9 px-3 text-[0.8125rem]'];
+---
+
+<Layout title="Órdenes y comisiones · Configuración · NORIA" description="Parámetros globales de órdenes y comisiones.">
+  <AppShell>
+    <Pestanas actual="ordenes-comisiones" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-2 xl:grid-cols-3 xl:grid-rows-[minmax(0,1fr)]']}>
+        <!-- Columna 1 -->
+        <div class={columna}>
+          <form data-seccion="impresion" novalidate class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <div>
+              <h2 class={cabeza}>Impresión de órdenes</h2>
+              <p class={sub}>Desde qué momento se habilita el botón «Imprimir». Aplica a todas las órdenes; las canceladas y rechazadas se pueden imprimir siempre, como registro histórico.</p>
+            </div>
+            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend class="sr-only">Cuándo se puede imprimir</legend>
+              {
+                impresiones.map((i) => (
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line px-3 py-2.5 transition hover:border-line-strong has-checked:border-brand/60 has-checked:bg-brand-tint">
+                    <input type="radio" name="impresion" value={i.valor} class="mt-0.5 size-4 shrink-0 accent-brand" />
+                    <span>
+                      <span class="block text-[0.8125rem] font-semibold text-fg">{i.titulo}</span>
+                      <span class="block text-xs leading-relaxed text-fg-2">{i.texto}</span>
+                    </span>
+                  </label>
+                ))
+              }
+            </fieldset>
+            <div class={pie}><button type="submit" class:list={guardar}><Icon name="save" size={15} />Guardar</button><span data-estado class="text-xs text-muted"></span></div>
+          </form>
+
+          <section aria-labelledby="t-resguardo" class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <div>
+              <h2 id="t-resguardo" class={cabeza}>Resguardo pendiente de registrar</h2>
+              <p class={sub}>Permite usar en una orden el resguardo de un cliente cuyo saldo inicial aún no está cargado. Lo usa quien captura órdenes; conciliarlo es de quien edita Saldos iniciales. Apágalo cuando todos los saldos estén cargados.</p>
+            </div>
+            <label class="relative flex cursor-pointer items-center gap-2.5 text-[0.8125rem] font-medium text-fg">
+              <input type="checkbox" data-resguardo class="peer sr-only" /><span class={interruptor}></span>Permitir resguardo pendiente de registrar
+            </label>
+            <p data-resguardo-faltan class="m-0 text-xs leading-relaxed text-fg-2"></p>
+          </section>
+        </div>
+
+        <!-- Columna 2 -->
+        <div class={columna}>
+          <form data-seccion="tope" novalidate class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <div>
+              <h2 class={cabeza}>Comisión máxima de traslados</h2>
+              <p class={sub}>Lo más que la cadena de traslados puede retener, sin importar la comisión del grupo. Si el grupo cobra por encima de este tope, el excedente se separa y se dispersa como <strong class="font-semibold text-fg-2">Utilidad Restante</strong>. Un grupo por debajo del tope no cambia en nada.</p>
+            </div>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[0.8125rem] font-medium text-fg-2">Tope</span>
+              <span class="relative w-40">
+                <input name="tope" type="number" min="0" max="100" step="0.01" inputmode="decimal" class:list={[fieldClass, 'pr-8 tabular-nums']} />
+                <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">%</span>
+              </span>
+              <span class="text-xs text-muted">Sin configurar se aplica 1.5%.</span>
+              <span data-tope-ejemplo class="text-xs text-fg-2"></span>
+              <p data-e="tope" hidden class={errorCampo}></p>
+            </label>
+            <p class={aviso}>Cambiar el tope <strong class="font-semibold">no toca las órdenes ya guardadas</strong>: cada orden congela el suyo al crearse, para que su comisión de paso siga coincidiendo con lo que registró en el libro contable.</p>
+            <div class={pie}><button type="submit" class:list={guardar}><Icon name="save" size={15} />Guardar</button><span data-estado class="text-xs text-muted"></span></div>
+          </form>
+
+          <form data-seccion="tolerancia" novalidate class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <div>
+              <h2 class={cabeza}>Tolerancia de saldo en dispersiones (MXN)</h2>
+              <p class={sub}>Diferencia máxima, por redondeo, entre el monto de una dispersión y el saldo disponible de la cuenta de origen para poder vincularla. También define desde qué diferencia el modal de cambio de grupo avisa que quedará un Retorno al Cliente residual. Con <strong class="font-semibold text-fg-2">0.00</strong> no se admite ninguna diferencia.</p>
+            </div>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[0.8125rem] font-medium text-fg-2">Tolerancia</span>
+              <span class="relative w-44">
+                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted">$</span>
+                <input name="tolerancia" type="number" min="0" max="1" step="0.01" inputmode="decimal" class:list={[fieldClass, 'pr-12 pl-6 tabular-nums']} />
+                <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">MXN</span>
+              </span>
+              <span class="text-xs text-muted">Entre 0.00 y 1.00. Sin configurar se aplica 0.01.</span>
+              <p data-e="tolerancia" hidden class={errorCampo}></p>
+            </label>
+            <div class={pie}><button type="submit" class:list={guardar}><Icon name="save" size={15} />Guardar</button><span data-estado class="text-xs text-muted"></span></div>
+          </form>
+        </div>
+
+        <!-- Columna 3 -->
+        <form data-seccion="bancos" novalidate class:list={[tarjeta, 'flex min-w-0 flex-col gap-3 p-4 escritorio:min-h-0 max-xl:lg:col-span-2']}>
+          <div class="shrink-0">
+            <h2 class={cabeza}>Bancos sin comisión de traslado</h2>
+            <p class={sub}>Las cuentas de estos bancos no se quedan con comisión cuando reciben dinero. Su parte se reparte entre las demás empresas de la cadena y el total no cambia. Si la pagadora es de estos bancos, los traslados anteriores de la orden se corrigen al registrarla. Sólo si ninguna empresa puede cobrarla pasa a <strong class="font-semibold text-fg-2">Utilidad Restante</strong>.</p>
+          </div>
+          <div class="shrink-0">
+            <p class="m-0 mb-1.5 text-xs text-fg-2">Seleccionados: <span data-n-bancos class="font-semibold text-fg"></span></p>
+            <div data-elegidos class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <label class="relative shrink-0">
+            <span class="sr-only">Buscar banco</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar-banco autocomplete="off" placeholder="Buscar banco" class={campoBusqueda} />
+          </label>
+          <ul data-bancos class="m-0 min-h-40 list-none divide-y divide-line-soft overflow-y-auto overscroll-contain rounded-lg border border-line bg-well p-0 max-escritorio:max-h-72 escritorio:flex-1"></ul>
+          <p class:list={[aviso, 'shrink-0']}>Aplica a las órdenes y los traslados que se capturen a partir de ahora. Los que ya están guardados no cambian.</p>
+          <div class:list={[pie, 'shrink-0']}><button type="submit" class:list={guardar}><Icon name="save" size={15} />Guardar</button><span data-estado class="text-xs text-muted"></span></div>
+        </form>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { avisar, coincide, puedeAdministrar } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { leerCustodias } from '../../lib/almacen';
+  import { bancosSpei } from '../../data/bancos';
+  import { leerConfigOrdenes, guardarConfigOrdenes, type Impresion } from '../../lib/configuracion';
+
+  const config = leerConfigOrdenes();
+  const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+  const soloAdmin = () => {
+    if (puedeAdministrar()) return true;
+    avisar('Solo un administrador puede cambiar la configuración.');
+    return false;
+  };
+  const form = (s: string) => q<HTMLFormElement>(`[data-seccion="${s}"]`);
+  const campo = (s: string, n: string) => form(s).elements.namedItem(n) as HTMLInputElement;
+  /** "Guardar" solo con cambios */
+  function estado(s: string, cambio: boolean) {
+    q<HTMLButtonElement>('button[type=submit]', form(s)).disabled = !cambio;
+    q('[data-estado]', form(s)).textContent = cambio ? 'Hay cambios sin guardar.' : 'Sin cambios.';
+  }
+  const error = (s: string, texto = '') => {
+    const p = q(`[data-e="${s}"]`, form(s));
+    p.hidden = !texto;
+    p.textContent = texto;
+    return !texto;
+  };
+  const listo = (texto: string) => {
+    guardarConfigOrdenes(config);
+    avisar(texto);
+  };
+
+  // ---------- Impresión ----------
+  const impresion = () => q<HTMLInputElement>('input[name="impresion"]:checked', form('impresion'))?.value as Impresion;
+  q<HTMLInputElement>(`input[name="impresion"][value="${config.impresion}"]`).checked = true;
+  const revisarImpresion = () => estado('impresion', impresion() !== config.impresion);
+  form('impresion').addEventListener('change', revisarImpresion);
+  form('impresion').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    config.impresion = impresion();
+    listo(`Impresión de órdenes: ${q('input[name="impresion"]:checked + span span', form('impresion')).textContent}.`);
+    revisarImpresion();
+  });
+  revisarImpresion();
+
+  // ---------- Tope ----------
+  const tope = campo('tope', 'tope');
+  tope.value = String(config.tope);
+  const revisarTope = () => {
+    const v = Number(tope.value);
+    estado('tope', tope.value.trim() !== '' && v !== config.tope);
+    q('[data-tope-ejemplo]').textContent = tope.value.trim() && v >= 0 ? `Ej. en una orden de ${pesos(100000)}, la cadena retiene como máximo ${pesos((100000 * v) / 100)}.` : '';
+  };
+  tope.addEventListener('input', () => {
+    error('tope');
+    revisarTope();
+  });
+  form('tope').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    const v = Number(tope.value);
+    if (!error('tope', !tope.value.trim() || !(v >= 0 && v <= 100) ? 'Escribe un porcentaje entre 0 y 100.' : '')) return tope.focus();
+    config.tope = Math.round(v * 100) / 100;
+    tope.value = String(config.tope);
+    listo(`Comisión máxima de traslados: ${config.tope}%. Aplica a las órdenes nuevas.`);
+    revisarTope();
+  });
+  revisarTope();
+
+  // ---------- Tolerancia ----------
+  const tol = campo('tolerancia', 'tolerancia');
+  tol.value = config.tolerancia.toFixed(2);
+  const revisarTol = () => estado('tolerancia', tol.value.trim() !== '' && Number(tol.value) !== config.tolerancia);
+  tol.addEventListener('input', () => {
+    error('tolerancia');
+    revisarTol();
+  });
+  form('tolerancia').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    const v = Number(tol.value);
+    if (!error('tolerancia', !tol.value.trim() || !(v >= 0 && v <= 1) ? 'La tolerancia debe estar entre 0.00 y 1.00.' : '')) return tol.focus();
+    config.tolerancia = Math.round(v * 100) / 100;
+    tol.value = config.tolerancia.toFixed(2);
+    listo(`Tolerancia de saldo en dispersiones: ${pesos(config.tolerancia)}.`);
+    revisarTol();
+  });
+  revisarTol();
+
+  // ---------- Bancos ----------
+  let elegidos = [...config.bancosSinComision];
+  const buscarB = q<HTMLInputElement>('[data-buscar-banco]');
+  function renderBancos() {
+    q('[data-n-bancos]').textContent = elegidos.length ? String(elegidos.length) : 'ninguno';
+    q('[data-elegidos]').innerHTML = elegidos
+      .map((b) => `<button type="button" data-quitar="${esc(b)}" title="Quitar ${esc(b)}" class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand/50 bg-brand/10 py-0.5 pr-1.5 pl-2.5 text-xs text-fg transition hover:border-danger/60 focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(b)}<span aria-hidden="true" class="text-muted">×</span></button>`)
+      .join('');
+    const t = buscarB.value.trim();
+    const l = bancosSpei.filter((b) => !t || coincide(t, [b]));
+    q('[data-bancos]').innerHTML =
+      l
+        .map((b) => `<li><label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[0.8125rem] text-fg-2 transition hover:bg-white/[0.03] has-checked:text-fg"><input type="checkbox" data-banco="${esc(b)}" ${elegidos.includes(b) ? 'checked' : ''} class="size-4 accent-brand" />${esc(b)}</label></li>`)
+        .join('') || `<li class="px-3 py-6 text-center text-xs text-muted">Ningún banco coincide con “${esc(t)}”.</li>`;
+    const igual = elegidos.length === config.bancosSinComision.length && elegidos.every((b) => config.bancosSinComision.includes(b));
+    estado('bancos', !igual);
+  }
+  q('[data-bancos]').addEventListener('change', (e) => {
+    const c = e.target as HTMLInputElement;
+    const b = c.dataset.banco!;
+    elegidos = c.checked ? [...elegidos, b].sort((x, y) => bancosSpei.indexOf(x) - bancosSpei.indexOf(y)) : elegidos.filter((x) => x !== b);
+    renderBancos();
+  });
+  q('[data-elegidos]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]');
+    if (!b) return;
+    elegidos = elegidos.filter((x) => x !== b.dataset.quitar);
+    renderBancos();
+  });
+  buscarB.addEventListener('input', renderBancos);
+  form('bancos').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    config.bancosSinComision = [...elegidos];
+    listo(elegidos.length ? `Bancos sin comisión de traslado: ${elegidos.join(', ')}.` : 'Ningún banco queda sin comisión de traslado.');
+    renderBancos();
+  });
+  renderBancos();
+
+  // ---------- Resguardo pendiente (se guarda al cambiar, como en NORIA) ----------
+  const resguardo = q<HTMLInputElement>('[data-resguardo]');
+  resguardo.checked = config.resguardoPendiente;
+  const faltan = leerCustodias().filter((c) => c.estado === 'porConciliar').length;
+  q('[data-resguardo-faltan]').innerHTML = faltan
+    ? `<strong class="font-semibold text-fg">Faltan ${faltan} ${faltan === 1 ? 'resguardo' : 'resguardos'} por conciliar</strong> con el saldo real. Puedes apagar esta opción y conciliarlos después en <a href="/tesoreria/custodia" class="font-semibold text-brand-soft hover:underline">Saldos iniciales → Custodia</a>.`
+    : 'Todos los resguardos están conciliados.';
+  resguardo.addEventListener('change', () => {
+    if (!soloAdmin()) return void (resguardo.checked = !resguardo.checked);
+    config.resguardoPendiente = resguardo.checked;
+    listo(resguardo.checked ? 'Se permite usar resguardos pendientes de registrar.' : 'Ya no se permite usar resguardos pendientes de registrar.');
+  });
+</script>

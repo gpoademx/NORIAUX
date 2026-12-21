@@ -1,0 +1,88 @@
+---
+/**
+ * Permisos · Invitados (en NORIA: "Administración de Permisos" → pestaña "Invitados").
+ * Igual que NORIA: "Invitaciones pendientes" con cuántas siguen sin confirmar; actualizar; "Nuevo usuario";
+ * cada invitado con nombre, correo, "Pendiente" y "Reenviar".
+ * Cambia la forma: también se ve cuándo se envió la última invitación, cuántas veces, y su departamento y rol si se conocen.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/permisos/Pestanas.astro';
+import UsuarioForm from '../../components/permisos/UsuarioForm.astro';
+import { tarjeta, ancho, botonPrimario, botonBarra } from '../../components/directorio/estilos';
+---
+
+<Layout title="Invitados · Permisos · NORIA" description="Invitaciones pendientes de confirmar.">
+  <AppShell>
+    <Pestanas actual="invitados" />
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <section aria-labelledby="inv-titulo" class:list={[ancho, tarjeta, 'flex max-w-4xl flex-col overflow-hidden escritorio:max-h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-soft px-4 py-3">
+          <Icon name="mail" size={16} class="text-warn-fg" />
+          <h2 id="inv-titulo" class="m-0 text-sm font-semibold">Invitaciones pendientes</h2>
+          <span data-sin-confirmar class="rounded-full bg-warn/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-warn-fg"></span>
+          <span class="ml-auto"></span>
+          <button type="button" data-actualizar aria-label="Actualizar" title="Actualizar" class:list={[botonBarra, 'w-10 justify-center px-0']}><Icon name="repeat" size={15} /></button>
+          <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo usuario</button>
+        </div>
+        <ul data-invitados class="m-0 min-h-0 list-none divide-y divide-line-soft overflow-y-auto p-0"></ul>
+        <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+          <span class="grid size-11 place-items-center rounded-full bg-ok/12 text-ok-fg"><Icon name="check" size={20} /></span>
+          <p class="m-0 text-sm text-fg-2">No hay invitaciones pendientes: todos confirmaron su cuenta.</p>
+        </div>
+      </section>
+    </main>
+    <UsuarioForm />
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { fechaHora } from '../../data/tesoreria';
+  import { leerInvitados, guardarInvitados, registrar } from '../../lib/permisosDatos';
+
+  function render() {
+    const l = leerInvitados();
+    q('[data-sin-confirmar]').textContent = `${l.length} sin confirmar`;
+    q('[data-sin-confirmar]').hidden = !l.length;
+    q('[data-invitados]').innerHTML = l
+      .map(
+        (i) => `<li class="flex flex-wrap items-center gap-3 px-4 py-3">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-warn/12 text-warn-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(i.nombre)}</span>
+            <span class="block truncate font-mono text-xs text-fg-2">${esc(i.email)}</span>
+            <span class="block text-[0.6875rem] text-muted">${i.departamento ? `${i.departamento} · ${i.rol} · ` : ''}Enviada ${fechaHora(i.enviada)}${i.envios > 1 ? ` · ${i.envios} envíos` : ''}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-warn/10 px-2 py-0.5 text-[0.6875rem] font-medium text-warn-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Pendiente</span>
+          <button type="button" data-reenviar="${i.id}" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-warn/40 px-3 text-xs font-medium text-warn-fg transition hover:bg-warn/10 focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Reenviar</button>
+        </li>`,
+      )
+      .join('');
+    q('[data-vacio]').hidden = l.length > 0;
+  }
+  q('[data-invitados]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-reenviar]');
+    if (!b) return;
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede reenviar invitaciones.');
+    const l = leerInvitados();
+    const i = l.find((x) => x.id === b.dataset.reenviar)!;
+    i.enviada = new Date().toISOString();
+    i.envios++;
+    guardarInvitados(l);
+    registrar('invitacion', 'Invitación reenviada', i.email, `Nombre: ${i.nombre} | Envíos: ${i.envios}`);
+    render();
+    avisar(`Se reenvió la invitación a ${i.email}.`);
+  });
+  q('[data-actualizar]').addEventListener('click', () => {
+    render();
+    avisar('Invitaciones actualizadas.');
+  });
+  document.addEventListener('flujo:usuarios', render);
+  render();
+</script>

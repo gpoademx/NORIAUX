@@ -1,0 +1,186 @@
+---
+/**
+ * Configuración · Límites de depósito (en NORIA: Administración → "Configuración", pestaña "Límites de depósito").
+ * Igual que NORIA: "Límites de depósito — empresas pagadoras": cuánto puede recibir una empresa pagadora; aplica a
+ * todas por igual y una empresa puede declarar el suyo en su ficha; los límites no bloquean nada (recomiendan a qué
+ * pagadora mandar el dinero y avisan cuando el uso se acerca al tope). Límite por operación, mensual acumulado y
+ * anual acumulado (vacío = sin límite); porcentajes de uso a los que se avisa (separados por coma, pueden pasar de
+ * 100; vacío = no avisar); aviso de que no modifican órdenes, saldos ni el libro contable; Guardar.
+ * Cambia la forma: a un lado se ve en pesos cuándo saltaría cada aviso y a cuántas pagadoras aplica.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { fieldClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, errorCampo } from '../../components/directorio/estilos';
+
+const limites = [
+  { nombre: 'operacion', titulo: 'Límite por operación', ayuda: 'Máx. por depósito' },
+  { nombre: 'mensual', titulo: 'Límite mensual acumulado', ayuda: 'Acumulado en el mes' },
+  { nombre: 'anual', titulo: 'Límite anual acumulado', ayuda: 'Acumulado en el año' },
+];
+---
+
+<Layout title="Límites de depósito · Configuración · NORIA" description="Límites de depósito de las empresas pagadoras.">
+  <AppShell>
+    <Pestanas actual="limites-deposito" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]']}>
+        <form data-limites novalidate class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
+          <div>
+            <h2 class="m-0 text-[0.9375rem] font-semibold text-fg">Límites de depósito — empresas pagadoras</h2>
+            <p class="m-0 mt-1 text-xs leading-relaxed text-muted">
+              Cuánto puede <strong class="font-semibold text-fg-2">recibir</strong> una empresa pagadora. Aplica a todas por igual; una empresa puede declarar el suyo en su ficha y ése gana. Los límites <strong class="font-semibold text-fg-2">no bloquean nada</strong>: sirven para recomendar a qué pagadora mandar el dinero y para avisar cuando el uso se acerca al tope.
+            </p>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            {
+              limites.map((l) => (
+                <label class="flex flex-col gap-1.5">
+                  <span class="text-[0.8125rem] font-medium text-fg-2">{l.titulo}</span>
+                  <span class="relative">
+                    <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted">$</span>
+                    <input name={l.nombre} inputmode="decimal" autocomplete="off" placeholder="Sin límite" class:list={[fieldClass, 'pl-6 tabular-nums']} />
+                  </span>
+                  <span class="text-xs text-muted">{l.ayuda}</span>
+                  <p data-e={l.nombre} hidden class={errorCampo} />
+                </label>
+              ))
+            }
+          </div>
+          <label class="flex flex-col gap-1.5 sm:max-w-[60%]">
+            <span class="text-[0.8125rem] font-medium text-fg-2">Avisar al alcanzar estos porcentajes de uso</span>
+            <input name="avisos" inputmode="numeric" autocomplete="off" placeholder="80, 90, 100" class:list={[fieldClass, 'tabular-nums']} />
+            <span class="text-xs text-muted">Separados por coma. Se admiten valores mayores a 100 para avisar de un sobrepaso. Vacío = no avisar.</span>
+            <p data-e="avisos" hidden class={errorCampo}></p>
+          </label>
+          <p class="m-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn-fg">
+            Un campo vacío significa <strong class="font-semibold">sin límite</strong>, no cero. Los límites no modifican ninguna orden, ningún saldo ni el libro contable.
+          </p>
+          <div class="flex items-center gap-3 border-t border-line-soft pt-3">
+            <button type="submit" class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="save" size={15} />Guardar</button>
+            <span data-estado class="text-xs text-muted"></span>
+          </div>
+        </form>
+
+        <section aria-labelledby="l-vista" class:list={[tarjeta, 'flex flex-col gap-3 p-5']}>
+          <div>
+            <h2 id="l-vista" class="m-0 text-[0.9375rem] font-semibold text-fg">Cómo se aplica</h2>
+            <p data-aplica class="m-0 mt-1 text-xs leading-relaxed text-muted"></p>
+          </div>
+          <div data-vista class="flex flex-col gap-2"></div>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { cargarContrapartes } from '../../lib/directorioDatos';
+  import { leerConfigLimites, guardarConfigLimites, type ConfigLimites } from '../../lib/configuracion';
+
+  type Clave = 'operacion' | 'mensual' | 'anual';
+  const claves: Clave[] = ['operacion', 'mensual', 'anual'];
+  const nombres: Record<Clave, string> = { operacion: 'Por operación', mensual: 'En el mes', anual: 'En el año' };
+  const config = leerConfigLimites();
+  const form = q<HTMLFormElement>('[data-limites]');
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+  const conComas = (n: number) => new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
+  /** Lee lo escrito: null = vacío (sin límite); NaN = no es un monto */
+  const monto = (txt: string) => (txt.trim() ? Number(txt.replace(/[$,\s]/g, '')) : null);
+  const porcentajes = (txt: string) =>
+    txt
+      .split(',')
+      .map((x) => x.trim().replace('%', ''))
+      .filter(Boolean)
+      .map(Number);
+
+  function leerForm(): { datos: ConfigLimites; errores: Record<string, string> } {
+    const errores: Record<string, string> = {};
+    const datos: ConfigLimites = { operacion: null, mensual: null, anual: null, avisos: [] };
+    for (const k of claves) {
+      const v = monto(campo(k).value);
+      if (v !== null && !(v > 0)) errores[k] = 'Escribe un monto mayor a cero, o déjalo vacío.';
+      else datos[k] = v === null ? null : Math.round(v * 100) / 100;
+    }
+    const p = porcentajes(campo('avisos').value);
+    if (p.some((x) => !(x > 0))) errores.avisos = 'Escribe porcentajes mayores a cero, separados por coma.';
+    else datos.avisos = [...new Set(p)].sort((a, b) => a - b);
+    return { datos, errores };
+  }
+
+  function pintarCampos() {
+    for (const k of claves) campo(k).value = config[k] === null ? '' : conComas(config[k]!);
+    campo('avisos').value = config.avisos.join(', ');
+  }
+
+  // ---------- Vista: a cuántas pagadoras aplica y cuándo salta cada aviso ----------
+  const pagadoras = cargarContrapartes().filter((c) => c.tipo === 'empresa' && c.tipoEmpresa === 'Pagadora' && c.activo);
+  function render() {
+    const { datos, errores } = leerForm();
+    const cambio = JSON.stringify(datos) !== JSON.stringify(config);
+    const malo = Object.keys(errores).length > 0;
+    q<HTMLButtonElement>('button[type=submit]', form).disabled = !cambio;
+    q('[data-estado]', form).textContent = cambio ? 'Hay cambios sin guardar.' : 'Sin cambios.';
+    q('[data-aplica]').textContent = `Aplica a las ${pagadoras.length} empresas pagadoras activas del Directorio, salvo las que tengan su propio límite en su ficha.`;
+    const vista = q('[data-vista]');
+    if (malo) {
+      vista.innerHTML = '<p class="m-0 text-xs text-muted">Corrige los datos para ver cómo se aplican.</p>';
+      return;
+    }
+    vista.innerHTML = claves
+      .map((k) => {
+        const limite = datos[k];
+        const avisos = limite === null || !datos.avisos.length
+          ? `<span class="text-xs text-muted">${limite === null ? 'Sin límite: nunca avisa.' : 'No avisa: no hay porcentajes.'}</span>`
+          : `<span class="flex flex-wrap gap-1.5">${datos.avisos
+              .map((p) => `<span class="rounded-full px-2 py-0.5 text-[0.6875rem] tabular-nums ${p > 100 ? 'bg-danger/10 text-danger-fg' : p === 100 ? 'bg-warn/10 text-warn-fg' : 'bg-white/[0.04] text-fg-2'}">${p}% · ${pesos((limite * p) / 100)}</span>`)
+              .join('')}</span>`;
+        return `<div class="flex flex-col gap-1.5 rounded-lg border border-line bg-well px-3 py-2.5">
+          <span class="flex items-baseline justify-between gap-2"><span class="text-xs font-medium text-fg-2">${nombres[k]}</span><span class="text-[0.8125rem] font-semibold text-fg tabular-nums">${limite === null ? 'Sin límite' : pesos(limite)}</span></span>
+          ${avisos}
+        </div>`;
+      })
+      .join('');
+  }
+
+  for (const i of qa<HTMLInputElement>('input', form))
+    i.addEventListener('input', () => {
+      q(`[data-e="${i.name}"]`, form).hidden = true;
+      render();
+    });
+  // Al salir del campo, el monto se ve con comas
+  for (const k of claves)
+    campo(k).addEventListener('blur', () => {
+      const v = monto(campo(k).value);
+      if (v !== null && v > 0) campo(k).value = conComas(v);
+    });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede cambiar la configuración.');
+    const { datos, errores } = leerForm();
+    for (const p of qa<HTMLElement>('[data-e]', form)) {
+      p.hidden = !errores[p.dataset.e!];
+      p.textContent = errores[p.dataset.e!] ?? '';
+    }
+    const primero = Object.keys(errores)[0];
+    if (primero) return campo(primero).focus();
+    Object.assign(config, datos);
+    guardarConfigLimites(config);
+    pintarCampos();
+    render();
+    avisar('Se guardaron los límites de depósito.');
+  });
+
+  pintarCampos();
+  render();
+</script>

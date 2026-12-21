@@ -1,0 +1,16 @@
+---
+/** Encabezado de Configuración: las 7 pestañas de NORIA. */
+import EncabezadoPestanas from '../EncabezadoPestanas.astro';
+import { pestanasConfiguracion } from './lista';
+
+interface Props {
+  actual: string;
+  descripcion?: string;
+}
+const { actual, descripcion = 'Parámetros globales del sistema.' } = Astro.props;
+const activa = pestanasConfiguracion.find((p) => p.slug === actual) ?? pestanasConfiguracion[0];
+---
+
+<EncabezadoPestanas titulo="Configuración" etiqueta="Secciones de configuración" {descripcion} pestanas={pestanasConfiguracion} actual={activa.href}>
+  <slot />
+</EncabezadoPestanas>

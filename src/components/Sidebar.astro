@@ -7,7 +7,7 @@ import Icon, { type IconName } from './Icon.astro';
  * en escritorio (≥ 80rem), un menú con nombres y grupos.
  *
  * `solo`: la opción solo la ve ese rol (el rol está en <html data-rol>, ver Layout).
- * Pendientes: solo el aprobador. Incidencias: solo los administradores de sistemas.
+ * Pendientes: solo el aprobador.
  * Las opciones sin `href` aún no existen en FLUJO: se muestran tenues con "Pronto".
  */
 type Item = { label: string; icon: IconName; href?: string; solo?: 'aprobador' | 'admin' };
@@ -19,7 +19,6 @@ const grupos: { titulo: string; items: Item[] }[] = [
       { label: 'Órdenes', icon: 'doc', href: '/orden' },
       { label: 'Pendientes', icon: 'check-square', solo: 'aprobador' },
       { label: 'Tesorería', icon: 'wallet', href: '/tesoreria' },
-      { label: 'Transferencias', icon: 'arrows' },
     ],
   },
   {
@@ -30,11 +29,20 @@ const grupos: { titulo: string; items: Item[] }[] = [
     ],
   },
   {
-    titulo: 'Análisis y sistema',
+    titulo: 'Seguimiento y accesos',
     items: [
-      { label: 'Reportes', icon: 'chart' },
-      { label: 'Incidencias', icon: 'lifebuoy', solo: 'admin' },
-      { label: 'Base de datos', icon: 'database' },
+      { label: 'Reportes', icon: 'chart', href: '/reportes' },
+      { label: 'Auditoría contable', icon: 'shield', href: '/auditoria' },
+      { label: 'Historial de cambios', icon: 'clock', href: '/historial' },
+      { label: 'Permisos', icon: 'lock', href: '/permisos' },
+    ],
+  },
+  {
+    // Administración: las 2 pantallas de NORIA
+    titulo: 'Administración',
+    items: [
+      { label: 'Catálogos', icon: 'list', href: '/catalogos' },
+      { label: 'Configuración', icon: 'gear', href: '/configuracion' },
     ],
   },
 ];

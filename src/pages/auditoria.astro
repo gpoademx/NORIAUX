@@ -1,0 +1,187 @@
+---
+/**
+ * Auditoría contable (en NORIA: Seguimiento y accesos → "Auditoría Contable").
+ * Igual que NORIA: estado del ledger (Saludable o con hallazgos), última actualización, total de hallazgos,
+ * recomendaciones, resumen por tipo (voids inconsistentes, sources duplicados, transacciones huérfanas),
+ * una caja por tipo con su mensaje cuando está vacía, filtros Todos / Voids / Duplicados / Huérfanas,
+ * búsqueda por source_id, OC o transacción y "Recargar".
+ * Cambia la forma: los filtros muestran cuántos hallazgos hay de cada tipo (en NORIA parecía que no hacían
+ * nada porque no hay hallazgos); el resumen va en una franja; al filtrar, la caja elegida ocupa todo el ancho.
+ * Con ?ejemplo=1 se cargan hallazgos de ejemplo para ver cómo se ven.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import Aviso from '../components/directorio/Aviso.astro';
+import { tarjeta, ancho, campoBusqueda, botonBarra, grupoSegmentos, segmento, conteo } from '../components/directorio/estilos';
+import { tiposHallazgo } from '../data/auditoria';
+
+const tipos = Object.entries(tiposHallazgo);
+---
+
+<Layout title="Auditoría contable · NORIA" description="Inconsistencias del ledger.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2']}>
+        <div class="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-bg text-violet-fg"><Icon name="shield" size={18} /></span>
+          <div class="min-w-0">
+            <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Auditoría contable</h1>
+            <p data-subtitulo class="m-0 text-xs text-muted"></p>
+          </div>
+        </div>
+        <button type="button" data-recargar class={botonBarra}><Icon name="repeat" size={15} />Recargar</button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <fieldset class="m-0 flex max-w-full min-w-0 border-0 p-0">
+            <legend class="sr-only">Tipo de hallazgo</legend>
+            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+              <label class={segmento}><input type="radio" name="tipo" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
+              {tipos.map(([k, t]) => <label class={segmento}><input type="radio" name="tipo" value={k} class="sr-only" />{t.filtro}<span data-cuenta={k} class={conteo} /></label>)}
+            </span>
+          </fieldset>
+          <label class="relative min-w-0 flex-[1_1_16rem]">
+            <span class="sr-only">Buscar hallazgos</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="source_id, OC o transacción" class={campoBusqueda} />
+          </label>
+        </div>
+
+        <!-- Estado y resumen -->
+        <section aria-label="Estado del ledger" class:list={[tarjeta, 'shrink-0']}>
+          <ul class="m-0 grid list-none grid-cols-2 p-0 sm:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))] sm:divide-x sm:divide-line-soft">
+            <li class="col-span-2 flex min-w-0 flex-col justify-center gap-1 px-4 py-3 sm:col-span-1">
+              <span data-estado></span>
+              <span data-actualizado class="text-[0.6875rem] text-muted"></span>
+            </li>
+            <li class="min-w-0 px-4 py-3">
+              <span class="text-[0.6875rem] text-muted">Hallazgos</span>
+              <span data-kpi="total" class="mt-0.5 block text-xl font-semibold tabular-nums"></span>
+            </li>
+            {
+              tipos.map(([k, t]) => (
+                <li class="min-w-0 px-4 py-3">
+                  <span class="block truncate text-[0.6875rem] text-muted">{t.nombre}</span>
+                  <span data-kpi={k} class="mt-0.5 block text-xl font-semibold tabular-nums" />
+                </li>
+              ))
+            }
+          </ul>
+          <div class="flex items-start gap-2 border-t border-line-soft px-4 py-2.5">
+            <span class="shrink-0 pt-px text-[0.6875rem] font-semibold tracking-wide text-muted uppercase">Recomendaciones</span>
+            <ul data-recomendaciones class="m-0 flex min-w-0 list-none flex-col gap-0.5 p-0 text-xs text-fg-2"></ul>
+          </div>
+        </section>
+
+        <!-- Una caja por tipo -->
+        <div data-cajas class="grid gap-3 escritorio:min-h-0 escritorio:flex-1 lg:grid-cols-3">
+          {
+            tipos.map(([k, t]) => (
+              <section data-caja={k} aria-labelledby={`caja-${k}`} class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0']}>
+                <div class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5">
+                  <h2 id={`caja-${k}`} class="m-0 text-[0.8125rem] font-semibold">{t.nombre}</h2>
+                  <span data-caja-n={k} class="rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums" />
+                </div>
+                <ul data-lista={k} class="m-0 flex-1 list-none divide-y divide-line-soft overflow-y-auto overscroll-contain p-0" />
+                <p data-vacio={k} class="m-0 flex flex-1 items-start gap-2 px-4 py-3 text-xs text-muted">
+                  <Icon name="check" size={14} class="mt-px shrink-0 text-ok" />
+                  <span data-vacio-texto={k}>{t.vacio}</span>
+                </p>
+              </section>
+            ))
+          }
+        </div>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../lib/ui';
+  import { avisar, coincide, copiar } from '../lib/directorio';
+  import { esc } from '../lib/listaTesoreria';
+  import { mxn, fechaHora } from '../data/tesoreria';
+  import { tiposHallazgo, hallazgosNoria, hallazgosEjemplo, type Hallazgo, type TipoHallazgo } from '../data/auditoria';
+
+  const ejemplo = new URLSearchParams(location.search).has('ejemplo');
+  const hallazgos: Hallazgo[] = ejemplo ? hallazgosEjemplo : hallazgosNoria;
+  const tipos = Object.keys(tiposHallazgo) as TipoHallazgo[];
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  let actualizado = new Date();
+
+  const copiable = (t: string) =>
+    `<button type="button" data-copiar="${esc(t)}" title="Copiar" class="cursor-pointer rounded font-mono text-xs text-fg hover:text-brand-soft focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(t)}</button>`;
+  const item = (h: Hallazgo) => `<li class="flex flex-col gap-1 px-4 py-2.5">
+      <div class="flex items-baseline justify-between gap-3"><span class="flex flex-wrap gap-x-2">${h.transacciones.map(copiable).join('')}</span><span class="text-xs font-semibold whitespace-nowrap tabular-nums">${mxn(h.monto)}</span></div>
+      <dl class="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.6875rem] text-muted">
+        <div class="flex gap-1"><dt>source_id</dt><dd class="m-0">${copiable(h.sourceId)}</dd></div>
+        <div class="flex gap-1"><dt>OC</dt><dd class="m-0 font-mono text-fg-2">${esc(h.oc)}${h.tipo === 'huerfana' ? ' <span class="font-sans text-warn-fg">(no existe)</span>' : ''}</dd></div>
+        ${h.entriesPosted ? `<div class="flex gap-1"><dt>Entries posted</dt><dd class="m-0 text-warn-fg">${h.entriesPosted}</dd></div>` : ''}
+        <div><dd class="m-0">${fechaHora(h.fecha)}</dd></div>
+      </dl>
+    </li>`;
+
+  function render() {
+    const t = buscar.value.trim();
+    const visibles = hallazgos.filter((h) => !t || coincide(t, [h.sourceId, h.oc, ...h.transacciones]));
+    const de = (k: TipoHallazgo, l = hallazgos) => l.filter((h) => h.tipo === k);
+    const elegido = q<HTMLInputElement>('input[name="tipo"]:checked').value as TipoHallazgo | '';
+
+    // Estado
+    const n = hallazgos.length;
+    q('[data-subtitulo]').textContent = n ? `${n} ${n === 1 ? 'inconsistencia activa' : 'inconsistencias activas'} en el ledger` : 'Sin inconsistencias activas en el ledger';
+    q('[data-estado]').innerHTML = n
+      ? '<span class="inline-flex items-center gap-1.5 self-start rounded-full bg-warn/10 px-2.5 py-0.5 text-xs font-semibold text-warn-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Con hallazgos</span>'
+      : '<span class="inline-flex items-center gap-1.5 self-start rounded-full bg-ok/10 px-2.5 py-0.5 text-xs font-semibold text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Saludable</span>';
+    q('[data-actualizado]').textContent = `Última actualización: ${fechaHora(actualizado.toISOString())}`;
+    q('[data-kpi="total"]').innerHTML = `<span class="${n ? 'text-warn-fg' : 'text-ok-fg'}">${n}</span>`;
+    for (const k of tipos) q(`[data-kpi="${k}"]`).innerHTML = `<span class="${de(k).length ? 'text-warn-fg' : 'text-fg-2'}">${de(k).length}</span>`;
+    const recs = tipos.filter((k) => de(k).length).map((k) => tiposHallazgo[k].recomendacion(de(k).length));
+    q('[data-recomendaciones]').innerHTML = (recs.length ? recs : ['Sin hallazgos activos. Mantener monitoreo preventivo del ledger.']).map((r) => `<li>${esc(r)}</li>`).join('');
+
+    // Filtros con su conteo (con la búsqueda aplicada)
+    q('[data-cuenta=""]').textContent = String(visibles.length);
+    for (const k of tipos) q(`[data-cuenta="${k}"]`).textContent = String(de(k, visibles).length);
+
+    // Cajas: al filtrar, solo la elegida y a todo el ancho
+    const cajas = q('[data-cajas]');
+    cajas.classList.toggle('lg:grid-cols-3', !elegido);
+    // Sin hallazgos, las cajas solo ocupan su mensaje; con hallazgos, llenan la pantalla y se desplazan
+    cajas.classList.toggle('escritorio:flex-1', hallazgos.length > 0);
+    for (const k of tipos) {
+      const l = de(k, visibles);
+      q(`[data-caja="${k}"]`).hidden = !!elegido && elegido !== k;
+      const chip = q(`[data-caja-n="${k}"]`);
+      chip.textContent = String(l.length);
+      chip.className = `rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums ${de(k).length ? 'bg-warn/12 text-warn-fg' : 'bg-ok/12 text-ok-fg'}`;
+      q(`[data-lista="${k}"]`).innerHTML = l.map(item).join('');
+      q(`[data-lista="${k}"]`).hidden = !l.length;
+      q(`[data-vacio="${k}"]`).hidden = l.length > 0;
+      q(`[data-vacio-texto="${k}"]`).textContent = t && de(k).length ? `Ningún hallazgo coincide con “${t}”.` : tiposHallazgo[k].vacio;
+    }
+  }
+
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="tipo"]')) r.addEventListener('change', render);
+  q('[data-cajas]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-copiar]');
+    if (b) copiar(b.dataset.copiar!, b.dataset.copiar!.startsWith('TX-') ? 'Transacción' : 'source_id');
+  });
+  q('[data-recargar]').addEventListener('click', () => {
+    actualizado = new Date();
+    render();
+    avisar(hallazgos.length ? `Auditoría recargada: ${hallazgos.length} hallazgos.` : 'Auditoría recargada: sin hallazgos.');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscar.focus();
+    }
+  });
+  render();
+</script>

@@ -1,0 +1,210 @@
+---
+/**
+ * Configuración · Asistente (en NORIA: Administración → "Configuración", pestaña "Asistente").
+ * Igual que NORIA: "Asistente con Claude" (propone planes, explica órdenes, revisa cambios de plan y sugiere
+ * resoluciones de incidencias; nunca guarda nada por sí mismo; los cambios aplican de inmediato) con su estado;
+ * "Encender el asistente" (necesita una llave válida); tope de gasto mensual en USD (0 = sin tope; gastado este mes);
+ * tiempo máximo por consulta (10 a 600 s); la llave guardada (solo su final), reemplazarla, probarla o quitarla;
+ * Guardar y última modificación.
+ * Cambia la forma: el gasto del mes se ve como barra contra el tope; el estado dice "Sin llave" si está encendido
+ * sin llave; "Guardar" se activa con un cambio.
+ * Seguridad: la llave completa nunca se guarda en el navegador; solo sus últimos 4 caracteres.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { fieldClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, errorCampo, interruptor } from '../../components/directorio/estilos';
+
+const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40';
+---
+
+<Layout title="Asistente · Configuración · NORIA" description="Asistente con Claude.">
+  <AppShell>
+    <Pestanas actual="asistente" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <form data-asistente novalidate class:list={[ancho, 'grid items-start gap-3 lg:grid-cols-2']}>
+        <!-- Encendido y límites -->
+        <section aria-labelledby="a-titulo" class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-bg text-violet-fg"><Icon name="star" size={18} /></span>
+            <div class="min-w-0 flex-1">
+              <h2 id="a-titulo" class="m-0 flex flex-wrap items-center gap-2 text-[0.9375rem] font-semibold text-fg">Asistente con Claude <span data-chip></span></h2>
+              <p class="m-0 mt-1 text-xs leading-relaxed text-muted">Propone planes, explica órdenes, revisa cambios de plan y sugiere resoluciones de incidencias. Nunca guarda nada por sí mismo. Los cambios aplican de inmediato, sin reiniciar el servidor.</p>
+            </div>
+          </div>
+          <label class="relative flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3.5 py-3 transition hover:border-line-strong has-checked:border-brand/40 has-checked:bg-brand-tint">
+            <input type="checkbox" name="encendido" class="peer sr-only" /><span class:list={[interruptor, 'mt-0.5']}></span>
+            <span><span class="block text-[0.8125rem] font-semibold text-fg">Encender el asistente</span><span class="block text-xs text-fg-2">Necesita además una llave válida.</span></span>
+          </label>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[0.8125rem] font-medium text-fg-2">Tope de gasto mensual (USD)</span>
+              <span class="relative">
+                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted">US$</span>
+                <input name="tope" type="number" min="0" step="1" inputmode="decimal" class:list={[fieldClass, 'pl-11 tabular-nums']} />
+              </span>
+              <span class="text-xs text-muted">0 = sin tope.</span>
+              <p data-e="tope" hidden class={errorCampo}></p>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[0.8125rem] font-medium text-fg-2">Tiempo máximo por consulta (segundos)</span>
+              <input name="tiempo" type="number" min="10" max="600" step="1" inputmode="numeric" class:list={[fieldClass, 'tabular-nums']} />
+              <span class="text-xs text-muted">Entre 10 y 600.</span>
+              <p data-e="tiempo" hidden class={errorCampo}></p>
+            </label>
+          </div>
+          <div class="flex flex-col gap-1.5 rounded-lg border border-line bg-well px-3.5 py-3">
+            <p class="m-0 flex items-baseline justify-between gap-2 text-xs"><span class="text-fg-2">Gastado este mes</span><span data-gasto class="font-semibold text-fg tabular-nums"></span></p>
+            <div aria-hidden="true" class="h-1.5 overflow-hidden rounded-full bg-line"><div data-barra class="h-full rounded-full bg-violet-fg transition-[width]"></div></div>
+            <p data-gasto-nota class="m-0 text-[0.6875rem] text-muted"></p>
+          </div>
+        </section>
+
+        <!-- Llave -->
+        <section aria-labelledby="k-titulo" class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-warn/10 text-warn-fg"><Icon name="key" size={18} /></span>
+            <div class="min-w-0 flex-1">
+              <h2 id="k-titulo" data-llave-titulo class="m-0 text-[0.9375rem] font-semibold text-fg"></h2>
+              <p class="m-0 mt-1 text-xs leading-relaxed text-muted">Se guarda cifrada en el servidor y no se vuelve a mostrar.</p>
+            </div>
+          </div>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-[0.8125rem] font-medium text-fg-2">Llave nueva</span>
+            <input name="llave" type="password" autocomplete="off" spellcheck="false" placeholder="Escribe una llave nueva para reemplazarla" class:list={[fieldClass, 'font-mono']} />
+            <span class="text-xs text-muted">Déjala vacía para conservar la actual.</span>
+            <p data-e="llave" hidden class={errorCampo}></p>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-probar class:list={[accion, 'border-line-strong text-fg hover:bg-chip']}><Icon name="check" size={13} />Probar la llave actual</button>
+            <button type="button" data-quitar class:list={[accion, 'border-danger/50 text-danger-fg hover:bg-danger/10']}><Icon name="trash" size={13} />Quitar la llave guardada</button>
+          </div>
+          <p data-prueba hidden class="m-0 rounded-lg px-3 py-2 text-xs"></p>
+        </section>
+
+        <div class="flex flex-wrap items-center gap-3 lg:col-span-2">
+          <button type="submit" class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="save" size={15} />Guardar</button>
+          <span data-estado class="text-xs text-muted"></span>
+          <span data-modificado class="ml-auto text-xs text-muted"></span>
+        </div>
+      </form>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { leerAsistente, guardarAsistente } from '../../lib/configuracion';
+
+  const config = leerAsistente();
+  const form = q<HTMLFormElement>('[data-asistente]');
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const usd = (n: number) => `US$${n.toFixed(2)}`;
+  const fechaHora = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  const soloAdmin = () => {
+    if (puedeAdministrar()) return true;
+    avisar('Solo un administrador puede cambiar el asistente.');
+    return false;
+  };
+  const chip = (cls: string, txt: string) => `<span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${cls}"><span class="size-1.5 rounded-full bg-current"></span>${txt}</span>`;
+  const ahora = () => {
+    const d = new Date();
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
+  };
+
+  function pintarCampos() {
+    campo('encendido').checked = config.encendido;
+    campo('tope').value = String(config.tope);
+    campo('tiempo').value = String(config.tiempo);
+    campo('llave').value = '';
+  }
+
+  function render() {
+    const enc = campo('encendido').checked;
+    // Estado: necesita estar encendido y tener llave
+    q('[data-chip]').innerHTML = !config.encendido ? chip('bg-white/[0.04] text-muted', 'Apagado') : config.llaveFinal ? chip('bg-ok/10 text-ok-fg', 'Encendido') : chip('bg-warn/10 text-warn-fg', 'Sin llave');
+    q('[data-llave-titulo]').textContent = config.llaveFinal ? `Llave ····${config.llaveFinal} (de esta pantalla)` : 'Sin llave guardada';
+    q<HTMLButtonElement>('[data-probar]').disabled = !config.llaveFinal;
+    q<HTMLButtonElement>('[data-quitar]').disabled = !config.llaveFinal;
+    // Gasto contra el tope
+    const tope = Number(campo('tope').value);
+    q('[data-gasto]').textContent = tope > 0 ? `${usd(config.gastado)} de ${usd(tope)}` : usd(config.gastado);
+    const pct = tope > 0 ? Math.min(100, (config.gastado / tope) * 100) : 0;
+    q<HTMLElement>('[data-barra]').style.width = `${tope > 0 ? Math.max(pct, 1) : 0}%`;
+    q('[data-gasto-nota]').textContent = tope > 0 ? `${pct.toFixed(1)}% del tope. Al llegar al tope el asistente deja de responder hasta el mes siguiente.` : 'Sin tope: no hay límite de gasto.';
+    const cambio = enc !== config.encendido || Number(campo('tope').value) !== config.tope || Number(campo('tiempo').value) !== config.tiempo || campo('llave').value.trim() !== '';
+    q<HTMLButtonElement>('button[type=submit]', form).disabled = !cambio;
+    q('[data-estado]', form).textContent = cambio ? 'Hay cambios sin guardar.' : 'Sin cambios.';
+    q('[data-modificado]').textContent = `Última modificación: ${fechaHora(config.modificado)}`;
+  }
+
+  form.addEventListener('input', (e) => {
+    const n = (e.target as HTMLInputElement).name;
+    const p = form.querySelector<HTMLElement>(`[data-e="${n}"]`);
+    if (p) p.hidden = true;
+    render();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    const tope = Number(campo('tope').value);
+    const tiempo = Number(campo('tiempo').value);
+    const llave = campo('llave').value.trim();
+    const errores: Record<string, string> = {};
+    if (campo('tope').value.trim() === '' || !(tope >= 0)) errores.tope = 'Escribe un monto de 0 o más.';
+    if (!(Number.isInteger(tiempo) && tiempo >= 10 && tiempo <= 600)) errores.tiempo = 'Escribe un número entero entre 10 y 600.';
+    if (llave && (llave.length < 20 || /\s/.test(llave))) errores.llave = 'La llave no parece válida: revisa que esté completa y sin espacios.';
+    for (const p of qa<HTMLElement>('[data-e]', form)) {
+      p.hidden = !errores[p.dataset.e!];
+      p.textContent = errores[p.dataset.e!] ?? '';
+    }
+    const primero = Object.keys(errores)[0];
+    if (primero) return campo(primero).focus();
+    config.encendido = campo('encendido').checked;
+    config.tope = Math.round(tope * 100) / 100;
+    config.tiempo = tiempo;
+    // De la llave solo queda el final: la llave completa nunca se guarda en el navegador
+    if (llave) config.llaveFinal = llave.slice(-4);
+    config.modificado = ahora();
+    guardarAsistente(config);
+    pintarCampos();
+    q('[data-prueba]').hidden = true;
+    render();
+    avisar(config.encendido && !config.llaveFinal ? 'Se guardó. El asistente está encendido pero no tiene llave: no responderá hasta que agregues una.' : 'Se guardó la configuración del asistente.');
+  });
+
+  q('[data-probar]').addEventListener('click', () => {
+    const p = q('[data-prueba]');
+    p.hidden = false;
+    p.className = 'm-0 rounded-lg border border-info-line bg-info-bg px-3 py-2 text-xs text-sky-fg';
+    p.textContent = `La llave ····${config.llaveFinal} está guardada. La prueba con Claude la hace el servidor; en esta versión de FLUJO todavía no hay servidor.`;
+  });
+
+  q('[data-quitar]').addEventListener('click', async () => {
+    if (!soloAdmin()) return;
+    const ok = await confirmar({
+      titulo: 'Quitar la llave guardada',
+      mensaje: `Se borra la llave ····${config.llaveFinal}. ${config.encendido ? 'El asistente quedará encendido pero sin llave: no responderá hasta que agregues una nueva.' : ''}`,
+      aceptar: 'Quitar la llave',
+    });
+    if (!ok) return;
+    config.llaveFinal = null;
+    config.modificado = ahora();
+    guardarAsistente(config);
+    q('[data-prueba]').hidden = true;
+    render();
+    avisar('Se quitó la llave del asistente.');
+  });
+
+  pintarCampos();
+  render();
+</script>

@@ -1,0 +1,139 @@
+---
+/**
+ * Ventana "Nuevo usuario" (igual que NORIA): nombre completo, correo, departamento, rol (se elige después
+ * del departamento), aviso de que hereda los permisos del departamento y contraseña (mínimo 6 caracteres).
+ * El usuario nuevo queda como invitación pendiente hasta que confirma (pestaña Invitados).
+ * También sirve para "Editar usuario" (sin contraseña): se abre con el evento flujo:editar-usuario.
+ * Abre con cualquier botón [data-nuevo]. Al guardar avisa con flujo:usuarios.
+ */
+import Icon from '../Icon.astro';
+import { fieldClass, labelClass } from '../field';
+import { botonPrimario, botonSecundario, cerrar, errorCampo } from '../directorio/estilos';
+
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[28rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+---
+
+<dialog data-dlg-usuario aria-labelledby="fu-titulo" class={modal}>
+  <form data-form-usuario novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <div class="flex shrink-0 items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+      <Icon name="user" size={18} class="text-violet-fg" />
+      <h2 id="fu-titulo" data-fu-titulo class="m-0 flex-1 text-lg font-bold">Nuevo usuario</h2>
+      <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+    </div>
+    <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+      <label class={labelClass}><span>Nombre completo <span aria-hidden="true" class="text-danger-fg">*</span></span><input name="nombre" autocomplete="off" placeholder="Ej. Juan Pérez" class={fieldClass} /><p data-e="nombre" hidden class={errorCampo}></p></label>
+      <label class={labelClass}><span>Correo electrónico <span aria-hidden="true" class="text-danger-fg">*</span></span><input name="email" type="email" autocomplete="off" placeholder="Ej. juan.perez@empresa.com" class={fieldClass} /><p data-e="email" hidden class={errorCampo}></p></label>
+      <div class="grid gap-3.5 sm:grid-cols-2">
+        <label class={labelClass}>
+          <span>Departamento <span aria-hidden="true" class="text-danger-fg">*</span></span>
+          <select name="departamento" class={fieldClass}><option value="">Selecciona departamento</option></select>
+          <p data-e="departamento" hidden class={errorCampo}></p>
+        </label>
+        <label class={labelClass}>
+          <span>Rol <span aria-hidden="true" class="text-danger-fg">*</span></span>
+          <select name="rol" disabled class:list={[fieldClass, 'disabled:opacity-60']}><option value="">Primero elige un departamento</option></select>
+          <p data-e="rol" hidden class={errorCampo}></p>
+        </label>
+      </div>
+      <p data-fu-hereda class="m-0 flex items-start gap-2 rounded-lg border border-info-line bg-info-bg px-3 py-2.5 text-xs text-sky-fg">
+        <Icon name="info" size={14} class="mt-px shrink-0" />El nuevo usuario heredará automáticamente los permisos del departamento seleccionado. Podrás personalizarlos después.
+      </p>
+      <label data-fu-clave class={labelClass}><span>Contraseña <span aria-hidden="true" class="text-danger-fg">*</span></span><input name="clave" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class={fieldClass} /><p data-e="clave" hidden class={errorCampo}></p></label>
+    </div>
+    <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+      <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+      <button type="submit" data-fu-enviar class={botonPrimario}>Crear usuario</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { leerUsuarios, guardarUsuarios, leerInvitados, guardarInvitados, leerDepartamentos, registrar } from '../../lib/permisosDatos';
+  import { esc } from '../../lib/listaTesoreria';
+  import { roles, type Departamento, type Rol } from '../../data/permisos';
+
+  const dlg = q<HTMLDialogElement>('[data-dlg-usuario]');
+  const form = q<HTMLFormElement>('[data-form-usuario]');
+  const campo = <T extends HTMLElement = HTMLInputElement>(n: string) => form.elements.namedItem(n) as unknown as T;
+  const depto = campo<HTMLSelectElement>('departamento');
+  const rol = campo<HTMLSelectElement>('rol');
+  cerrables(dlg);
+  let editando = '';
+
+  // Igual que NORIA: el rol se elige después del departamento; si el departamento tiene niveles, el rol es el nivel
+  const rolSegunDepto = () => {
+    const d = leerDepartamentos().find((x) => x.nombre === depto.value);
+    const opciones = d?.niveles ? d.niveles.map((n) => n.nombre) : roles;
+    const antes = rol.value;
+    rol.innerHTML = `<option value="">${depto.value ? 'Selecciona rol' : 'Primero elige un departamento'}</option>` + (depto.value ? opciones.map((r) => `<option>${esc(r)}</option>`).join('') : '');
+    rol.disabled = !depto.value;
+    rol.value = opciones.includes(antes) ? antes : '';
+  };
+  depto.addEventListener('change', rolSegunDepto);
+
+  function abrir(id = '') {
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede crear o editar usuarios.');
+    editando = id;
+    form.reset();
+    // Los departamentos se pueden crear en la pestaña Departamentos
+    depto.innerHTML = '<option value="">Selecciona departamento</option>' + leerDepartamentos().map((d) => `<option>${esc(d.nombre)}</option>`).join('');
+    const u = id ? leerUsuarios().find((x) => x.id === id) : undefined;
+    q('[data-fu-titulo]').textContent = u ? 'Editar usuario' : 'Nuevo usuario';
+    q('[data-fu-enviar]').textContent = u ? 'Guardar cambios' : 'Crear usuario';
+    q('[data-fu-hereda]').hidden = !!u;
+    q('[data-fu-clave]').hidden = !!u;
+    if (u) {
+      campo('nombre').value = u.nombre;
+      campo('email').value = u.email;
+      depto.value = u.departamento;
+      rol.value = u.rol;
+    }
+    rolSegunDepto();
+    if (u) rol.value = u.rol;
+    for (const p of qa('[data-e]', form)) p.hidden = true;
+    dlg.showModal();
+    campo('nombre').focus();
+  }
+  for (const b of qa('[data-nuevo]')) b.addEventListener('click', () => abrir());
+  document.addEventListener('flujo:editar-usuario', (e) => abrir((e as CustomEvent<string>).detail));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const usuarios = leerUsuarios();
+    const invitados = leerInvitados();
+    const nombre = campo('nombre').value.trim();
+    const email = campo('email').value.trim().toLowerCase();
+    const clave = campo('clave').value;
+    const errores: Record<string, string> = {};
+    if (!nombre) errores.nombre = 'Escribe el nombre completo.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errores.email = 'Escribe un correo válido.';
+    else if (usuarios.some((u) => u.email === email && u.id !== editando) || (!editando && invitados.some((i) => i.email === email)))
+      errores.email = 'Ya hay un usuario o una invitación con ese correo.';
+    if (!depto.value) errores.departamento = 'Elige el departamento.';
+    if (!rol.value) errores.rol = 'Elige el rol.';
+    if (!editando && clave.length < 6) errores.clave = 'La contraseña debe tener al menos 6 caracteres.';
+    for (const p of qa('[data-e]', form)) {
+      p.hidden = !errores[p.dataset.e!];
+      p.textContent = errores[p.dataset.e!] ?? '';
+    }
+    const primero = Object.keys(errores)[0];
+    if (primero) return campo(primero).focus();
+    if (editando) {
+      const u = usuarios.find((x) => x.id === editando)!;
+      Object.assign(u, { nombre, email, departamento: depto.value as Departamento, rol: rol.value as Rol });
+      guardarUsuarios(usuarios);
+      registrar('usuario', 'Usuario actualizado', nombre, `Departamento: ${depto.value} | Rol: ${rol.value}`);
+      avisar('Usuario actualizado.');
+    } else {
+      invitados.unshift({ id: `i${Date.now()}`, nombre, email, departamento: depto.value as Departamento, rol: rol.value as Rol, enviada: new Date().toISOString(), envios: 1 });
+      guardarInvitados(invitados);
+      registrar('invitacion', 'Invitación enviada', email, `Nombre: ${nombre} | Departamento: ${depto.value} | Rol: ${rol.value}`);
+      avisar(`Se creó ${nombre}. Le llegó una invitación a ${email}; queda en Invitados hasta que la confirme.`);
+    }
+    dlg.close();
+    document.dispatchEvent(new CustomEvent('flujo:usuarios'));
+  });
+</script>

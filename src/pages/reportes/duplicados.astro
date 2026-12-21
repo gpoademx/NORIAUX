@@ -1,0 +1,269 @@
+---
+/**
+ * Reportes · Duplicados (en NORIA: Reportes → pestaña "Duplicados").
+ * Igual que NORIA: búsqueda por nombre, RFC o folio; los 4 conteos (grupos con posibles duplicados,
+ * registros involucrados, se pueden unificar, sólo comparten cuenta bancaria); "Unificar manualmente";
+ * filtro de coincidencia; cada grupo con su coincidencia ("Nombre parecido: A-C POLLO"), cuántos registros
+ * y de qué tipo, sus registros (folio copiable, nombre, RFC, tipo, estatus) y "Unificar".
+ * Cambia la forma: la coincidencia como segmentos con conteo y los grupos en una caja que se desplaza.
+ * No se vio en NORIA la ventana de "Unificar": aquí se elige cuál registro se queda.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import { tarjeta, ancho, campoBusqueda, botonBarra, botonPrimario, botonSecundario, grupoSegmentos, segmento, conteo, cerrar } from '../../components/directorio/estilos';
+import { coincidencias } from '../../lib/entidades';
+
+const kpis = [
+  { clave: 'grupos', nombre: 'Grupos con posibles duplicados', punto: 'bg-brand' },
+  { clave: 'registros', nombre: 'Registros involucrados', punto: 'bg-fg-2' },
+  { clave: 'unificables', nombre: 'Se pueden unificar', punto: 'bg-ok' },
+  { clave: 'cuenta', nombre: 'Sólo comparten cuenta bancaria', punto: 'bg-sky' },
+];
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[34rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+---
+
+<Layout title="Duplicados · Reportes · NORIA" description="Posibles registros duplicados en el directorio.">
+  <AppShell>
+    <Pestanas actual="duplicados" descripcion="Posibles registros duplicados en el directorio.">
+      <button type="button" data-manual class={botonBarra}><Icon name="branch" size={15} />Unificar manualmente</button>
+    </Pestanas>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_16rem]">
+            <span class="sr-only">Buscar duplicados</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Nombre, RFC o folio" class={campoBusqueda} />
+          </label>
+          <fieldset class="m-0 flex max-w-full min-w-0 border-0 p-0">
+            <legend class="sr-only">Coincidencia</legend>
+            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+              <label class={segmento}><input type="radio" name="por" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
+              {Object.entries(coincidencias).map(([k, c]) => <label class={segmento}><input type="radio" name="por" value={k} class="sr-only" />{c.nombre}<span data-cuenta={k} class={conteo} /></label>)}
+            </span>
+          </fieldset>
+        </div>
+
+        <ul aria-label="Conteos" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 sm:grid-cols-4 sm:divide-x sm:divide-line-soft']}>
+          {
+            kpis.map((k) => (
+              <li class="min-w-0 px-4 py-3">
+                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 rounded-full', k.punto]} />{k.nombre}</span>
+                <span data-kpi={k.clave} class="mt-0.5 block text-base font-semibold tabular-nums" />
+              </li>
+            ))
+          }
+        </ul>
+
+        <section aria-label="Grupos de posibles duplicados" class:list={[tarjeta, 'overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="h-full overflow-y-auto overscroll-contain p-3">
+            <ul data-grupos class="m-0 flex list-none flex-col gap-3 p-0"></ul>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-ok/12 text-ok-fg"><Icon name="check" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Unificar (de un grupo o manual) -->
+    <dialog data-dlg aria-labelledby="u-titulo" class={modal}>
+      <form data-form class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="u-titulo" data-titulo class="m-0 text-lg font-bold">Unificar registros</h2>
+            <p data-subtitulo class="m-0 mt-0.5 text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
+          <div data-zona-buscar class="flex flex-col gap-2">
+            <label class="relative">
+              <span class="sr-only">Buscar registros</span>
+              <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+              <input type="search" data-m-buscar autocomplete="off" placeholder="Busca por nombre, RFC o folio para agregar" class={campoBusqueda} />
+            </label>
+            <ul data-m-resultados class="m-0 flex list-none flex-col gap-1 p-0"></ul>
+          </div>
+          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend class="mb-2 text-xs font-semibold text-fg-2">¿Cuál se queda?</legend>
+            <ul data-opciones class="m-0 flex list-none flex-col gap-2 p-0"></ul>
+          </fieldset>
+          <p data-u-error hidden class="m-0 rounded-lg border border-warn/40 bg-warn-bg/40 px-3 py-2 text-xs text-warn-fg"></p>
+        </div>
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-enviar disabled class={botonPrimario}><Icon name="branch" size={16} />Unificar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, cerrables, coincide, copiar, puedeAdministrar } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { leerEntidades, buscarDuplicados, coincidencias, leerUniones, guardarUniones, type Entidad, type GrupoDuplicado } from '../../lib/entidades';
+
+  const USUARIO = 'Paola Felix';
+  let entidades = leerEntidades();
+  let grupos = buscarDuplicados(entidades);
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const por = () => q<HTMLInputElement>('input[name="por"]:checked').value;
+
+  const copiable = (folio: string) =>
+    `<button type="button" data-copiar="${esc(folio)}" title="Copiar folio" class="group/c inline-flex cursor-pointer items-center gap-1.5 rounded font-mono text-xs text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(folio)}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5 text-muted opacity-60 group-hover/c:opacity-100"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>`;
+  const estatus = (e: Entidad) =>
+    e.activo
+      ? '<span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Activa</span>'
+      : '<span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
+  const valorTxt = (g: GrupoDuplicado) => (g.por === 'cuenta' ? g.valor.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4') : g.valor);
+  const tipos = (g: GrupoDuplicado) => [...new Set(g.registros.map((r) => r.tipo))].join(' y ');
+
+  function render() {
+    const t = buscar.value.trim();
+    const base = grupos.filter((g) => !t || g.registros.some((r) => coincide(t, [r.nombre, r.rfc, r.folio])));
+    q('[data-cuenta=""]').textContent = String(base.length);
+    for (const el of qa('[data-cuenta]')) if (el.dataset.cuenta) el.textContent = String(base.filter((g) => g.por === el.dataset.cuenta).length);
+    // Los conteos de arriba son del directorio completo, como en NORIA
+    q('[data-kpi="grupos"]').textContent = String(grupos.length);
+    q('[data-kpi="registros"]').textContent = String(new Set(grupos.flatMap((g) => g.registros.map((r) => r.folio))).size);
+    q('[data-kpi="unificables"]').innerHTML = `<span class="text-ok-fg">${grupos.filter((g) => g.unificable).length}</span>`;
+    q('[data-kpi="cuenta"]').innerHTML = `<span class="text-sky-fg">${grupos.filter((g) => g.por === 'cuenta').length}</span>`;
+    const lista = base.filter((g) => !por() || g.por === por());
+    q('[data-grupos]').innerHTML = lista
+      .map(
+        (g) => `<li class="overflow-hidden rounded-xl border border-line bg-well">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line-soft px-4 py-2.5">
+            <span class="inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium ${coincidencias[g.por].chip}">${coincidencias[g.por].nombre}: <span class="ml-1 ${g.por === 'nombre' ? '' : 'font-mono'}">${esc(valorTxt(g))}</span></span>
+            <span class="text-[0.6875rem] text-muted">${g.registros.length} registros · ${tipos(g)}</span>
+            <span class="ml-auto"></span>
+            ${
+              g.unificable
+                ? `<button type="button" data-unificar="${esc(g.id)}" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong px-3 text-xs font-medium text-fg transition hover:border-brand-ring hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6c6 0 8 2 8 6"/></svg>Unificar</button>`
+                : '<span class="text-[0.6875rem] text-muted">Solo comparten cuenta bancaria</span>'
+            }
+          </div>
+          <table class="w-full border-collapse text-[0.8125rem]"><tbody class="divide-y divide-line-soft">
+            ${g.registros
+              .map(
+                (r) => `<tr><td class="w-32 px-4 py-2">${copiable(r.folio)}</td><td class="px-3 py-2 font-medium text-fg">${esc(r.nombre)}</td><td class="w-40 px-3 py-2 font-mono text-xs text-fg-2">${esc(r.rfc || '—')}</td><td class="w-28 px-3 py-2 text-fg-2">${r.tipo}</td><td class="w-24 px-3 py-2">${estatus(r)}</td></tr>`,
+              )
+              .join('')}
+          </tbody></table>
+        </li>`,
+      )
+      .join('');
+    q('[data-vacio]').hidden = lista.length > 0;
+    q('[data-vacio-texto]').textContent = t ? `No hay posibles duplicados que coincidan con “${t}”.` : 'No hay posibles duplicados con esta coincidencia.';
+  }
+
+  // ---------- Unificar ----------
+  const dlg = q<HTMLDialogElement>('[data-dlg]');
+  const form = q<HTMLFormElement>('[data-form]');
+  cerrables(dlg);
+  let elegidos: Entidad[] = [];
+  let manual = false;
+  const mBuscar = q<HTMLInputElement>('[data-m-buscar]');
+
+  function opciones() {
+    const queda = q<HTMLInputElement>('input[name="queda"]:checked', form)?.value;
+    q('[data-opciones]').innerHTML = elegidos.length
+      ? elegidos
+          .map(
+            (r, i) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-2.5 transition hover:border-line-strong has-checked:border-brand has-checked:bg-brand-tint">
+              <input type="radio" name="queda" value="${esc(r.folio)}" ${queda === r.folio || (!queda && i === 0) ? 'checked' : ''} class="size-4 accent-brand" />
+              <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(r.nombre)}</span><span class="block text-[0.6875rem] text-muted"><span class="font-mono">${esc(r.folio)}</span> · ${esc(r.rfc || 'Sin RFC')} · ${r.tipo}</span></span>
+              ${manual ? `<button type="button" data-quitar="${esc(r.folio)}" aria-label="Quitar ${esc(r.nombre)}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="size-3.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
+            </label></li>`,
+          )
+          .join('')
+      : '<li class="rounded-lg border border-dashed border-line-strong px-3 py-3 text-xs text-muted">Agrega al menos dos registros del mismo tipo.</li>';
+    const tiposDistintos = new Set(elegidos.map((r) => r.tipo)).size > 1;
+    const error = q('[data-u-error]');
+    error.hidden = !tiposDistintos;
+    error.textContent = 'Solo se unifican registros del mismo tipo.';
+    q<HTMLButtonElement>('[data-enviar]').disabled = elegidos.length < 2 || tiposDistintos;
+    const queSe = q<HTMLInputElement>('input[name="queda"]:checked', form);
+    q('[data-subtitulo]').textContent =
+      elegidos.length >= 2 && queSe
+        ? `Se queda ${elegidos.find((r) => r.folio === queSe.value)!.folio}; ${elegidos.length === 2 ? 'el otro se une' : 'los demás se unen'} a él.`
+        : 'Elige el registro que se queda; los demás se unen a él.';
+  }
+  function resultados() {
+    const t = mBuscar.value.trim();
+    const ya = new Set(elegidos.map((r) => r.folio));
+    const encontrados = t ? entidades.filter((e) => !e.unificadaEn && !ya.has(e.folio) && coincide(t, [e.nombre, e.rfc, e.folio])).slice(0, 6) : [];
+    q('[data-m-resultados]').innerHTML = encontrados
+      .map(
+        (e) => `<li><button type="button" data-agregar="${esc(e.folio)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] text-fg">${esc(e.nombre)}</span><span class="block text-[0.6875rem] text-muted"><span class="font-mono">${esc(e.folio)}</span> · ${esc(e.rfc || 'Sin RFC')} · ${e.tipo}</span></span>
+          <span class="text-xs font-semibold text-brand-soft">Agregar</span></button></li>`,
+      )
+      .join('') || (t ? '<li class="px-3 py-2 text-xs text-muted">Sin resultados.</li>' : '');
+  }
+  function abrir(g: GrupoDuplicado | null) {
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede unificar registros.');
+    manual = !g;
+    elegidos = g ? [...g.registros] : [];
+    q('[data-titulo]').textContent = manual ? 'Unificar manualmente' : 'Unificar registros';
+    q('[data-zona-buscar]').hidden = !manual;
+    mBuscar.value = '';
+    resultados();
+    q('[data-opciones]').innerHTML = '';
+    opciones();
+    dlg.showModal();
+    (manual ? mBuscar : q<HTMLElement>('input[name="queda"]', form)).focus();
+  }
+
+  q('[data-grupos]').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const c = t.closest<HTMLElement>('[data-copiar]');
+    if (c) return copiar(c.dataset.copiar!, 'Folio');
+    const u = t.closest<HTMLElement>('[data-unificar]');
+    if (u) abrir(grupos.find((g) => g.id === u.dataset.unificar)!);
+  });
+  q('[data-manual]').addEventListener('click', () => abrir(null));
+  mBuscar.addEventListener('input', resultados);
+  q('[data-m-resultados]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-agregar]');
+    if (!b) return;
+    elegidos.push(entidades.find((x) => x.folio === b.dataset.agregar)!);
+    mBuscar.value = '';
+    resultados();
+    opciones();
+    mBuscar.focus();
+  });
+  q('[data-opciones]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]');
+    if (!b) return;
+    e.preventDefault();
+    elegidos = elegidos.filter((r) => r.folio !== b.dataset.quitar);
+    opciones();
+  });
+  q('[data-opciones]').addEventListener('change', opciones);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const queda = q<HTMLInputElement>('input[name="queda"]:checked', form).value;
+    const une = elegidos.map((r) => r.folio).filter((f) => f !== queda);
+    guardarUniones([...leerUniones(), { queda, une, fecha: new Date().toISOString(), por: USUARIO }]);
+    entidades = leerEntidades();
+    grupos = buscarDuplicados(entidades);
+    dlg.close();
+    render();
+    avisar(`${une.join(', ')} ${une.length === 1 ? 'quedó unificado' : 'quedaron unificados'} en ${queda}.`);
+  });
+
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="por"]')) r.addEventListener('change', render);
+  render();
+</script>

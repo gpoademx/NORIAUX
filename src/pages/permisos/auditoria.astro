@@ -1,0 +1,163 @@
+---
+/**
+ * Permisos · Auditoría (en NORIA: "Administración de Permisos" → pestaña "Auditoría").
+ * Igual que NORIA: filtrar por categoría (Departamento, Usuario, Invitación); buscar acción, usuario o detalle;
+ * "N entradas encontradas"; "Limpiar vista"; cada entrada con fecha, categoría, acción, objetivo, detalle y "Por".
+ * Cambia la forma: las categorías son segmentos con conteo; las entradas van en una tabla agrupada por día
+ * (en NORIA era una tarjeta por entrada); los cambios "false → true" se leen como "No → Sí".
+ * Lo que se cambia en Usuarios, Invitados y Departamentos queda registrado aquí.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Pestanas from '../../components/permisos/Pestanas.astro';
+import { tarjeta, ancho, campoBusqueda, grupoSegmentos, segmento, conteo } from '../../components/directorio/estilos';
+import { categorias } from '../../data/auditoriaPermisos';
+
+const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<Layout title="Auditoría · Permisos · NORIA" description="Auditoría de permisos.">
+  <AppShell>
+    <Pestanas actual="auditoria" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_18rem]">
+            <span class="sr-only">Buscar en auditoría</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Buscar acción, usuario, detalle…" class={campoBusqueda} />
+          </label>
+          <fieldset class="m-0 flex border-0 p-0">
+            <legend class="sr-only">Categoría</legend>
+            <span class={grupoSegmentos}>
+              <label class={segmento}><input type="radio" name="categoria" value="" checked class="sr-only" />Todas<span data-cuenta="" class={conteo}></span></label>
+              {
+                Object.entries(categorias).map(([k, c]) => (
+                  <label class={segmento}>
+                    <input type="radio" name="categoria" value={k} class="sr-only" />
+                    <span aria-hidden="true" class:list={['mr-1.5 size-1.5 rounded-full', c.punto]} />
+                    {c.nombre}
+                    <span data-cuenta={k} class={conteo} />
+                  </label>
+                ))
+              }
+            </span>
+          </fieldset>
+        </div>
+
+        <section aria-labelledby="a-total" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 py-2">
+            <p id="a-total" data-total class="m-0 text-xs text-muted"></p>
+            <button type="button" data-limpiar hidden class="cursor-pointer rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Limpiar vista</button>
+          </div>
+          <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+            <table class="w-full min-w-[58rem] table-fixed border-collapse text-[0.8125rem]">
+              <colgroup><col class="w-24" /><col class="w-36" /><col /><col class="w-60" /><col class="w-36" /></colgroup>
+              <thead>
+                <tr><th class={enc}>Hora</th><th class={enc}>Categoría</th><th class={enc}>Acción</th><th class={enc}>Objetivo</th><th class={enc}>Por</th></tr>
+              </thead>
+              <tbody data-filas></tbody>
+            </table>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { coincide } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { categorias, type Categoria, type EntradaAuditoria } from '../../data/auditoriaPermisos';
+  import { leerAuditoria } from '../../lib/permisosDatos';
+
+  let lista: EntradaAuditoria[] = [];
+  const cargar = () => (lista = leerAuditoria().sort((a, b) => b.fecha.localeCompare(a.fecha)));
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const categoria = () => q<HTMLInputElement>('input[name="categoria"]:checked').value as Categoria | '';
+  const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  const dos = (n: number) => String(n).padStart(2, '0');
+  const fechaDe = (d: Date) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+  const hoy = fechaDe(new Date());
+  const ayer = fechaDe(new Date(Date.now() - 864e5));
+  const dia = (d: string) => {
+    const txt = new Date(`${d}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return d === hoy ? `Hoy · ${txt}` : d === ayer ? `Ayer · ${txt}` : txt;
+  };
+  const sino = (v: string) => (v === 'true' ? 'Sí' : v === 'false' ? 'No' : v);
+  /** "Módulo: X | Ver: false → true" → partes legibles */
+  function detalle(texto: string) {
+    if (!texto) return '';
+    return texto
+      .split(' | ')
+      .map((parte) => {
+        const cambio = parte.match(/^(.+?): (.+) → (.+)$/);
+        if (cambio) {
+          const [, campo, antes, despues] = cambio;
+          const color = despues === 'true' ? 'text-ok-fg' : despues === 'false' ? 'text-danger-fg' : 'text-fg';
+          return `<span>${esc(campo)}: <span class="text-muted line-through">${esc(sino(antes))}</span> → <span class="font-semibold ${color}">${esc(sino(despues))}</span></span>`;
+        }
+        const i = parte.indexOf(': ');
+        return i > 0 ? `<span><span class="text-muted">${esc(parte.slice(0, i))}:</span> ${esc(parte.slice(i + 2))}</span>` : `<span>${esc(parte)}</span>`;
+      })
+      .join('<span aria-hidden="true" class="text-line-strong">·</span>');
+  }
+
+  function render() {
+    const t = buscar.value.trim();
+    const base = lista.filter((e) => !t || coincide(t, [e.accion, e.objetivo, e.detalle, e.por, categorias[e.categoria].nombre]));
+    for (const el of qa('[data-cuenta]')) el.textContent = String(base.filter((e) => !el.dataset.cuenta || e.categoria === el.dataset.cuenta).length);
+    const c = categoria();
+    const visibles = base.filter((e) => !c || e.categoria === c);
+    q('[data-total]').innerHTML = `<span class="font-semibold text-fg">${visibles.length} ${visibles.length === 1 ? 'entrada encontrada' : 'entradas encontradas'}</span>`;
+    q('[data-limpiar]').hidden = !t && !c;
+    let html = '';
+    let actual = '';
+    for (const e of visibles) {
+      const d = e.fecha.slice(0, 10);
+      if (d !== actual) {
+        actual = d;
+        const n = visibles.filter((x) => x.fecha.startsWith(d)).length;
+        html += `<tr><th colspan="5" class="sticky top-[2.3rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-semibold text-fg-2 first-letter:uppercase">${dia(d)} <span class="font-normal text-muted">· ${n} ${n === 1 ? 'entrada' : 'entradas'}</span></th></tr>`;
+      }
+      const cat = categorias[e.categoria];
+      html += `<tr class="border-b border-line-soft align-top transition-colors hover:bg-white/[0.02]">
+        <td class="px-3 py-2.5 text-xs whitespace-nowrap text-fg-2 tabular-nums">${hora(e.fecha)}</td>
+        <td class="px-3 py-2.5"><span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${cat.chip}"><span class="size-1.5 rounded-full bg-current"></span>${cat.nombre}</span></td>
+        <td class="px-3 py-2.5"><span class="block font-medium text-fg">${esc(e.accion)}</span>${e.detalle ? `<span class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-2">${detalle(e.detalle)}</span>` : ''}</td>
+        <td class="px-3 py-2.5"><span class="block truncate text-fg-2" title="${esc(e.objetivo)}">${esc(e.objetivo)}</span></td>
+        <td class="px-3 py-2.5"><span class="block truncate text-fg-2">${esc(e.por)}</span></td>
+      </tr>`;
+    }
+    q('[data-filas]').innerHTML = html;
+    q('[data-vacio]').hidden = visibles.length > 0;
+    q('[data-vacio-texto]').textContent = t ? `No hay entradas que coincidan con “${t}”.` : 'No hay entradas en esta categoría.';
+  }
+
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="categoria"]')) r.addEventListener('change', render);
+  q('[data-limpiar]').addEventListener('click', () => {
+    buscar.value = '';
+    q<HTMLInputElement>('input[name="categoria"][value=""]').checked = true;
+    render();
+  });
+  document.addEventListener('flujo:auditoria-permisos', () => {
+    cargar();
+    render();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscar.focus();
+    }
+  });
+  cargar();
+  render();
+</script>

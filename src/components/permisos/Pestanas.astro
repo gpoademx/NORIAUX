@@ -1,0 +1,34 @@
+---
+/** Encabezado de Permisos: Usuarios, Invitados, Departamentos y Auditoría (como en NORIA). */
+import EncabezadoPestanas from '../EncabezadoPestanas.astro';
+import { pestanasPermisos } from './lista';
+
+interface Props {
+  actual: string;
+  descripcion?: string;
+}
+const { actual, descripcion = 'Gestiona accesos por departamento, usuario y consulta la auditoría.' } = Astro.props;
+const activa = pestanasPermisos.find((p) => p.slug === actual) ?? pestanasPermisos[0];
+---
+
+<EncabezadoPestanas titulo="Permisos" etiqueta="Secciones de permisos" {descripcion} pestanas={pestanasPermisos} actual={activa.href}>
+  <slot />
+</EncabezadoPestanas>
+
+<script>
+  // Cuántas invitaciones siguen pendientes, junto al nombre de la pestaña (como en NORIA)
+  // y cuántas entradas tiene la auditoría
+  import { leerInvitados, leerAuditoria } from '../../lib/permisosDatos';
+  function marca(href: string, n: number, color: string) {
+    const pestana = document.querySelector<HTMLElement>(`[data-pestanas] a[href="${href}"] span:last-child`);
+    if (!pestana) return;
+    pestana.querySelector('[data-n]')?.remove();
+    if (n) pestana.insertAdjacentHTML('beforeend', `<span data-n class="ml-1.5 rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums ${color}">${n}</span>`);
+  }
+  const invitados = () => marca('/permisos/invitados', leerInvitados().length, 'bg-warn/15 text-warn-fg');
+  const auditoria = () => marca('/permisos/auditoria', leerAuditoria().length, 'bg-violet-bg text-violet-fg');
+  invitados();
+  auditoria();
+  document.addEventListener('flujo:invitados', invitados);
+  document.addEventListener('flujo:auditoria-permisos', auditoria);
+</script>

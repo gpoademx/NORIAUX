@@ -1,0 +1,178 @@
+---
+/**
+ * Reportes · Entidades (en NORIA: Reportes → pestaña "Entidades").
+ * Igual que NORIA: el directorio de entidades con su folio y tipo; búsqueda por folio, nombre o RFC;
+ * filtro de tipo y de estatus (por omisión, sólo activas); conteo; tabla Folio (copiable, ordenable),
+ * Nombre, Tipo, RFC, Grupo y Estatus; "Exportar CSV".
+ * Cambia la forma: tipo y estatus como segmentos con su conteo, y todas las columnas se pueden ordenar.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import { tarjeta, ancho, campoBusqueda, botonBarra, grupoSegmentos, segmento, conteo } from '../../components/directorio/estilos';
+import { tiposEntidad } from '../../lib/entidades';
+
+const columnas = [
+  { clave: 'folio', nombre: 'Folio' },
+  { clave: 'nombre', nombre: 'Nombre' },
+  { clave: 'tipo', nombre: 'Tipo' },
+  { clave: 'rfc', nombre: 'RFC' },
+  { clave: 'grupo', nombre: 'Grupo' },
+  { clave: 'activo', nombre: 'Estatus' },
+];
+const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas', Proveedor: 'Proveedores', Sindicato: 'Sindicatos', Comisionista: 'Comisionistas' };
+---
+
+<Layout title="Entidades · Reportes · NORIA" description="Directorio de entidades con su folio y tipo.">
+  <AppShell>
+    <Pestanas actual="entidades" descripcion="Directorio de entidades con su folio y tipo.">
+      <button type="button" data-exportar class={botonBarra}><Icon name="file" size={15} />Exportar CSV</button>
+    </Pestanas>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_16rem]">
+            <span class="sr-only">Buscar entidades</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Folio, nombre o RFC" class={campoBusqueda} />
+          </label>
+          <fieldset class="m-0 flex max-w-full min-w-0 border-0 p-0">
+            <legend class="sr-only">Tipo</legend>
+            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+              <label class={segmento}><input type="radio" name="tipo" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
+              {tiposEntidad.map((t) => <label class={segmento}><input type="radio" name="tipo" value={t} class="sr-only" />{plural[t]}<span data-cuenta={t} class={conteo} /></label>)}
+            </span>
+          </fieldset>
+          <fieldset class="m-0 flex border-0 p-0">
+            <legend class="sr-only">Estatus</legend>
+            <span class={grupoSegmentos}>
+              <label class={segmento}><input type="radio" name="estatus" value="activas" checked class="sr-only" />Sólo activas</label>
+              <label class={segmento}><input type="radio" name="estatus" value="inactivas" class="sr-only" />Inactivas</label>
+              <label class={segmento}><input type="radio" name="estatus" value="" class="sr-only" />Todas</label>
+            </span>
+          </fieldset>
+        </div>
+
+        <section aria-labelledby="t-cuenta" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <h2 id="t-cuenta" data-total class="m-0 shrink-0 border-b border-line-soft px-4 py-2 text-[0.8125rem] font-semibold"></h2>
+          <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+            <table class="w-full min-w-[52rem] border-collapse text-[0.8125rem]">
+              <thead>
+                <tr>
+                  {
+                    columnas.map((c) => (
+                      <th aria-sort={c.clave === 'folio' ? 'ascending' : 'none'} class="sticky top-0 z-10 bg-panel-hi p-0 text-left">
+                        <button type="button" data-orden={c.clave} class="group/o flex w-full cursor-pointer items-center gap-1 px-3 py-2.5 text-xs font-medium whitespace-nowrap text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-ring">
+                          {c.nombre}
+                          <span data-flecha aria-hidden="true" class="text-[0.6875rem] text-brand-soft"></span>
+                        </button>
+                      </th>
+                    ))
+                  }
+                </tr>
+              </thead>
+              <tbody data-filas class="divide-y divide-line-soft"></tbody>
+            </table>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, coincide, copiar } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { descargarCsv, hoy } from '../../lib/exportar';
+  import { leerEntidades, type Entidad } from '../../lib/entidades';
+
+  const entidades = leerEntidades();
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const valor = (n: string) => q<HTMLInputElement>(`input[name="${n}"]:checked`).value;
+  let orden: keyof Entidad = 'folio';
+  let asc = true;
+
+  const estatus = (e: Entidad) =>
+    e.unificadaEn
+      ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-violet-bg/60 px-2 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-violet-fg" title="Unificada en ${esc(e.unificadaEn)}"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Unificada</span>`
+      : e.activo
+        ? '<span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Activa</span>'
+        : '<span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
+
+  function filtradas() {
+    const t = buscar.value.trim();
+    const est = valor('estatus');
+    return entidades.filter((e) => (!t || coincide(t, [e.folio, e.nombre, e.rfc])) && (!est || (est === 'activas') === e.activo));
+  }
+  function render() {
+    const base = filtradas();
+    // Conteo por tipo con la búsqueda y el estatus aplicados
+    q('[data-cuenta=""]').textContent = String(base.length);
+    for (const el of qa('[data-cuenta]')) if (el.dataset.cuenta) el.textContent = String(base.filter((e) => e.tipo === el.dataset.cuenta).length);
+    const tipo = valor('tipo');
+    const lista = base
+      .filter((e) => !tipo || e.tipo === tipo)
+      .sort((a, b) => String(a[orden] ?? '').localeCompare(String(b[orden] ?? ''), 'es', { numeric: true }) * (asc ? 1 : -1));
+    q('[data-total]').textContent = `${lista.length.toLocaleString('es-MX')} ${lista.length === 1 ? 'entidad' : 'entidades'}`;
+    q('[data-filas]').innerHTML = lista
+      .map(
+        (e) => `<tr class="transition-colors hover:bg-white/[0.03]">
+          <td class="px-3 py-2"><button type="button" data-copiar="${esc(e.folio)}" title="Copiar folio" class="group/c inline-flex cursor-pointer items-center gap-1.5 rounded font-mono text-xs text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(e.folio)}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5 text-muted opacity-60 group-hover/c:opacity-100"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></td>
+          <td class="max-w-[28rem] px-3 py-2"><span class="block truncate font-medium text-fg" title="${esc(e.nombre)}">${esc(e.nombre)}</span></td>
+          <td class="px-3 py-2 text-fg-2">${e.tipo}</td>
+          <td class="px-3 py-2 font-mono text-xs text-fg-2">${esc(e.rfc || '—')}</td>
+          <td class="max-w-48 px-3 py-2 text-xs"><span class="block truncate ${e.grupo ? 'text-fg-2' : 'text-muted'}">${esc(e.grupo ?? '—')}</span></td>
+          <td class="px-3 py-2">${estatus(e)}</td>
+        </tr>`,
+      )
+      .join('');
+    q('[data-vacio]').hidden = lista.length > 0;
+    q('[data-vacio-texto]').textContent = buscar.value.trim() ? `No hay entidades que coincidan con “${buscar.value.trim()}”.` : 'No hay entidades con estos filtros.';
+    for (const b of qa('[data-orden]')) {
+      const activo = b.dataset.orden === orden;
+      q('[data-flecha]', b).textContent = activo ? (asc ? '↑' : '↓') : '';
+      b.closest('th')!.setAttribute('aria-sort', activo ? (asc ? 'ascending' : 'descending') : 'none');
+      b.classList.toggle('text-fg', activo);
+    }
+    return lista;
+  }
+
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="tipo"], input[name="estatus"]')) r.addEventListener('change', render);
+  for (const b of qa('[data-orden]'))
+    b.addEventListener('click', () => {
+      const c = b.dataset.orden as keyof Entidad;
+      asc = c === orden ? !asc : true;
+      orden = c;
+      render();
+    });
+  q('[data-filas]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-copiar]');
+    if (b) copiar(b.dataset.copiar!, 'Folio');
+  });
+  q('[data-exportar]').addEventListener('click', () => {
+    const lista = render();
+    descargarCsv(
+      `entidades-${hoy()}.csv`,
+      ['Folio', 'Nombre', 'Tipo', 'RFC', 'Grupo', 'Estatus'],
+      lista.map((e) => [e.folio, e.nombre, e.tipo, e.rfc, e.grupo ?? '', e.unificadaEn ? `Unificada en ${e.unificadaEn}` : e.activo ? 'Activa' : 'Inactiva']),
+    );
+    avisar(`Se descargaron ${lista.length} entidades.`);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscar.focus();
+    }
+  });
+  render();
+</script>

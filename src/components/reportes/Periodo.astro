@@ -1,0 +1,91 @@
+---
+/**
+ * Esqueleto común de Utilidad ADEMEX, Retenciones entre empresas y Comisiones por comisionista
+ * (en NORIA las tres tienen la misma barra: Desde, Hasta, Moneda, Estado, Buscar orden o cliente,
+ * Empresa o Comisionista, Exportar reporte Excel y Actualizar).
+ * Aquí: período y búsqueda a la vista; moneda, estado y empresa en "Filtros"; la explicación de NORIA
+ * bajo la barra; los totales en una franja; la tabla se desplaza sola.
+ * La lógica vive en lib/reportePeriodo.ts.
+ */
+import Icon from '../Icon.astro';
+import { fieldClass, labelClass } from '../field';
+import { tarjeta, ancho, campoBusqueda, botonBarra } from '../directorio/estilos';
+
+interface Props {
+  /** "Empresa" o "Comisionista" */
+  entidad: string;
+  opciones: string[];
+  explicacion: string;
+  kpis: { clave: string; nombre: string; punto: string }[];
+  encabezados: { nombre: string; derecha?: boolean }[];
+}
+const { entidad, opciones, explicacion, kpis, encabezados } = Astro.props;
+const sel = [fieldClass, 'h-9 text-[0.8125rem]'];
+const fecha = 'h-10 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg scheme-dark outline-none transition hover:border-line-strong focus:border-brand-ring';
+const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+  <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
+      <div role="group" aria-label="Período" class="flex items-center gap-1.5">
+        <label><span class="sr-only">Desde</span><input type="date" data-desde class={fecha} /></label>
+        <span class="text-xs text-muted">a</span>
+        <label><span class="sr-only">Hasta</span><input type="date" data-hasta class={fecha} /></label>
+      </div>
+      <label class="relative min-w-0 flex-[1_1_16rem]">
+        <span class="sr-only">Buscar orden o cliente</span>
+        <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+        <input type="search" data-buscar autocomplete="off" placeholder="Orden o cliente" class={campoBusqueda} />
+      </label>
+      <details data-filtros class="group/f sm:relative">
+        <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
+          <Icon name="sliders" size={15} />
+          Filtros
+          <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+        </summary>
+        <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-72">
+          <label class={labelClass}><span>Moneda</span><select data-moneda class:list={sel}><option>MXN</option><option>USD</option></select></label>
+          <label class={labelClass}>
+            <span>Estado</span>
+            <select data-estado class:list={sel}>
+              <option value="aprobadas">Aprobadas y completadas</option>
+              <option value="pendientes">Pendientes</option>
+              <option value="todas">Todas (sin canceladas ni rechazadas)</option>
+            </select>
+          </label>
+          <label class={labelClass}><span>{entidad}</span><select data-entidad class:list={sel}><option value="">Todos</option>{opciones.map((o) => <option>{o}</option>)}</select></label>
+          <button type="button" data-quitar-filtros class="cursor-pointer self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar filtros</button>
+        </div>
+      </details>
+    </div>
+
+    <p class="m-0 flex shrink-0 items-start gap-2 text-xs text-muted"><Icon name="info" size={14} class="mt-px shrink-0" />{explicacion}</p>
+
+    <ul aria-label="Totales" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 sm:divide-x sm:divide-line-soft', kpis.length === 4 ? 'sm:grid-cols-4' : kpis.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2']}>
+      {
+        kpis.map((k) => (
+          <li class="min-w-0 px-4 py-3">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 rounded-full', k.punto]} />{k.nombre}</span>
+            <span data-kpi={k.clave} class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums" />
+          </li>
+        ))
+      }
+    </ul>
+
+    <section aria-labelledby="r-cuenta" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+      <p id="r-cuenta" data-resumen class="m-0 shrink-0 border-b border-line-soft px-4 py-2 text-xs text-muted"></p>
+      <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+        <table class="w-full min-w-[56rem] border-collapse text-[0.8125rem]">
+          <thead><tr>{encabezados.map((h) => <th class:list={[enc, h.derecha ? 'text-right' : 'text-left']}>{h.nombre}</th>)}</tr></thead>
+          <tbody data-filas class="divide-y divide-line-soft"></tbody>
+          <tfoot data-pie></tfoot>
+        </table>
+        <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+          <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+          <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>

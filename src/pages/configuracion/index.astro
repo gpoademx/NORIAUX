@@ -1,0 +1,184 @@
+---
+/**
+ * Configuración · Sindicatos (en NORIA: Administración → "Configuración", pestaña "Sindicatos").
+ * Igual que NORIA: "Sindicato Intermediario por Defecto" (destino fijo para Utilidad Restante, Comisión sindicato
+ * y Efectivo en todas las órdenes) y "Sindicato Resguardador de Efectivos" (al que se envía automáticamente el
+ * saldo de efectivo bancarizado en las órdenes); cada uno con el valor actual, Sindicato, Cuenta bancaria y
+ * "Guardar configuración".
+ * Cambia la forma: las dos tarjetas van lado a lado; la cuenta solo ofrece las del sindicato elegido; "Guardar"
+ * se activa cuando hay un cambio y pide confirmar, porque aplica a todas las órdenes.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario } from '../../components/directorio/estilos';
+
+const ajustes = [
+  {
+    clave: 'intermediario',
+    titulo: 'Sindicato Intermediario por Defecto',
+    descripcion: 'Destino fijo para Utilidad Restante, Comisión sindicato y Efectivo en todas las órdenes.',
+    usos: ['Utilidad restante', 'Comisión sindicato', 'Efectivo'],
+  },
+  {
+    clave: 'resguardo',
+    titulo: 'Sindicato Resguardador de Efectivos',
+    descripcion: 'Sindicato al que se envía automáticamente el saldo de efectivo bancarizado en las órdenes.',
+    usos: ['Saldo de efectivo bancarizado'],
+  },
+];
+---
+
+<Layout title="Configuración · NORIA" description="Parámetros globales del sistema.">
+  <AppShell>
+    <Pestanas actual="sindicatos" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'grid items-start gap-3 lg:grid-cols-2']}>
+        {
+          ajustes.map((a) => (
+            <form data-ajuste={a.clave} novalidate class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
+              <div>
+                <h2 class="m-0 text-[0.9375rem] font-semibold text-fg">{a.titulo}</h2>
+                <p class="m-0 mt-1 text-xs text-muted">{a.descripcion}</p>
+                <p class="m-0 mt-2 flex flex-wrap gap-1.5">
+                  {a.usos.map((u) => (
+                    <span class="rounded-full bg-white/[0.04] px-2 py-0.5 text-[0.6875rem] text-fg-2">{u}</span>
+                  ))}
+                </p>
+              </div>
+              <p data-actual class="m-0 flex items-start gap-2 rounded-lg border border-ok/30 bg-ok/10 px-3 py-2.5 text-xs text-ok-fg">
+                <Icon name="check" size={14} class="mt-px shrink-0" />
+                <span data-actual-texto />
+              </p>
+              <label class={labelClass}>
+                <span>Sindicato</span>
+                <select name="sindicato" class={fieldClass} />
+              </label>
+              <label class={labelClass}>
+                <span>Cuenta bancaria</span>
+                <select name="cuenta" class:list={[fieldClass, 'disabled:opacity-60']} />
+                <span data-sin-cuenta hidden class="text-xs text-warn-fg">
+                  Este sindicato no tiene cuentas. Agrégala en <a href="/directorio/sindicatos" class="font-semibold underline">Directorio · Sindicatos</a>.
+                </span>
+              </label>
+              <div class="flex items-center gap-3 border-t border-line-soft pt-4">
+                <button type="submit" class:list={[botonPrimario, 'disabled:cursor-not-allowed disabled:opacity-50']}>
+                  <Icon name="save" size={16} />
+                  Guardar configuración
+                </button>
+                <span data-estado class="text-xs text-muted" />
+              </div>
+            </form>
+          ))
+        }
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { esc } from '../../lib/listaTesoreria';
+  import { cargarContrapartes } from '../../lib/directorioDatos';
+  import { contrapartesDirectorio, type Contraparte } from '../../data/contrapartes';
+
+  interface Ajuste {
+    codigo: string;
+    clabe: string;
+    /** Nombre con el que quedó guardado (NORIA lo muestra en "Actual") */
+    nombre: string;
+  }
+  type Claves = 'intermediario' | 'resguardo';
+  // Como en NORIA: SINDICATO 4754 · Banorte ****4754 y RESGUARDO SALDO CLIENTES · Banorte ****4932
+  const base: Record<Claves, Ajuste> = {
+    intermediario: { codigo: 'SIN-00015', clabe: '072580001500004754', nombre: 'SINDICATO 4754' },
+    resguardo: { codigo: 'SIN-00032', clabe: '072580003200004932', nombre: 'RESGUARDO SALDO CLIENTES' },
+  };
+  const CLAVE = 'flujo:configuracion:sindicatos:v1';
+  const config: Record<Claves, Ajuste> = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return { ...base, ...JSON.parse(s) };
+    } catch {}
+    return structuredClone(base);
+  })();
+
+  // Sindicatos del Directorio (y los de ejemplo que aún no estén guardados ahí)
+  const guardados = cargarContrapartes();
+  const sindicatos: Contraparte[] = [...guardados, ...contrapartesDirectorio.filter((c) => !guardados.some((g) => g.codigo === c.codigo))]
+    .filter((c) => c.tipo === 'sindicato' && c.activo)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const ult4 = (clabe: string) => clabe.slice(-4);
+  const etiquetaCuenta = (banco: string, clabe: string) => `${banco.toUpperCase()} CLABE: ····${ult4(clabe)} (${banco})`;
+
+  for (const form of qa<HTMLFormElement>('[data-ajuste]')) {
+    const clave = form.dataset.ajuste as Claves;
+    const selS = form.elements.namedItem('sindicato') as HTMLSelectElement;
+    const selC = form.elements.namedItem('cuenta') as HTMLSelectElement;
+    const boton = q<HTMLButtonElement>('button[type=submit]', form);
+    const titulo = q('h2', form).textContent ?? '';
+
+    const pintarActual = () => {
+      const a = config[clave];
+      const s = sindicatos.find((x) => x.codigo === a.codigo);
+      const banco = s?.cuentas.find((c) => c.clabe === a.clabe)?.banco ?? '';
+      q('[data-actual-texto]', form).innerHTML = `Actual: <strong class="font-semibold">${esc(a.nombre)}</strong>${banco ? ` · ${esc(banco)} ****${ult4(a.clabe)}` : ''}`;
+    };
+    const llenarCuentas = (clabe = '') => {
+      const s = sindicatos.find((x) => x.codigo === selS.value);
+      const cuentas = s?.cuentas ?? [];
+      selC.innerHTML = cuentas.map((c) => `<option value="${c.clabe}">${esc(etiquetaCuenta(c.banco, c.clabe))}</option>`).join('');
+      if (clabe && cuentas.some((c) => c.clabe === clabe)) selC.value = clabe;
+      selC.disabled = !cuentas.length;
+      q('[data-sin-cuenta]', form).hidden = cuentas.length > 0;
+    };
+    const revisar = () => {
+      const a = config[clave];
+      const cambio = selS.value !== a.codigo || selC.value !== a.clabe;
+      boton.disabled = !cambio || selC.disabled;
+      q('[data-estado]', form).textContent = selC.disabled ? '' : cambio ? 'Hay cambios sin guardar.' : 'Sin cambios.';
+    };
+
+    selS.innerHTML = sindicatos.map((s) => `<option value="${s.codigo}">${esc(s.nombre)}</option>`).join('');
+    selS.value = config[clave].codigo;
+    llenarCuentas(config[clave].clabe);
+    pintarActual();
+    revisar();
+    selS.addEventListener('change', () => {
+      llenarCuentas();
+      revisar();
+    });
+    selC.addEventListener('change', revisar);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!puedeAdministrar()) return avisar('Solo un administrador puede cambiar la configuración.');
+      const s = sindicatos.find((x) => x.codigo === selS.value)!;
+      const cuenta = s.cuentas.find((c) => c.clabe === selC.value)!;
+      const ok = await confirmar({
+        titulo,
+        mensaje: `Aplica a todas las órdenes desde ahora: ${clave === 'intermediario' ? 'la utilidad restante, la comisión del sindicato y el efectivo' : 'el saldo de efectivo bancarizado'} se enviarán a ${s.nombre}.`,
+        aceptar: 'Guardar configuración',
+        tono: 'normal',
+        detalle: [
+          ['Antes', config[clave].nombre],
+          ['Ahora', s.nombre],
+          ['Cuenta', `${cuenta.banco} ****${ult4(cuenta.clabe)}`],
+        ],
+      });
+      if (!ok) return;
+      config[clave] = { codigo: s.codigo, clabe: cuenta.clabe, nombre: s.nombre };
+      localStorage.setItem(CLAVE, JSON.stringify(config));
+      pintarActual();
+      revisar();
+      avisar(`Se guardó: ${titulo} es ${s.nombre}.`);
+    });
+  }
+</script>

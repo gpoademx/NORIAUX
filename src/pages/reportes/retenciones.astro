@@ -1,0 +1,89 @@
+---
+/**
+ * Reportes · Retenciones entre empresas (en NORIA: Reportes → pestaña "Retenciones entre empresas").
+ * Igual que NORIA: comisión de paso retenida por empresa destino; mismos filtros; totales de comisión
+ * retenida y empresas; tabla Empresa destino, Órdenes, Tramos, Volumen de tramos, Neto después de comisión,
+ * Comisión retenida, Revisar; exportar y actualizar.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import Periodo from '../../components/reportes/Periodo.astro';
+import { botonBarra, botonPrimario } from '../../components/directorio/estilos';
+import { ordenesReporte } from '../../data/reportes';
+
+const empresas = [...new Set(ordenesReporte.flatMap((o) => (o.tramos ?? []).map((t) => t.empresa)))].sort();
+---
+
+<Layout title="Retenciones entre empresas · Reportes · NORIA" description="Comisión de paso retenida por empresa destino.">
+  <AppShell>
+    <Pestanas actual="retenciones" descripcion="Comisión de paso retenida por empresa destino.">
+      <button type="button" data-actualizar class={botonBarra}><Icon name="repeat" size={15} />Actualizar</button>
+      <button type="button" data-exportar class={botonPrimario}><Icon name="file" size={16} />Exportar reporte Excel</button>
+    </Pestanas>
+    <Periodo
+      entidad="Empresa"
+      opciones={empresas}
+      explicacion="La comisión de paso se acredita a la empresa destino. El volumen de tramos puede contener el mismo dinero en varios saltos; no representa ingresos nuevos ni saldo bancario actual."
+      kpis={[
+        { clave: 'comision', nombre: 'Comisión retenida', punto: 'bg-s-caja' },
+        { clave: 'empresas', nombre: 'Empresas', punto: 'bg-sky' },
+      ]}
+      encabezados={[
+        { nombre: 'Empresa destino' }, { nombre: 'Órdenes', derecha: true }, { nombre: 'Tramos', derecha: true },
+        { nombre: 'Volumen de tramos', derecha: true }, { nombre: 'Neto después de comisión', derecha: true },
+        { nombre: 'Comisión retenida', derecha: true }, { nombre: 'Revisar', derecha: true },
+      ]}
+    />
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { montarReportePeriodo } from '../../lib/reportePeriodo';
+  import { esc } from '../../lib/listaTesoreria';
+
+  type Fila = { empresa: string; ordenes: number; tramos: number; volumen: number; comision: number; revisar: number };
+  const neto = (f: Fila) => f.volumen - f.comision;
+  const suma = (l: Fila[], f: (x: Fila) => number) => l.reduce((a, x) => a + f(x), 0);
+  const num = 'px-3 py-2.5 text-right whitespace-nowrap tabular-nums';
+  let moneda = 'MXN';
+
+  montarReportePeriodo<Fila>({
+    nombre: 'Retenciones entre empresas',
+    filas: (os, empresa) => {
+      moneda = document.querySelector<HTMLSelectElement>('[data-moneda]')!.value;
+      const m = new Map<string, Fila & { set: Set<string> }>();
+      for (const o of os)
+        for (const t of o.tramos ?? []) {
+          if (empresa && t.empresa !== empresa) continue;
+          const f = m.get(t.empresa) ?? { empresa: t.empresa, ordenes: 0, tramos: 0, volumen: 0, comision: 0, revisar: 0, set: new Set<string>() };
+          f.set.add(o.orden);
+          f.tramos++;
+          f.volumen += t.volumen;
+          f.comision += t.comision;
+          // Revisar: tramos sin volumen o con comisión mayor que el volumen
+          if (t.volumen <= 0 || t.comision > t.volumen) f.revisar++;
+          m.set(t.empresa, f);
+        }
+      return [...m.values()].map(({ set, ...f }) => ({ ...f, ordenes: set.size })).sort((a, b) => b.comision - a.comision);
+    },
+    kpis: (l) => ({
+      comision: new Intl.NumberFormat('es-MX', { style: 'currency', currency: moneda }).format(suma(l, (x) => x.comision)),
+      empresas: String(l.length),
+    }),
+    fila: (f, d) => `
+      <td class="max-w-80 px-3 py-2.5"><span class="block truncate font-medium text-fg" title="${esc(f.empresa)}">${esc(f.empresa)}</span></td>
+      <td class="${num} text-fg-2">${f.ordenes}</td>
+      <td class="${num} text-fg-2">${f.tramos}</td>
+      <td class="${num} text-fg-2">${d(f.volumen)}</td>
+      <td class="${num} text-fg-2">${d(neto(f))}</td>
+      <td class="${num} font-semibold">${d(f.comision)}</td>
+      <td class="${num} ${f.revisar ? 'font-semibold text-warn-fg' : 'text-muted'}">${f.revisar}</td>`,
+    pie: (l, d) => `<td class="px-3 py-2.5">Total</td><td class="${num}">${suma(l, (x) => x.ordenes)}</td><td class="${num}">${suma(l, (x) => x.tramos)}</td><td class="${num}">${d(suma(l, (x) => x.volumen))}</td><td class="${num}">${d(suma(l, neto))}</td><td class="${num}">${d(suma(l, (x) => x.comision))}</td><td class="${num}">${suma(l, (x) => x.revisar)}</td>`,
+    columnas: ['EMPRESA DESTINO', 'ORDENES', 'TRAMOS', 'VOLUMEN DE TRAMOS', 'NETO DESPUES DE COMISION', 'COMISION RETENIDA', 'REVISAR'],
+    valores: (f) => [f.empresa, f.ordenes, f.tramos, f.volumen, neto(f), f.comision, f.revisar],
+  });
+</script>

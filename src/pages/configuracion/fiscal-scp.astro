@@ -1,0 +1,318 @@
+---
+/**
+ * Configuración · Fiscal SCP (en NORIA: Administración → "Configuración", pestaña "Fiscal SCP").
+ * Igual que NORIA: "Matriz gravable SCP · Global" (una misma matriz para todos los grupos: qué porcentaje del
+ * acumulado bruto mensual de cada socio se vuelve base gravable) con su versión vigente, nota y rangos Desde / Hasta
+ * / Porción gravable; "Publicar nueva versión"; "Tarifa ISR mensual 2026 · Configurada" (Art. 96, 11 renglones);
+ * "Cómo afecta al cálculo" y el ejemplo con el acumulado bruto mensual del socio.
+ * Cambia la forma: la tarifa va a un lado para no desplazar la página; el ejemplo también estima el ISR mensual con
+ * la tarifa; las versiones anteriores se pueden consultar; la nueva versión se arma en una ventana con sus rangos.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, botonSecundario, cerrar, errorCampo } from '../../components/directorio/estilos';
+import { tarifaIsr2026 } from '../../data/fiscal';
+
+const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-[0.6875rem] font-medium tracking-wide whitespace-nowrap text-muted uppercase';
+const celda = 'px-3 py-1.5 tabular-nums';
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[36rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+const reglas = [
+  'El acumulado bruto del socio en el mes determina el rango. El porcentaje del rango se aplica a todo ese acumulado.',
+  'El resto es base exenta. El porcentaje gravable no es la tasa de ISR: la tarifa mensual del Art. 96 calcula el impuesto sobre la base gravable.',
+  'La retención de esta orden es el ISR mensual calculado menos lo ya retenido al socio, con mínimo cero.',
+  'En el plan del cliente, selecciona «Matriz SCP» en el campo ISR de cada estrategia que use esta matriz y selecciona su socio en la orden.',
+  'Publicar crea una nueva versión para los siguientes cálculos. Las órdenes con evidencia fiscal guardada conservan su versión; el neto garantizado de la orden define si el fondeador absorbe el ISR.',
+];
+---
+
+<Layout title="Fiscal SCP · Configuración · NORIA" description="Matriz gravable SCP y tarifa ISR mensual.">
+  <AppShell>
+    <Pestanas actual="fiscal-scp" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]']}>
+        <!-- Matriz + cómo afecta -->
+        <div class="flex min-w-0 flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto">
+          <section aria-labelledby="m-titulo" class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <div class="flex flex-wrap items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <h2 id="m-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Matriz gravable SCP · Global</h2>
+                <p class="m-0 mt-1 text-xs leading-relaxed text-muted">Una misma matriz para todos los grupos. Define qué porcentaje del acumulado bruto mensual de cada socio se convierte en base gravable.</p>
+              </div>
+              <button type="button" data-publicar class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="upload" size={15} />Publicar nueva versión</button>
+            </div>
+            <div class="overflow-hidden rounded-lg border border-line">
+              <div class="flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line-soft bg-well px-3 py-2">
+                <span data-version class="shrink-0 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-ok-fg"></span>
+                <p data-nota class="m-0 min-w-0 flex-1 text-xs leading-relaxed text-fg-2"></p>
+              </div>
+              <table class="w-full border-collapse text-[0.8125rem]">
+                <thead><tr><th class:list={[enc, 'text-left']}>Desde</th><th class:list={[enc, 'text-left']}>Hasta</th><th class:list={[enc, 'text-right']}>Porción gravable</th></tr></thead>
+                <tbody data-rangos></tbody>
+              </table>
+            </div>
+            <details data-anteriores hidden class="group/v text-xs">
+              <summary class="cursor-pointer list-none font-semibold text-brand-soft hover:underline [&::-webkit-details-marker]:hidden"><span data-anteriores-n></span></summary>
+              <ol data-anteriores-lista class="m-0 mt-2 flex list-none flex-col gap-2 p-0"></ol>
+            </details>
+          </section>
+
+          <section aria-labelledby="c-titulo" class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <h2 id="c-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Cómo afecta al cálculo</h2>
+            <ul class="m-0 flex list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-fg-2 marker:text-muted">{reglas.map((r) => <li>{r}</li>)}</ul>
+          </section>
+        </div>
+
+        <!-- Tarifa ISR + ejemplo -->
+        <div class="flex min-w-0 flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto">
+        <section aria-labelledby="t-titulo" class:list={[tarjeta, 'flex shrink-0 flex-col overflow-hidden']}>
+          <div class="shrink-0 border-b border-line-soft px-4 py-3">
+            <h2 id="t-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Tarifa ISR mensual 2026 · <span class="text-ok-fg">Configurada</span></h2>
+            <p class="m-0 mt-1 text-xs text-muted">Art. 96 · {tarifaIsr2026.length} renglones. Se aplica a la base gravable obtenida con los rangos SCP.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-[0.8125rem]">
+              <thead>
+                <tr><th class:list={[enc, 'text-right']}>Límite inferior</th><th class:list={[enc, 'text-right']}>Límite superior</th><th class:list={[enc, 'text-right']}>Cuota fija</th><th class:list={[enc, 'text-right']}>% sobre excedente</th></tr>
+              </thead>
+              <tbody>
+                {
+                  tarifaIsr2026.map((r, i) => (
+                    <tr data-renglon={i} class="border-b border-line-soft transition-colors data-[activo]:bg-brand-tint">
+                      <td class:list={[celda, 'text-right text-fg-2']}>{pesos(r.inferior)}</td>
+                      <td class:list={[celda, 'text-right text-fg-2']}>{r.superior === null ? 'En adelante' : pesos(r.superior)}</td>
+                      <td class:list={[celda, 'text-right text-fg-2']}>{pesos(r.cuota)}</td>
+                      <td class:list={[celda, 'text-right font-semibold text-fg']}>{r.tasa.toFixed(2)}%</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section aria-label="Ejemplo" class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[0.8125rem] font-medium text-fg-2">Ejemplo: acumulado bruto mensual del socio</span>
+              <span class="relative">
+                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted">$</span>
+                <input data-ejemplo inputmode="decimal" autocomplete="off" value="100,000" class:list={[fieldClass, 'pl-6 tabular-nums']} />
+              </span>
+            </label>
+            <div data-resultado class="flex flex-col gap-2"></div>
+            <p class="m-0 text-[0.6875rem] text-muted">Este ejemplo muestra las bases. La orden calcula el ISR en el servidor con su fecha y lo ya retenido al socio.</p>
+            <p class="m-0 text-[0.6875rem] text-muted">El renglón resaltado en la matriz y en la tarifa es el que usa el ejemplo.</p>
+        </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Publicar nueva versión -->
+    <dialog data-dlg-version aria-labelledby="pv-titulo" class={modal}>
+      <form data-form-version novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="pv-titulo" data-pv-titulo class="m-0 text-lg font-bold">Publicar nueva versión</h2>
+            <p class="m-0 mt-0.5 text-xs text-muted">Empieza con los rangos de la versión vigente.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+          <div class="overflow-hidden rounded-lg border border-line">
+            <table class="w-full border-collapse text-[0.8125rem]">
+              <thead><tr><th class:list={[enc, 'text-left']}>Desde</th><th class:list={[enc, 'text-left']}>Hasta</th><th class:list={[enc, 'text-left']}>Porción</th><th class={enc}><span class="sr-only">Quitar</span></th></tr></thead>
+              <tbody data-pv-rangos></tbody>
+            </table>
+          </div>
+          <button type="button" data-pv-agregar class="cursor-pointer self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">+ Agregar rango</button>
+          <p data-pv-error hidden class={errorCampo}></p>
+          <div class="grid gap-3.5 sm:grid-cols-[10rem_1fr]">
+            <label class={labelClass}><span>Vigente desde</span><input name="desde" type="date" class:list={[fieldClass, 'scheme-dark']} /></label>
+            <label class={labelClass}>
+              <span>Nota de la decisión <span aria-hidden="true" class="text-danger-fg">*</span></span>
+              <input name="nota" autocomplete="off" placeholder="Ej. Decisión del negocio: …" class={fieldClass} />
+              <p data-pv-error-nota hidden class={errorCampo}></p>
+            </label>
+          </div>
+          <p class="m-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn-fg">Aplica a los siguientes cálculos. Las órdenes con evidencia fiscal guardada conservan su versión.</p>
+        </div>
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-pv-enviar class={botonPrimario}>Publicar versión</button>
+        </div>
+      </form>
+    </dialog>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { matrizScpNoria, tarifaIsr2026, isrMensual, rangoDe, type VersionScp, type RangoScp } from '../../data/fiscal';
+
+  const CLAVE = 'flujo:configuracion:scp:v1';
+  /** Versiones, la vigente al final */
+  const versiones: VersionScp[] = (() => {
+    try {
+      const s = localStorage.getItem(CLAVE);
+      if (s) return JSON.parse(s);
+    } catch {}
+    return [structuredClone(matrizScpNoria)];
+  })();
+  const vigente = () => versiones.at(-1)!;
+  const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+  const fecha = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  const filasRangos = (rangos: RangoScp[], resaltar?: RangoScp) =>
+    rangos
+      .map(
+        (r, i) => `<tr class="border-t border-line-soft ${r === resaltar ? 'bg-brand-tint' : ''}">
+        <td class="px-3 py-1.5 tabular-nums text-fg-2">${pesos(i ? rangos[i - 1].hasta + 0.01 : 0)}</td>
+        <td class="px-3 py-1.5 tabular-nums text-fg-2">${pesos(r.hasta)}</td>
+        <td class="px-3 py-1.5 text-right font-semibold tabular-nums text-fg">${r.porcion.toFixed(2)}%</td></tr>`,
+      )
+      .join('');
+
+  // ---------- Matriz vigente ----------
+  function renderMatriz(resaltar?: RangoScp) {
+    const v = vigente();
+    q('[data-version]').textContent = `Versión ${v.version} · vigente desde ${fecha(v.vigenteDesde)}`;
+    q('[data-nota]').textContent = v.nota;
+    q('[data-rangos]').innerHTML = filasRangos(v.rangos, resaltar);
+    const anteriores = versiones.slice(0, -1).reverse();
+    q('[data-anteriores]').hidden = !anteriores.length;
+    q('[data-anteriores-n]').textContent = `Ver ${anteriores.length === 1 ? 'la versión anterior' : `las ${anteriores.length} versiones anteriores`}`;
+    q('[data-anteriores-lista]').innerHTML = anteriores
+      .map(
+        (a) => `<li class="overflow-hidden rounded-lg border border-line opacity-80"><p class="m-0 border-b border-line-soft bg-well px-3 py-1.5 text-fg-2"><span class="font-semibold">Versión ${a.version}</span> · desde ${fecha(a.vigenteDesde)} · ${esc(a.nota)}</p><table class="w-full border-collapse text-xs"><tbody>${filasRangos(a.rangos)}</tbody></table></li>`,
+      )
+      .join('');
+  }
+
+  // ---------- Ejemplo ----------
+  const ejemplo = q<HTMLInputElement>('[data-ejemplo]');
+  function renderEjemplo() {
+    const txt = ejemplo.value.replace(/[$,\s]/g, '');
+    const acumulado = Number(txt);
+    for (const tr of qa('[data-renglon]')) delete tr.dataset.activo;
+    const res = q('[data-resultado]');
+    if (!txt || !(acumulado >= 0)) {
+      renderMatriz();
+      res.innerHTML = '<p class="m-0 text-xs text-muted">Escribe un monto para ver las bases.</p>';
+      return;
+    }
+    const r = rangoDe(vigente().rangos, acumulado);
+    renderMatriz(r);
+    if (!r) {
+      const tope = vigente().rangos.at(-1)!.hasta;
+      res.innerHTML = `<p class="m-0 text-[0.8125rem] text-warn-fg">El acumulado pasa del último tope de la matriz (${pesos(tope)}): ningún rango define su porción gravable.</p>`;
+      return;
+    }
+    const gravable = Math.round(acumulado * r.porcion) / 100;
+    const exenta = Math.round((acumulado - gravable) * 100) / 100;
+    const isr = isrMensual(gravable);
+    const i = tarifaIsr2026.findIndex((x) => gravable >= x.inferior && (x.superior === null || gravable <= x.superior));
+    if (i >= 0) q(`[data-renglon="${i}"]`).dataset.activo = '';
+    res.innerHTML = `<p class="m-0 text-[0.8125rem] text-fg">Porción gravable ${r.porcion.toFixed(2)}%: base gravable <strong class="font-semibold">${pesos(gravable)}</strong> y base exenta <strong class="font-semibold">${pesos(exenta)}</strong>.</p>
+      <dl class="m-0 grid grid-cols-3 divide-x divide-line-soft rounded-lg border border-line bg-well text-center">
+        <div class="px-2 py-2"><dt class="text-[0.6875rem] text-muted">Base gravable</dt><dd class="m-0 text-[0.8125rem] font-semibold tabular-nums text-fg">${pesos(gravable)}</dd></div>
+        <div class="px-2 py-2"><dt class="text-[0.6875rem] text-muted">Base exenta</dt><dd class="m-0 text-[0.8125rem] font-semibold tabular-nums text-fg">${pesos(exenta)}</dd></div>
+        <div class="px-2 py-2"><dt class="text-[0.6875rem] text-muted">ISR mensual estimado</dt><dd class="m-0 text-[0.8125rem] font-semibold tabular-nums text-fg">${pesos(isr)}</dd></div>
+      </dl>`;
+  }
+  ejemplo.addEventListener('input', renderEjemplo);
+  ejemplo.addEventListener('blur', () => {
+    const n = Number(ejemplo.value.replace(/[$,\s]/g, ''));
+    if (ejemplo.value.trim() && n >= 0) ejemplo.value = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(n);
+  });
+
+  // ---------- Publicar nueva versión ----------
+  const dlg = q<HTMLDialogElement>('[data-dlg-version]');
+  const form = q<HTMLFormElement>('[data-form-version]');
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  cerrables(dlg);
+  let borrador: { hasta: string; porcion: string }[] = [];
+  const hoy = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  function renderBorrador() {
+    const inp = 'h-8 w-full rounded-md border border-line bg-well px-2 text-[0.8125rem] tabular-nums text-fg focus:border-brand focus:outline-none';
+    q('[data-pv-rangos]').innerHTML = borrador
+      .map((r, i) => {
+        const prev = i ? Number(borrador[i - 1].hasta.replace(/,/g, '')) : -0.01;
+        return `<tr class="border-t border-line-soft">
+          <td class="px-3 py-1.5 text-xs tabular-nums text-muted">${Number.isFinite(prev) ? pesos(prev + 0.01) : '—'}</td>
+          <td class="px-2 py-1.5"><input data-r="${i}" data-k="hasta" inputmode="decimal" value="${esc(r.hasta)}" aria-label="Hasta, rango ${i + 1}" class="${inp}" /></td>
+          <td class="px-2 py-1.5"><span class="relative block"><input data-r="${i}" data-k="porcion" inputmode="decimal" value="${esc(r.porcion)}" aria-label="Porción, rango ${i + 1}" class="${inp} pr-6" /><span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-muted">%</span></span></td>
+          <td class="px-2 py-1.5 text-right"><button type="button" data-quitar="${i}" ${borrador.length === 1 ? 'disabled' : ''} aria-label="Quitar rango ${i + 1}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger-fg disabled:cursor-not-allowed disabled:opacity-30">×</button></td>
+        </tr>`;
+      })
+      .join('');
+  }
+  q('[data-pv-rangos]').addEventListener('input', (e) => {
+    const i = e.target as HTMLInputElement;
+    borrador[Number(i.dataset.r)][i.dataset.k as 'hasta' | 'porcion'] = i.value;
+    // Solo cambia el "Desde" del renglón siguiente
+    const sig = q('[data-pv-rangos]').children[Number(i.dataset.r) + 1]?.querySelector('td');
+    if (sig && i.dataset.k === 'hasta') {
+      const n = Number(i.value.replace(/,/g, ''));
+      sig.textContent = Number.isFinite(n) && i.value.trim() ? pesos(n + 0.01) : '—';
+    }
+  });
+  q('[data-pv-rangos]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]');
+    if (!b) return;
+    borrador.splice(Number(b.dataset.quitar), 1);
+    renderBorrador();
+  });
+  q('[data-pv-agregar]').addEventListener('click', () => {
+    borrador.push({ hasta: '', porcion: '' });
+    renderBorrador();
+    qa<HTMLInputElement>('[data-k="hasta"]').at(-1)?.focus();
+  });
+  q('[data-publicar]').addEventListener('click', () => {
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede publicar una versión de la matriz.');
+    borrador = vigente().rangos.map((r) => ({ hasta: String(r.hasta), porcion: String(r.porcion) }));
+    form.reset();
+    campo('desde').value = hoy();
+    q('[data-pv-titulo]').textContent = `Publicar versión ${vigente().version + 1}`;
+    q('[data-pv-error]').hidden = true;
+    q('[data-pv-error-nota]').hidden = true;
+    renderBorrador();
+    dlg.showModal();
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rangos = borrador.map((r) => ({ hasta: Number(r.hasta.replace(/[$,\s]/g, '')), porcion: Number(r.porcion.replace('%', '')) }));
+    let error = '';
+    rangos.forEach((r, i) => {
+      if (error) return;
+      if (!(r.hasta > 0)) error = `Rango ${i + 1}: escribe el tope “Hasta”.`;
+      else if (i && r.hasta <= rangos[i - 1].hasta) error = `Rango ${i + 1}: el tope debe ser mayor que el del rango anterior.`;
+      else if (!(r.porcion >= 0 && r.porcion <= 100)) error = `Rango ${i + 1}: la porción debe estar entre 0 y 100%.`;
+    });
+    const err = q('[data-pv-error]');
+    err.hidden = !error;
+    err.textContent = error;
+    const nota = campo('nota').value.trim();
+    const errNota = q('[data-pv-error-nota]');
+    errNota.hidden = !!nota;
+    errNota.textContent = 'Escribe por qué cambia la matriz.';
+    if (error || !nota) return;
+    const v: VersionScp = { version: vigente().version + 1, vigenteDesde: campo('desde').value || hoy(), nota, rangos: rangos.map((r) => ({ hasta: Math.round(r.hasta * 100) / 100, porcion: Math.round(r.porcion * 100) / 100 })), por: 'Paola Felix' };
+    versiones.push(v);
+    localStorage.setItem(CLAVE, JSON.stringify(versiones));
+    dlg.close();
+    renderEjemplo();
+    avisar(`Se publicó la versión ${v.version} de la matriz SCP. Las órdenes ya guardadas conservan su versión.`);
+  });
+
+  renderEjemplo();
+</script>

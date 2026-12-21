@@ -1,0 +1,84 @@
+---
+/**
+ * Reportes · Utilidad ADEMEX (en NORIA: Reportes → pestaña "Utilidad ADEMEX").
+ * Igual que NORIA: utilidad calculada por orden y empresa receptora = comisión empresa neta guardada
+ * menos la comisión de la cadena; filtros de período, moneda, estado (aprobadas y completadas), búsqueda
+ * y empresa; totales de ingreso, utilidad y retención de la cadena; tabla con conciliación; exportar y actualizar.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import Periodo from '../../components/reportes/Periodo.astro';
+import { botonBarra, botonPrimario } from '../../components/directorio/estilos';
+import { ordenesReporte, excluida } from '../../data/reportes';
+
+const empresas = [...new Set(ordenesReporte.filter((o) => !excluida(o)).map((o) => o.destino))].sort();
+---
+
+<Layout title="Utilidad ADEMEX · Reportes · NORIA" description="Utilidad calculada por orden y empresa receptora.">
+  <AppShell>
+    <Pestanas actual="utilidad-ademex" descripcion="Utilidad calculada por orden y empresa receptora.">
+      <button type="button" data-actualizar class={botonBarra}><Icon name="repeat" size={15} />Actualizar</button>
+      <button type="button" data-exportar class={botonPrimario}><Icon name="file" size={16} />Exportar reporte Excel</button>
+    </Pestanas>
+    <Periodo
+      entidad="Empresa"
+      opciones={empresas}
+      explicacion="Utilidad calculada = comisión empresa neta guardada menos la comisión de la cadena. Se atribuye por orden y empresa receptora; no equivale al saldo bancario disponible."
+      kpis={[
+        { clave: 'ingreso', nombre: 'Ingreso de órdenes', punto: 'bg-brand' },
+        { clave: 'utilidad', nombre: 'Utilidad ADEMEX calculada', punto: 'bg-ok' },
+        { clave: 'cadena', nombre: 'Retención cadena', punto: 'bg-s-caja' },
+      ]}
+      encabezados={[
+        { nombre: 'Orden' }, { nombre: 'Fecha' }, { nombre: 'Cliente' }, { nombre: 'Empresa receptora' },
+        { nombre: 'Ingreso orden', derecha: true }, { nombre: 'Comisión empresa', derecha: true }, { nombre: 'Cadena', derecha: true },
+        { nombre: 'Utilidad ADEMEX', derecha: true }, { nombre: 'Conciliación' },
+      ]}
+    />
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { montarReportePeriodo } from '../../lib/reportePeriodo';
+  import { esc } from '../../lib/listaTesoreria';
+  import { fechaCorta } from '../../data/tesoreria';
+  import type { OrdenReporte } from '../../data/reportes';
+
+  type Fila = { o: OrdenReporte; cadena: number; utilidad: number; cuadra: boolean };
+  const suma = (l: Fila[], f: (x: Fila) => number) => l.reduce((a, x) => a + f(x), 0);
+  const num = 'px-3 py-2.5 text-right whitespace-nowrap tabular-nums';
+
+  montarReportePeriodo<Fila>({
+    nombre: 'Utilidad ADEMEX',
+    filas: (os, empresa) =>
+      os
+        .filter((o) => !empresa || o.destino === empresa)
+        .map((o) => {
+          const cadena = (o.tramos ?? []).reduce((a, t) => a + t.comision, 0);
+          const utilidad = Math.round((o.comEmpresa - cadena) * 100) / 100;
+          // Cuadra cuando la cadena registrada es la comisión de paso de la orden y la utilidad no es negativa
+          return { o, cadena, utilidad, cuadra: Math.abs(cadena - o.comPaso) < 0.005 && utilidad >= 0 };
+        }),
+    kpis: (l, _os) => {
+      const dinero = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: document.querySelector<HTMLSelectElement>('[data-moneda]')!.value }).format(n);
+      return { ingreso: dinero(suma(l, (x) => x.o.total)), utilidad: `<span class="text-ok-fg">${dinero(suma(l, (x) => x.utilidad))}</span>`, cadena: dinero(suma(l, (x) => x.cadena)) };
+    },
+    fila: ({ o, cadena, utilidad, cuadra }, d) => `
+      <td class="px-3 py-2.5 font-mono text-xs font-semibold whitespace-nowrap text-fg">${esc(o.orden)}</td>
+      <td class="px-3 py-2.5 text-xs whitespace-nowrap text-muted">${fechaCorta(o.fecha)}</td>
+      <td class="max-w-48 px-3 py-2.5"><span class="block truncate text-fg">${esc(o.origen)}</span></td>
+      <td class="max-w-64 px-3 py-2.5"><span class="block truncate text-fg-2" title="${esc(o.destino)}">${esc(o.destino)}</span></td>
+      <td class="${num} text-fg-2">${d(o.total)}</td>
+      <td class="${num} text-fg-2">${d(o.comEmpresa)}</td>
+      <td class="${num} text-fg-2">${d(cadena)}</td>
+      <td class="${num} font-semibold ${utilidad < 0 ? 'text-danger-fg' : 'text-ok-fg'}">${d(utilidad)}</td>
+      <td class="px-3 py-2.5">${cuadra ? '<span class="inline-flex items-center gap-1.5 text-xs text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Cuadra</span>' : '<span class="inline-flex items-center gap-1.5 text-xs text-warn-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Revisar</span>'}</td>`,
+    pie: (l, d) => `<td class="px-3 py-2.5" colspan="4">Total</td><td class="${num}">${d(suma(l, (x) => x.o.total))}</td><td class="${num}">${d(suma(l, (x) => x.o.comEmpresa))}</td><td class="${num}">${d(suma(l, (x) => x.cadena))}</td><td class="${num}">${d(suma(l, (x) => x.utilidad))}</td><td></td>`,
+    columnas: ['ORDEN', 'FECHA', 'CLIENTE', 'EMPRESA RECEPTORA', 'INGRESO ORDEN', 'COMISION EMPRESA', 'CADENA', 'UTILIDAD ADEMEX', 'CONCILIACION', 'MONEDA'],
+    valores: ({ o, cadena, utilidad, cuadra }) => [o.orden, o.fecha, o.origen, o.destino, o.total, o.comEmpresa, cadena, utilidad, cuadra ? 'Cuadra' : 'Revisar', o.moneda],
+  });
+</script>

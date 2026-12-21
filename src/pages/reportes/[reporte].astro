@@ -1,0 +1,28 @@
+---
+/** Pestañas de Reportes que aún no se pasan de NORIA a FLUJO. */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import { reportes } from '../../components/reportes/lista';
+import { tarjeta, ancho } from '../../components/directorio/estilos';
+
+export function getStaticPaths() {
+  return reportes.filter((r) => !r.listo).map((r) => ({ params: { reporte: r.slug }, props: { nombre: r.label } }));
+}
+const { reporte } = Astro.params;
+const { nombre } = Astro.props;
+---
+
+<Layout title={`${nombre} · Reportes · NORIA`} description={`Reporte de ${nombre}.`}>
+  <AppShell>
+    <Pestanas actual={reporte} />
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, tarjeta, 'flex flex-col items-center gap-3 px-4 py-16 text-center']}>
+        <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="clock" size={20} /></span>
+        <p class="m-0 text-sm font-semibold text-fg">{nombre}</p>
+        <p class="m-0 max-w-md text-xs text-muted">Este reporte llega pronto a FLUJO.</p>
+      </div>
+    </main>
+  </AppShell>
+</Layout>

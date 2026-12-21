@@ -1,0 +1,366 @@
+---
+/**
+ * Permisos · Departamentos (en NORIA: "Administración de Permisos" → pestaña "Departamentos").
+ * Igual que NORIA: "Permisos por departamento"; elegir departamento; buscar módulo; "X no tiene niveles: este
+ * juego aplica a todo el departamento"; conteo de módulos, completos, parciales y sin acceso; Activar todos y
+ * Desactivar todos; por módulo Ver, Crear, Editar y Eliminar (las que no aplican no tienen efecto) con su
+ * estado y un interruptor para todo el módulo; "Nuevo departamento" con nombre, identificador generado a partir
+ * del nombre y "Copiar permisos de".
+ * Cambia la forma: los departamentos van en una lista a la izquierda; los conteos sirven de filtro; los módulos
+ * son la misma tabla compacta de Usuarios (en NORIA era una tarjeta por módulo y la página se hacía muy larga).
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/permisos/Pestanas.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, campoBusqueda, botonPrimario, botonSecundario, grupoSegmentos, segmento, conteo, cerrar, errorCampo } from '../../components/directorio/estilos';
+import { permisos } from '../../data/permisos';
+
+const modal =
+  'm-auto w-[calc(100%-2rem)] max-w-[28rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+const accion =
+  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-brand-ring';
+const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitespace-nowrap text-muted';
+const filtros = [
+  { valor: '', texto: 'Todos', punto: '' },
+  { valor: 'completo', texto: 'Completos', punto: 'bg-ok-fg' },
+  { valor: 'parcial', texto: 'Parciales', punto: 'bg-warn-fg' },
+  { valor: 'ninguno', texto: 'Sin acceso', punto: 'bg-muted' },
+];
+---
+
+<Layout title="Departamentos · Permisos · NORIA" description="Permisos por departamento.">
+  <AppShell>
+    <Pestanas actual="departamentos" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[17rem_minmax(0,1fr)]']}>
+        <!-- Departamentos -->
+        <section aria-label="Departamentos" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 max-lg:max-h-72']}>
+          <div class="shrink-0 border-b border-line-soft p-3">
+            <button type="button" data-nuevo-depto class:list={[botonPrimario, 'w-full']}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo departamento</button>
+          </div>
+          <ul data-deptos class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+        </section>
+
+        <!-- Departamento elegido -->
+        <section aria-labelledby="d-nombre" class="flex min-w-0 flex-col gap-3 escritorio:min-h-0">
+          <div class:list={[tarjeta, 'shrink-0 p-4']}>
+            <div class="flex flex-wrap items-start gap-3">
+              <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-full bg-sky/15 text-sky-fg"><Icon name="building" size={20} /></span>
+              <div class="min-w-0 flex-1">
+                <h2 id="d-nombre" class="m-0 text-base font-bold"><span data-d-nombre></span></h2>
+                <p data-d-clave class="m-0 font-mono text-xs text-fg-2"></p>
+                <p data-d-nota class="m-0 mt-0.5 text-xs text-muted"></p>
+                <fieldset data-d-niveles hidden class="m-0 mt-2.5 flex flex-wrap items-center gap-2 border-0 p-0">
+                  <legend class="float-left mr-1 text-xs font-medium text-fg-2">Nivel</legend>
+                  <span data-niveles class={grupoSegmentos} data-seg={segmento}></span>
+                </fieldset>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-todos="1" class:list={[accion, 'border-ok/50 text-ok-fg hover:bg-ok/10']}><Icon name="check" size={13} />Activar todos</button>
+                <button type="button" data-todos="0" class:list={[accion, 'border-danger/50 text-danger-fg hover:bg-danger/10']}><Icon name="x" size={13} />Desactivar todos</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Matriz de permisos -->
+          <div class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+            <div class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-soft p-3">
+              <label class="relative min-w-0 flex-[1_1_14rem]">
+                <span class="sr-only">Buscar módulo</span>
+                <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                <input type="search" data-buscar-modulo autocomplete="off" placeholder="Buscar módulo" class={campoBusqueda} />
+              </label>
+              <fieldset class="m-0 border-0 p-0">
+                <legend class="sr-only">Módulos</legend>
+                <span class={grupoSegmentos}>
+                  {
+                    filtros.map((f, i) => (
+                      <label class={segmento}>
+                        <input type="radio" name="ver-modulos" value={f.valor} checked={i === 0} class="sr-only" />
+                        {f.punto && <span aria-hidden="true" class:list={['mr-1.5 size-1.5 rounded-full', f.punto]} />}
+                        {f.texto}
+                        <span data-cm={f.valor || 'todos'} class={conteo} />
+                      </label>
+                    ))
+                  }
+                </span>
+              </fieldset>
+            </div>
+            <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+              <table class="w-full min-w-[42rem] border-collapse text-[0.8125rem]">
+                <thead>
+                  <tr>
+                    <th class:list={[enc, 'text-left']}>Módulo</th>
+                    <th class:list={[enc, 'w-36 text-left']}>Acceso</th>
+                    {permisos.map((p) => <th class:list={[enc, 'w-20 text-center']}>{p.nombre}</th>)}
+                  </tr>
+                </thead>
+                <tbody data-modulos></tbody>
+              </table>
+              <p data-sin-modulos hidden class="m-0 px-4 py-8 text-center text-sm text-fg-2"></p>
+            </div>
+            <p class="m-0 flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-line-soft px-4 py-2 text-[0.6875rem] text-muted">
+              <span class="flex items-center gap-1.5"><Icon name="info" size={12} />Activa “Ver” para habilitar los demás permisos.</span>
+              <span class="flex items-center gap-1.5"><span aria-hidden="true" class="font-semibold">—</span>No tiene efecto en ese módulo.</span>
+              <span class="flex items-center gap-1.5"><span aria-hidden="true" class="h-2.5 w-4 rounded-full bg-brand"></span>Da o quita todo el módulo.</span>
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Nuevo departamento (igual que NORIA) -->
+    <dialog data-dlg-depto aria-labelledby="fd-titulo" class={modal}>
+      <form data-form-depto novalidate class="flex flex-col">
+        <div class="flex items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <Icon name="building" size={18} class="text-sky-fg" />
+          <h2 id="fd-titulo" class="m-0 flex-1 text-lg font-bold">Nuevo departamento</h2>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex flex-col gap-3.5 px-5 py-4">
+          <label class={labelClass}>
+            <span>Nombre del departamento <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input name="nombre" autocomplete="off" placeholder="Ej. Recursos Humanos" class={fieldClass} />
+            <p data-fd-error hidden class={errorCampo}></p>
+          </label>
+          <label class={labelClass}>
+            <span>Identificador</span>
+            <input name="clave" readonly tabindex="-1" placeholder="Se genera a partir del nombre" class:list={[fieldClass, 'font-mono text-fg-2']} />
+          </label>
+          <label class={labelClass}>
+            <span>Copiar permisos de <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <select name="copiar" class={fieldClass}></select>
+          </label>
+          <p class="m-0 flex items-start gap-2 rounded-lg border border-info-line bg-info-bg px-3 py-2.5 text-xs text-sky-fg">
+            <Icon name="info" size={14} class="mt-px shrink-0" /><span data-fd-info></span>
+          </p>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-fd-enviar disabled class:list={[botonPrimario, 'disabled:cursor-not-allowed disabled:opacity-50']}>Crear departamento</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, cerrables, coincide, puedeAdministrar } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { esc } from '../../lib/listaTesoreria';
+  import { modulos, type Permiso } from '../../data/permisos';
+  import { leerDepartamentos, guardarDepartamentos, leerUsuarios, identificador, registrar, detallePermiso, permisosDe, type DepartamentoGuardado } from '../../lib/permisosDatos';
+  import { permisos } from '../../data/permisos';
+  import { activosEn, nivel as estadoDe, filasPermisos, cambiarPermiso, todoElModulo } from '../../lib/matrizPermisos';
+
+  const deptos = leerDepartamentos();
+  const guardar = () => guardarDepartamentos(deptos);
+  let elegido = deptos[0]?.clave ?? '';
+  const actual = () => deptos.find((d) => d.clave === elegido)!;
+  // Nivel elegido (en NORIA: "Nivel · Ejecutivo / Coordinador"), solo si el departamento tiene niveles
+  let nivelSel = deptos[0]?.niveles?.[0].nombre ?? '';
+  const mapa = () => permisosDe(actual(), nivelSel);
+  /** Cómo se nombra lo que se edita: "Comercial · Coordinador" o "Administración" */
+  const objetivo = () => (actual().niveles ? `${actual().nombre} · ${nivelSel}` : actual().nombre);
+  const usuariosDe = (d: DepartamentoGuardado, nivel = '') => leerUsuarios().filter((u) => u.departamento === d.nombre && (!nivel || !d.niveles || u.rol === nivel));
+  const elegir = (clave: string) => {
+    elegido = clave;
+    nivelSel = actual().niveles?.[0].nombre ?? '';
+  };
+  const valor = (n: string) => q<HTMLInputElement>(`input[name="${n}"]:checked`).value;
+  const soloAdmin = () => {
+    if (puedeAdministrar()) return true;
+    avisar('Solo un administrador puede cambiar los permisos de un departamento.');
+    return false;
+  };
+
+  // ---------- Lista de departamentos ----------
+  function renderDeptos() {
+    q('[data-deptos]').innerHTML = deptos
+      .map((d) => {
+        const con = modulos.filter((m) => activosEn(permisosDe(d), m).length).length;
+        const n = usuariosDe(d).length;
+        return `<li><button type="button" data-depto="${d.clave}" aria-current="${d.clave === elegido}" class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=true]:bg-brand-tint aria-[current=true]:shadow-[inset_0_0_0_1px] aria-[current=true]:shadow-brand/40">
+          <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-full bg-chip text-fg-2"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/></svg></span>
+          <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(d.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${n} ${n === 1 ? 'usuario' : 'usuarios'} · ${d.niveles ? `${d.niveles.length} niveles` : `${con} de ${modulos.length} módulos`}</span></span>
+        </button></li>`;
+      })
+      .join('');
+  }
+  q('[data-deptos]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-depto]');
+    if (!b) return;
+    elegir(b.dataset.depto!);
+    renderTodo();
+  });
+
+  // ---------- Departamento elegido ----------
+  function renderDepto() {
+    const d = actual();
+    q('[data-d-nombre]').textContent = d.nombre;
+    q('[data-d-clave]').textContent = d.clave;
+    const n = usuariosDe(d, nivelSel).length;
+    const heredan = n ? ` ${n === 1 ? 'Lo hereda 1 usuario' : `Lo heredan ${n} usuarios`}.` : '';
+    q('[data-d-nota]').textContent = d.niveles
+      ? `${d.nombre} tiene ${d.niveles.length} niveles, cada uno con sus permisos. Estás viendo ${nivelSel}.${heredan}`
+      : `${d.nombre} no tiene niveles: este juego aplica a todo el departamento.${heredan}`;
+    const caja = q('[data-d-niveles]');
+    caja.hidden = !d.niveles;
+    const grupo = q('[data-niveles]');
+    grupo.innerHTML = (d.niveles ?? [])
+      .map((x) => `<label class="${grupo.dataset.seg}"><input type="radio" name="nivel" value="${esc(x.nombre)}" ${x.nombre === nivelSel ? 'checked' : ''} class="sr-only" />${esc(x.nombre)}<span class="ml-1.5 text-[0.6875rem] text-muted tabular-nums">${usuariosDe(d, x.nombre).length}</span></label>`)
+      .join('');
+  }
+  q('[data-niveles]').addEventListener('change', (e) => {
+    nivelSel = (e.target as HTMLInputElement).value;
+    renderDepto();
+    renderModulos();
+  });
+
+  // ---------- Matriz ----------
+  const buscarM = q<HTMLInputElement>('[data-buscar-modulo]');
+  function renderModulos() {
+    const d = mapa();
+    const t = buscarM.value.trim();
+    const base = modulos.filter((m) => !t || coincide(t, [m.nombre, m.seccion]));
+    q('[data-cm="todos"]').textContent = String(base.length);
+    for (const k of ['completo', 'parcial', 'ninguno'] as const) q(`[data-cm="${k}"]`).textContent = String(base.filter((m) => estadoDe(d, m) === k).length);
+    const ver = valor('ver-modulos');
+    const l = base.filter((m) => !ver || estadoDe(d, m) === ver);
+    q('[data-modulos]').innerHTML = filasPermisos(l, d, { editable: true, interruptor: true });
+    const vacio = q('[data-sin-modulos]');
+    vacio.hidden = l.length > 0;
+    vacio.textContent = t ? `Ningún módulo coincide con “${t}”.` : 'No hay módulos en este filtro.';
+  }
+  // Un renglón de auditoría por cada permiso que cambió (como NORIA)
+  function registrarCambios(m: (typeof modulos)[number], antes: Permiso[]) {
+    const despues = mapa()[m.clave] ?? [];
+    for (const p of permisos) {
+      const a = antes.includes(p.clave), b = despues.includes(p.clave);
+      if (a !== b) registrar('departamento', `Permiso "${p.nombre}" ${b ? 'activado' : 'desactivado'}`, objetivo(), detallePermiso(m.nombre, p.nombre, a, b));
+    }
+  }
+  const cambio = (texto: string) => {
+    guardar();
+    renderDeptos();
+    renderModulos();
+    avisar(texto);
+  };
+  q('[data-modulos]').addEventListener('change', (e) => {
+    const c = e.target as HTMLInputElement;
+    if (!c.dataset.m) return;
+    if (!soloAdmin()) return renderModulos();
+    const m = modulos.find((x) => x.clave === c.dataset.m)!;
+    const antes = structuredClone(mapa()[m.clave] ?? []);
+    cambiarPermiso(mapa(), m, c.dataset.p as Permiso, c.checked);
+    registrarCambios(m, antes);
+    cambio(`Se guardó ${m.nombre} para ${objetivo()}.`);
+  });
+  q('[data-modulos]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-todo]');
+    if (!b || !soloAdmin()) return;
+    const m = modulos.find((x) => x.clave === b.dataset.todo)!;
+    const on = b.getAttribute('aria-checked') !== 'true';
+    const antes = structuredClone(mapa()[m.clave] ?? []);
+    todoElModulo(mapa(), m, on);
+    registrarCambios(m, antes);
+    cambio(on ? `${objetivo()} tiene todos los permisos de ${m.nombre}.` : `${objetivo()} ya no tiene acceso a ${m.nombre}.`);
+  });
+  buscarM.addEventListener('input', renderModulos);
+  for (const r of qa('input[name="ver-modulos"]')) r.addEventListener('change', renderModulos);
+
+  // Activar todos / Desactivar todos (sobre todos los módulos del departamento)
+  for (const b of qa<HTMLElement>('[data-todos]'))
+    b.addEventListener('click', async () => {
+      if (!soloAdmin()) return;
+      const d = { nombre: objetivo() };
+      const on = b.dataset.todos === '1';
+      const n = usuariosDe(actual(), nivelSel).length;
+      const ok = await confirmar({
+        titulo: on ? 'Activar todos los permisos' : 'Desactivar todos los permisos',
+        mensaje: on
+          ? `${d.nombre} tendrá acceso completo a los ${modulos.length} módulos.`
+          : `${d.nombre} se queda sin acceso a ningún módulo.${n ? ` Afecta a ${n} ${n === 1 ? 'usuario que hereda' : 'usuarios que heredan'} estos permisos.` : ''}`,
+        aceptar: on ? 'Activar todos' : 'Desactivar todos',
+        tono: on ? 'normal' : 'peligro',
+      });
+      if (!ok) return;
+      for (const m of modulos) todoElModulo(mapa(), m, on);
+      registrar('departamento', on ? 'Todos los permisos activados' : 'Todos los permisos desactivados', d.nombre, `${modulos.length} módulos`);
+      cambio(on ? `${d.nombre} tiene todos los permisos.` : `${d.nombre} quedó sin permisos.`);
+    });
+
+  // ---------- Nuevo departamento ----------
+  const dlg = q<HTMLDialogElement>('[data-dlg-depto]');
+  const form = q<HTMLFormElement>('[data-form-depto]');
+  const campo = <T extends HTMLElement = HTMLInputElement>(n: string) => form.elements.namedItem(n) as unknown as T;
+  const nombre = campo('nombre');
+  const copiar = campo<HTMLSelectElement>('copiar');
+  const errorNombre = q('[data-fd-error]', form);
+  cerrables(dlg);
+  function revisar() {
+    const n = nombre.value.trim();
+    const clave = identificador(n);
+    campo('clave').value = clave;
+    const repetido = !!n && deptos.some((d) => d.clave === clave || d.nombre.toLowerCase() === n.toLowerCase());
+    errorNombre.hidden = !repetido;
+    errorNombre.textContent = repetido ? 'Ya hay un departamento con ese nombre.' : '';
+    q<HTMLButtonElement>('[data-fd-enviar]').disabled = !clave || repetido;
+    const origen = deptos.find((d) => d.nombre === copiar.value);
+    q('[data-fd-info]').textContent = origen?.niveles
+      ? `Se copiarán los permisos de ${origen.nombre} nivel por nivel (${origen.niveles.map((x) => x.nombre).join(' y ')}). Después podrás ajustarlos aquí.`
+      : `Se copiarán los permisos de ${copiar.value}; al tener un solo nivel, el ejecutivo y el coordinador heredarán esa configuración. Después podrás ajustarlos aquí.`;
+  }
+  nombre.addEventListener('input', revisar);
+  copiar.addEventListener('change', revisar);
+  q('[data-nuevo-depto]').addEventListener('click', () => {
+    if (!soloAdmin()) return;
+    form.reset();
+    copiar.innerHTML = deptos.map((d) => `<option>${esc(d.nombre)}</option>`).join('');
+    copiar.value = actual().nombre;
+    revisar();
+    dlg.showModal();
+    nombre.focus();
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    revisar();
+    if (q<HTMLButtonElement>('[data-fd-enviar]').disabled) return nombre.focus();
+    const origen = deptos.find((d) => d.nombre === copiar.value)!;
+    // Como en NORIA, el departamento nuevo queda con los niveles Ejecutivo y Coordinador
+    const nombresNiveles = origen.niveles?.map((x) => x.nombre) ?? ['Ejecutivo', 'Coordinador'];
+    const d: DepartamentoGuardado = {
+      nombre: nombre.value.trim(),
+      clave: identificador(nombre.value),
+      permisos: structuredClone(permisosDe(origen)),
+      niveles: nombresNiveles.map((n) => ({ nombre: n, permisos: structuredClone(permisosDe(origen, n)) })),
+    };
+    deptos.push(d);
+    registrar('departamento', 'Departamento creado', d.nombre, `Permisos copiados de ${origen.nombre}`);
+    elegir(d.clave);
+    guardar();
+    dlg.close();
+    renderTodo();
+    avisar(`Se creó ${d.nombre} con los permisos de ${origen.nombre}. Ya lo puedes elegir al crear un usuario.`);
+  });
+
+  function renderTodo() {
+    renderDeptos();
+    renderDepto();
+    renderModulos();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscarM.focus();
+    }
+  });
+  renderTodo();
+</script>

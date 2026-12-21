@@ -1,0 +1,165 @@
+---
+/**
+ * Configuración · Mantenimiento (en NORIA: Administración → "Configuración", pestaña "Mantenimiento").
+ * Igual que NORIA, dos herramientas:
+ * - "Reparar OC — Egresos Fantasma por Financiamiento": limpia el campo cuentaOrigenId huérfano en dispersiones de
+ *   OC con patrón disp-financing-* cuando el proceso de financiamiento ya no tiene dispersiones vinculadas; corrige
+ *   egresos fantasma en balances de empresas; seguro de ejecutar varias veces. "Ejecutar reparación".
+ * - "Reconciliación OC ↔ FP ↔ Ledger": detecta divergencias entre Firestore (OC y procesos de financiamiento) y el
+ *   ledger Go: dispersiones sin entrada en ledger, entradas huérfanas y source_ids duplicados; solo lectura.
+ *   "Ejecutar reconciliación".
+ * Cambia la forma: cada herramienta dice en palabras simples qué hace y si cambia datos; la reparación pide
+ * confirmar; se ve el resultado y la última ejecución. Sin servidor, el resultado es de ejemplo y lo dice.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import { tarjeta, ancho } from '../../components/directorio/estilos';
+
+const codigo = 'rounded bg-white/[0.06] px-1 py-px font-mono text-[0.6875rem] text-fg-2';
+const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[0.8125rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-wait disabled:opacity-60';
+---
+
+<Layout title="Mantenimiento · Configuración · NORIA" description="Herramientas de mantenimiento.">
+  <AppShell>
+    <Pestanas actual="mantenimiento" />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]']}>
+        <!-- Reparar -->
+        <section data-herramienta="reparar" aria-labelledby="r-titulo" class:list={[tarjeta, 'flex min-w-0 flex-col gap-4 border-warn/40 p-5 escritorio:min-h-0']}>
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-warn/10 text-warn-fg"><Icon name="gear" size={18} /></span>
+            <div class="min-w-0 flex-1">
+              <h2 id="r-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Reparar OC — Egresos Fantasma por Financiamiento</h2>
+              <p class="m-0 mt-1.5 flex flex-wrap gap-1.5">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-warn/10 px-2 py-0.5 text-[0.6875rem] font-medium text-warn-fg"><span class="size-1.5 rounded-full bg-current"></span>Corrige datos</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span class="size-1.5 rounded-full bg-current"></span>Seguro de ejecutar varias veces</span>
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 text-xs leading-relaxed">
+            <p class="m-0 text-fg-2"><strong class="font-semibold text-fg">Qué arregla:</strong> empresas que muestran un egreso que no existió, porque una orden quedó ligada a un financiamiento que ya no tiene dispersiones.</p>
+            <p class="m-0 text-muted">
+              Limpia el campo <code class={codigo}>cuentaOrigenId</code> huérfano en dispersiones de OC con patrón <code class={codigo}>disp-financing-*</code> cuando el proceso de financiamiento ya no tiene dispersiones vinculadas. Corrige egresos fantasma en balances de empresas.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" data-ejecutar class:list={[boton, 'border-warn/50 bg-warn/10 text-warn-fg hover:bg-warn/20']}><Icon name="gear" size={15} /><span data-txt>Ejecutar reparación</span></button>
+            <span data-ultima class="text-xs text-muted"></span>
+          </div>
+          <div data-resultado hidden class="flex min-h-0 flex-col gap-2 overflow-y-auto border-t border-line-soft pt-4"></div>
+        </section>
+
+        <!-- Reconciliación -->
+        <section data-herramienta="reconciliar" aria-labelledby="c-titulo" class:list={[tarjeta, 'flex min-w-0 flex-col gap-4 p-5 escritorio:min-h-0']}>
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky-fg"><Icon name="info" size={18} /></span>
+            <div class="min-w-0 flex-1">
+              <h2 id="c-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Reconciliación OC ↔ FP ↔ Ledger</h2>
+              <p class="m-0 mt-1.5 flex flex-wrap gap-1.5">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky/10 px-2 py-0.5 text-[0.6875rem] font-medium text-sky-fg"><span class="size-1.5 rounded-full bg-current"></span>Solo lectura — no modifica datos</span>
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 text-xs leading-relaxed">
+            <p class="m-0 text-fg-2"><strong class="font-semibold text-fg">Qué revisa:</strong> que lo que dicen las órdenes y los financiamientos coincida con el libro contable.</p>
+            <p class="m-0 text-muted">
+              Detecta divergencias entre Firestore (OC y Procesos de Financiamiento) y el ledger Go. Identifica dispersiones sin entrada en ledger, entradas huérfanas y <code class={codigo}>source_ids</code> duplicados.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" data-ejecutar class:list={[boton, 'border-line-strong bg-chip text-fg hover:bg-white/[0.08]']}><Icon name="info" size={15} /><span data-txt>Ejecutar reconciliación</span></button>
+            <span data-ultima class="text-xs text-muted"></span>
+          </div>
+          <div data-resultado hidden class="flex min-h-0 flex-col gap-2 overflow-y-auto border-t border-line-soft pt-4"></div>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { esc } from '../../lib/listaTesoreria';
+
+  type Herramienta = 'reparar' | 'reconciliar';
+  interface Ejecucion {
+    fecha: string;
+    por: string;
+  }
+  const CLAVE = 'flujo:configuracion:mantenimiento:v1';
+  const ultimas: Partial<Record<Herramienta, Ejecucion>> = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
+    } catch {
+      return {};
+    }
+  })();
+  const fechaHora = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const ejemplo = '<p class="m-0 rounded-lg border border-info-line bg-info-bg px-3 py-2 text-[0.6875rem] text-sky-fg">Resultado de ejemplo: esta versión de FLUJO todavía no tiene servidor, así que no se revisaron datos reales.</p>';
+  const fila = (n: number, titulo: string, texto: string, malo: boolean) =>
+    `<div class="flex items-start gap-3 rounded-lg border border-line bg-well px-3 py-2.5">
+      <span class="min-w-8 text-right text-base font-bold tabular-nums ${n ? (malo ? 'text-danger-fg' : 'text-ok-fg') : 'text-muted'}">${n}</span>
+      <span class="min-w-0"><span class="block text-[0.8125rem] font-semibold text-fg">${titulo}</span><span class="block text-xs text-fg-2">${texto}</span></span>
+    </div>`;
+
+  /** Resultados de ejemplo, con la forma de lo que revisa cada herramienta */
+  const resultado: Record<Herramienta, () => string> = {
+    reparar: () =>
+      ejemplo +
+      fila(41, 'Dispersiones revisadas', 'Dispersiones de OC con patrón <code class="font-mono">disp-financing-*</code>.', false) +
+      fila(2, 'Corregidas', 'Se limpió <code class="font-mono">cuentaOrigenId</code>: sus financiamientos ya no tenían dispersiones vinculadas.', false) +
+      `<ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs text-fg-2">${['disp-financing-7f3a21 · OC 00.00.14', 'disp-financing-b902cc · OC 00.00.31']
+        .map((x) => `<li class="font-mono">${esc(x)}</li>`)
+        .join('')}</ul>` +
+      '<p class="m-0 text-xs text-muted">Si la vuelves a ejecutar, ya no encontrará nada que corregir.</p>',
+    reconciliar: () =>
+      ejemplo +
+      fila(1, 'Dispersiones sin entrada en ledger', 'OC 00.00.12 · dispersión de $8,941.81 sin registro en el libro contable.', true) +
+      fila(0, 'Entradas huérfanas', 'Entradas del ledger sin una OC o financiamiento que las respalde.', true) +
+      fila(0, 'source_ids duplicados', 'Una misma operación registrada dos veces en el ledger.', true) +
+      '<p class="m-0 text-xs text-muted">Solo lectura: no se cambió nada. Las divergencias se corrigen desde la orden o el financiamiento.</p>',
+  };
+
+  for (const s of qa<HTMLElement>('[data-herramienta]')) {
+    const h = s.dataset.herramienta as Herramienta;
+    const boton = q<HTMLButtonElement>('[data-ejecutar]', s);
+    const txt = q('[data-txt]', boton);
+    const original = txt.textContent ?? '';
+    const pintarUltima = () => {
+      const u = ultimas[h];
+      q('[data-ultima]', s).textContent = u ? `Última ejecución: ${fechaHora(u.fecha)} · ${u.por}` : 'Aún no se ha ejecutado.';
+    };
+    pintarUltima();
+    boton.addEventListener('click', async () => {
+      if (!puedeAdministrar()) return avisar('Solo un administrador puede ejecutar herramientas de mantenimiento.');
+      if (h === 'reparar') {
+        const ok = await confirmar({
+          titulo: 'Ejecutar reparación',
+          mensaje: 'Se corrigen los egresos fantasma en los balances de empresas. Es seguro ejecutarla varias veces.',
+          aceptar: 'Ejecutar reparación',
+          tono: 'normal',
+        });
+        if (!ok) return;
+      }
+      boton.disabled = true;
+      txt.textContent = h === 'reparar' ? 'Reparando…' : 'Revisando…';
+      await new Promise((r) => setTimeout(r, 900));
+      boton.disabled = false;
+      txt.textContent = original;
+      ultimas[h] = { fecha: new Date().toISOString(), por: 'Paola Felix' };
+      localStorage.setItem(CLAVE, JSON.stringify(ultimas));
+      pintarUltima();
+      const r = q('[data-resultado]', s);
+      r.hidden = false;
+      r.innerHTML = resultado[h]();
+      avisar(h === 'reparar' ? 'Reparación terminada.' : 'Reconciliación terminada.');
+    });
+  }
+</script>

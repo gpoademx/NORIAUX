@@ -1,0 +1,252 @@
+---
+/**
+ * Historial de cambios (en NORIA: Seguimiento y accesos → "Historial de cambios").
+ * Igual que NORIA: registro de todas las operaciones realizadas en el sistema; búsqueda por email, ruta o
+ * tipo de entidad; filtro por tipo de entidad y por acción; tabla Fecha, Actor, Acción, Tipo, ID Entidad,
+ * Ruta y Versión.
+ * Cambia la forma: la acción como segmentos con conteo; el tipo de entidad se elige de una lista y se
+ * muestra también en español; las filas se agrupan por día; se filtra al escribir (sin botón "Filtrar");
+ * al dar clic en un cambio se ven el ID y la ruta completos y los demás cambios del mismo registro.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import Aviso from '../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../components/field';
+import { tarjeta, ancho, campoBusqueda, botonBarra, grupoSegmentos, segmento, conteo, cerrar, drawer, drawerCaja, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja, subtitulo } from '../components/directorio/estilos';
+import { acciones, tiposEntidad, historial } from '../data/historial';
+
+const tipos = [...new Set(historial.map((c) => c.tipo))].sort();
+const actores = [...new Set(historial.map((c) => c.actor))].sort();
+const sel = [fieldClass, 'h-9 text-[0.8125rem]'];
+const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<Layout title="Historial de cambios · NORIA" description="Registro de todas las operaciones realizadas en el sistema.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex min-w-0 items-center gap-3']}>
+        <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-bg text-violet-fg"><Icon name="clock" size={18} /></span>
+        <div class="min-w-0">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Historial de cambios</h1>
+          <p class="m-0 text-xs text-muted">Registro de todas las operaciones realizadas en el sistema.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_18rem]">
+            <span class="sr-only">Buscar cambios</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Email, ruta o tipo de entidad" class={campoBusqueda} />
+          </label>
+          <fieldset class="m-0 flex border-0 p-0">
+            <legend class="sr-only">Acción</legend>
+            <span class={grupoSegmentos}>
+              <label class={segmento}><input type="radio" name="accion" value="" checked class="sr-only" />Todas<span data-cuenta="" class={conteo}></span></label>
+              {Object.entries(acciones).map(([k, a]) => <label class={segmento}><input type="radio" name="accion" value={k} class="sr-only" />{a.nombre}<span data-cuenta={k} class={conteo} /></label>)}
+            </span>
+          </fieldset>
+          <details data-filtros class="group/f sm:relative">
+            <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
+              <Icon name="sliders" size={15} />
+              Filtros
+              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+            </summary>
+            <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-80">
+              <label class={labelClass}>
+                <span>Tipo de entidad</span>
+                <select data-f="tipo" class:list={sel}><option value="">Todos</option>{tipos.map((t) => <option value={t}>{t}{tiposEntidad[t] ? ` · ${tiposEntidad[t]}` : ''}</option>)}</select>
+              </label>
+              <label class={labelClass}><span>Actor</span><select data-f="actor" class:list={sel}><option value="">Todos</option>{actores.map((a) => <option>{a}</option>)}</select></label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class={labelClass}><span>Desde</span><input type="date" data-f="desde" class:list={[sel, 'scheme-dark']} /></label>
+                <label class={labelClass}><span>Hasta</span><input type="date" data-f="hasta" class:list={[sel, 'scheme-dark']} /></label>
+              </div>
+              <button type="button" data-quitar-filtros class="cursor-pointer self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar filtros</button>
+            </div>
+          </details>
+        </div>
+
+        <section aria-labelledby="h-total" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <p id="h-total" data-total class="m-0 shrink-0 border-b border-line-soft px-4 py-2 text-xs text-muted"></p>
+          <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+            <table class="w-full min-w-[66rem] table-fixed border-collapse text-[0.8125rem]">
+              <colgroup><col class="w-24" /><col class="w-60" /><col class="w-28" /><col class="w-48" /><col class="w-44" /><col /><col class="w-24" /></colgroup>
+              <thead>
+                <tr><th class={enc}>Hora</th><th class={enc}>Actor</th><th class={enc}>Acción</th><th class={enc}>Tipo</th><th class={enc}>ID entidad</th><th class={enc}>Ruta</th><th class={enc}>Versión</th></tr>
+              </thead>
+              <tbody data-filas></tbody>
+            </table>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Detalle del cambio -->
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-lg bg-violet-bg text-violet-fg"><Icon name="clock" size={20} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-nombre" data-f-titulo class="m-0 truncate text-lg leading-tight font-bold"></h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted"><span data-f-accion></span><span data-f-sub></span></div>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class={drawerCuerpo}>
+          <div class={drawerResumen}>
+            <section aria-labelledby="f-datos">
+              <h3 id="f-datos" class={subtitulo}><Icon name="doc" size={14} />Cambio</h3>
+              <dl data-f-datos class={datosCaja}></dl>
+            </section>
+            <section aria-labelledby="f-ruta" class="flex flex-col gap-2">
+              <h3 id="f-ruta" class={subtitulo}><Icon name="link" size={14} />Ruta y entidad</h3>
+              <div data-f-copiables class="flex flex-col gap-2"></div>
+            </section>
+          </div>
+          <div class={drawerLista}>
+            <div class="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-line-soft px-5">
+              <h3 class:list={[subtitulo, 'mb-0']}><Icon name="list" size={14} />Cambios del mismo registro</h3>
+              <span data-f-n class="text-xs text-muted tabular-nums"></span>
+            </div>
+            <ol data-f-otros class:list={[drawerPanel, 'm-0 flex list-none flex-col gap-0 p-0']}></ol>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../lib/ui';
+  import { cerrables, coincide, copiar } from '../lib/directorio';
+  import { esc, chip, dato } from '../lib/listaTesoreria';
+  import { acciones, tiposEntidad, historial, type Accion } from '../data/historial';
+
+  const lista = [...historial].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const f = (k: string) => q<HTMLInputElement | HTMLSelectElement>(`[data-f="${k}"]`);
+  const extras = ['tipo', 'actor', 'desde', 'hasta'].map(f);
+  const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  const completa = (iso: string) => new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  const hoy = new Date().toISOString().slice(0, 10);
+  const ayer = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const dia = (d: string) => {
+    const txt = new Date(`${d}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return d === hoy ? `Hoy · ${txt}` : d === ayer ? `Ayer · ${txt}` : txt;
+  };
+  const tipoTxt = (t: string) => `<span class="block truncate font-mono text-xs text-fg-2">${esc(t)}</span>${tiposEntidad[t] ? `<span class="block truncate text-[0.6875rem] text-muted">${tiposEntidad[t]}</span>` : ''}`;
+
+  function filtrados() {
+    const t = buscar.value.trim();
+    return lista.filter(
+      (c) =>
+        (!t || coincide(t, [c.actor, c.ruta, c.tipo, tiposEntidad[c.tipo], c.entidad])) &&
+        (!f('tipo').value || c.tipo === f('tipo').value) &&
+        (!f('actor').value || c.actor === f('actor').value) &&
+        (!f('desde').value || c.fecha.slice(0, 10) >= f('desde').value) &&
+        (!f('hasta').value || c.fecha.slice(0, 10) <= f('hasta').value),
+    );
+  }
+  function render() {
+    const base = filtrados();
+    q('[data-cuenta=""]').textContent = String(base.length);
+    for (const el of qa('[data-cuenta]')) if (el.dataset.cuenta) el.textContent = String(base.filter((c) => c.accion === el.dataset.cuenta).length);
+    const a = q<HTMLInputElement>('input[name="accion"]:checked').value as Accion | '';
+    const visibles = base.filter((c) => !a || c.accion === a);
+    q('[data-total]').innerHTML = `<span class="font-semibold text-fg">${visibles.length} ${visibles.length === 1 ? 'cambio' : 'cambios'}</span>${visibles.length ? ` · del ${new Date(visibles.at(-1)!.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} al ${new Date(visibles[0].fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`;
+    // Agrupadas por día
+    let html = '';
+    let actual = '';
+    for (const c of visibles) {
+      const d = c.fecha.slice(0, 10);
+      if (d !== actual) {
+        actual = d;
+        const n = visibles.filter((x) => x.fecha.startsWith(d)).length;
+        html += `<tr><th colspan="7" class="sticky top-[2.3rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-semibold text-fg-2 first-letter:uppercase">${dia(d)} <span class="font-normal text-muted">· ${n} ${n === 1 ? 'cambio' : 'cambios'}</span></th></tr>`;
+      }
+      html += `<tr data-cambio="${c.id}" class="cursor-pointer border-b border-line-soft transition-colors hover:bg-white/[0.03]">
+        <td class="px-3 py-2 text-xs whitespace-nowrap text-fg-2 tabular-nums"><button type="button" class="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-brand-ring">${hora(c.fecha)}</button></td>
+        <td class="px-3 py-2"><span class="block truncate text-fg">${esc(c.actor)}</span></td>
+        <td class="px-3 py-2">${chip(acciones[c.accion])}</td>
+        <td class="px-3 py-2">${tipoTxt(c.tipo)}</td>
+        <td class="px-3 py-2"><span class="block truncate font-mono text-xs ${c.entidad ? 'text-fg-2' : 'text-muted'}" title="${esc(c.entidad)}">${esc(c.entidad || '—')}</span></td>
+        <td class="px-3 py-2"><span class="block truncate font-mono text-xs text-muted" title="${esc(c.ruta)}">${esc(c.ruta)}</span></td>
+        <td class="px-3 py-2 font-mono text-xs text-muted">${esc(c.version)}</td>
+      </tr>`;
+    }
+    q('[data-filas]').innerHTML = html;
+    q('[data-vacio]').hidden = visibles.length > 0;
+    q('[data-vacio-texto]').textContent = buscar.value.trim() ? `No hay cambios que coincidan con “${buscar.value.trim()}”.` : 'No hay cambios con estos filtros.';
+    const n = extras.filter((x) => x.value).length;
+    const marca = q('[data-filtros-n]');
+    marca.hidden = !n;
+    marca.textContent = String(n);
+  }
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  const copiable = (etiqueta: string, valor: string) =>
+    `<div class="rounded-lg border border-line bg-well px-3 py-2"><div class="flex items-center justify-between gap-2"><span class="text-[0.6875rem] text-muted">${etiqueta}</span><button type="button" data-copiar="${esc(valor)}" data-que="${etiqueta}" class="cursor-pointer rounded text-[0.6875rem] font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Copiar</button></div><p class="m-0 mt-0.5 font-mono text-xs break-all text-fg">${esc(valor)}</p></div>`;
+  function abrir(id: string) {
+    const c = lista.find((x) => x.id === id)!;
+    q('[data-f-titulo]').textContent = `${acciones[c.accion].nombre} · ${tiposEntidad[c.tipo] ?? c.tipo}`;
+    q('[data-f-accion]').innerHTML = chip(acciones[c.accion]);
+    q('[data-f-sub]').textContent = completa(c.fecha);
+    const d = q('[data-f-datos]');
+    d.replaceChildren();
+    dato(d, 'Actor', c.actor);
+    dato(d, 'Tipo de entidad', c.tipo, true);
+    dato(d, 'Método', acciones[c.accion].metodo, true);
+    dato(d, 'Versión', c.version, true);
+    q('[data-f-copiables]').innerHTML = copiable('Ruta', c.ruta) + (c.entidad ? copiable('ID entidad', c.entidad) : '');
+    const otros = c.entidad ? lista.filter((x) => x.entidad === c.entidad) : [c];
+    q('[data-f-n]').textContent = `${otros.length}`;
+    q('[data-f-otros]').innerHTML = otros
+      .map(
+        (x) => `<li class="flex items-start gap-3 border-b border-line-soft py-2.5 last:border-0 ${x.id === c.id ? '' : 'opacity-80'}">
+          <span aria-hidden="true" class="mt-1.5 size-2 shrink-0 rounded-full bg-current ${acciones[x.accion].punto}"></span>
+          <span class="min-w-0 flex-1"><span class="block text-xs ${x.id === c.id ? 'font-semibold text-fg' : 'text-fg-2'}">${acciones[x.accion].nombre}${x.id === c.id ? ' <span class="font-normal text-muted">(este)</span>' : ''}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(x.ruta)}</span></span>
+          <span class="shrink-0 text-right text-[0.6875rem] text-muted tabular-nums">${completa(x.fecha)}</span>
+        </li>`,
+      )
+      .join('');
+    if (!ficha.open) ficha.showModal();
+    q<HTMLElement>('[data-cerrar]', ficha).focus();
+  }
+  q('[data-filas]').addEventListener('click', (e) => {
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('[data-cambio]');
+    if (tr) abrir(tr.dataset.cambio!);
+  });
+  ficha.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-copiar]');
+    if (b) copiar(b.dataset.copiar!, b.dataset.que!);
+  });
+
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="accion"]')) r.addEventListener('change', render);
+  for (const x of extras) x.addEventListener('change', render);
+  q('[data-quitar-filtros]').addEventListener('click', () => {
+    for (const x of extras) x.value = '';
+    render();
+  });
+  const filtros = q<HTMLDetailsElement>('[data-filtros]');
+  document.addEventListener('click', (e) => filtros.open && !filtros.contains(e.target as Node) && (filtros.open = false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') filtros.open = false;
+    if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
+      e.preventDefault();
+      buscar.focus();
+    }
+  });
+  render();
+</script>

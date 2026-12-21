@@ -1,0 +1,237 @@
+---
+/**
+ * Reportes · Flujos Excel (en NORIA: Reportes → pestaña "Flujos Excel", "Reporte general de flujos").
+ * Igual que NORIA: mes del reporte; un grupo para cada hoja (MTY, YUCAM, RIO y DAN, distintos);
+ * "Consultar sistema"; "Exportar Excel" (después de consultar); "Cargar Excel" (consulta el sistema y
+ * compara solo); tolerancia en otros montos (0.01); "Comparar"; y las mismas reglas de comparación.
+ * Cambia la forma: los pasos en orden (configura, consulta, compara) y lo que trae el sistema
+ * por hoja a la vista antes de exportar.
+ * Leer el Excel cargado necesita el servidor: aquí se avisa que aún no está conectado.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, botonSecundario } from '../../components/directorio/estilos';
+import { ordenesReporte } from '../../data/reportes';
+import { gruposDirectorio } from '../../data/contrapartes';
+
+const hojas = ['MTY', 'YUCAM', 'RIO', 'DAN'];
+const grupos = [...new Set([...ordenesReporte.map((o) => o.grupo), ...gruposDirectorio.map((g) => g.nombre)])].sort();
+const paso = 'grid size-6 shrink-0 place-items-center rounded-full bg-brand/15 text-[0.6875rem] font-bold text-brand-soft';
+const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<Layout title="Flujos Excel · Reportes · NORIA" description="Reporte mensual Excel y comparativa contra el sistema.">
+  <AppShell>
+    <Pestanas actual="flujos-excel" descripcion="Reporte mensual Excel y comparativa contra el sistema." />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <!-- 1. Configura -->
+        <section aria-labelledby="p1" class:list={[tarjeta, 'shrink-0 p-4']}>
+          <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
+            <h2 id="p1" class="m-0 flex items-center gap-2 text-sm font-semibold"><span class={paso}>1</span>Reporte general de flujos</h2>
+            <p class="m-0 max-w-3xl text-xs text-muted">Exporta MTY, YUCAM, RIO y DAN, con dólares en DOLARESMTY y el detalle de beneficiarios y reparto del dinero.</p>
+          </div>
+          <div class="mt-3 grid gap-3 sm:grid-cols-[11rem_repeat(4,minmax(0,1fr))]">
+            <label class={labelClass}><span>Mes del reporte</span><input type="month" data-mes class:list={[fieldClass, 'h-10']} /></label>
+            {
+              hojas.map((h) => (
+                <label class={labelClass}>
+                  <span>Grupo para {h}</span>
+                  <select data-hoja={h} class:list={[fieldClass, 'h-10']}>
+                    {grupos.map((g) => <option selected={g === `GRUPO ${h}`}>{g}</option>)}
+                  </select>
+                </label>
+              ))
+            }
+          </div>
+          <p data-repetido hidden class="m-0 mt-2 text-xs text-warn-fg">Asigna un grupo distinto a cada hoja.</p>
+          <p class="m-0 mt-2 text-[0.6875rem] text-muted">
+            Se consultan todos los estatus del mes; los filtros de la pestaña Órdenes no afectan este reporte. Cada moneda se concilia por separado. Las hojas Beneficiarios y Reparto del dinero incluyen también los grupos sin plantilla regional.
+          </p>
+        </section>
+
+        <div class="grid gap-3 escritorio:min-h-0 escritorio:flex-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <!-- 2. Consulta el sistema -->
+          <section aria-labelledby="p2" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0']}>
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line-soft px-4 py-3">
+              <h2 id="p2" class="m-0 flex items-center gap-2 text-sm font-semibold"><span class={paso}>2</span>Lo que trae el sistema</h2>
+              <div class="flex gap-2">
+                <button type="button" data-consultar class={botonSecundario}><Icon name="repeat" size={16} />Consultar sistema</button>
+                <button type="button" data-exportar disabled class={botonPrimario}><Icon name="file" size={16} />Exportar Excel</button>
+              </div>
+            </div>
+            <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+              <div data-sin-consulta class="flex flex-col items-center gap-3 px-4 py-10 text-center">
+                <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="repeat" size={20} /></span>
+                <p class="m-0 max-w-sm text-sm text-fg-2">Consulta el sistema para ver las órdenes del mes por hoja antes de exportar.</p>
+              </div>
+              <table data-tabla hidden class="w-full border-collapse text-[0.8125rem]">
+                <thead>
+                  <tr>
+                    <th class:list={[enc, 'text-left']}>Hoja</th>
+                    <th class:list={[enc, 'text-left']}>Grupo</th>
+                    <th class:list={[enc, 'text-right']}>Órdenes</th>
+                    <th class:list={[enc, 'text-right']}>Total de depósito</th>
+                    <th class:list={[enc, 'text-right']}>Moneda</th>
+                  </tr>
+                </thead>
+                <tbody data-filas class="divide-y divide-line-soft"></tbody>
+              </table>
+              <p data-consultado hidden class="m-0 px-4 py-2.5 text-[0.6875rem] text-muted"></p>
+            </div>
+          </section>
+
+          <!-- 3. Compara con tu Excel -->
+          <section aria-labelledby="p3" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0']}>
+            <div class="shrink-0 border-b border-line-soft px-4 py-3">
+              <h2 id="p3" class="m-0 flex items-center gap-2 text-sm font-semibold"><span class={paso}>3</span>Compara con tu Excel</h2>
+            </div>
+            <div class="flex flex-col gap-3 overflow-y-auto p-4 escritorio:min-h-0 escritorio:flex-1">
+              <p class="m-0 text-xs text-muted">Al cargar el Excel se consulta el sistema y se genera la comparativa automáticamente.</p>
+              <div class="flex flex-wrap items-end gap-2">
+                <button type="button" data-cargar class={botonSecundario}><Icon name="upload" size={16} />Cargar Excel</button>
+                <label class:list={[labelClass, 'w-48']}>
+                  <span>Tolerancia en otros montos</span>
+                  <input type="number" data-tolerancia value="0.01" min="0" step="0.01" class:list={[fieldClass, 'h-10 tabular-nums']} />
+                </label>
+                <button type="button" data-comparar disabled class={botonPrimario}>Comparar</button>
+              </div>
+              <p data-archivo hidden class="m-0 flex items-center gap-2 rounded-lg border border-line bg-well px-3 py-2 text-xs text-fg-2"></p>
+              <p data-servidor hidden class="m-0 rounded-lg border border-info-line bg-info-bg px-3 py-2.5 text-xs text-fg-2">
+                Leer el Excel y generar la comparativa necesita el servidor, que todavía no está conectado.
+              </p>
+              <details class="group/c mt-auto rounded-lg border border-line-soft">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-fg-2 [&::-webkit-details-marker]:hidden">
+                  Cómo se compara
+                  <Icon name="chevron-down" size={14} class="transition group-open/c:rotate-180" />
+                </summary>
+                <ul class="m-0 flex list-disc flex-col gap-1 px-3 pt-1 pb-3 pl-7 text-[0.6875rem] text-muted">
+                  <li>La misma operación requiere número de orden e ingreso (TOTAL DE DEPOSITO) iguales al centavo. El ejecutivo se analiza después.</li>
+                  <li>La tolerancia sólo aplica a otros montos.</li>
+                  <li>Las celdas vacías indican datos sin fuente verificable.</li>
+                  <li>Las operaciones identificadas pueden tener campos distintos o datos pendientes.</li>
+                  <li>La hoja Criterios documenta las fuentes, la comisión empresa y el alcance de los montos.</li>
+                  <li>La carga se usa únicamente para comparar.</li>
+                </ul>
+              </details>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar } from '../../lib/directorio';
+  import { esc, pedirArchivo } from '../../lib/listaTesoreria';
+  import { mxn } from '../../data/tesoreria';
+  import { descargarLibro } from '../../lib/exportar';
+  import { ordenesReporte, estatusReporte, type OrdenReporte } from '../../data/reportes';
+
+  const mes = q<HTMLInputElement>('[data-mes]');
+  const hoy = new Date();
+  mes.value = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+  const selects = qa<HTMLSelectElement>('[data-hoja]');
+  const exportar = q<HTMLButtonElement>('[data-exportar]');
+  let consulta: { mes: string; hojas: { hoja: string; grupo: string; moneda: string; ordenes: OrdenReporte[] }[] } | null = null;
+  let archivo: File | null = null;
+
+  const repetidos = () => new Set(selects.map((s) => s.value)).size < selects.length;
+  /** Cambiar el mes o los grupos invalida la consulta */
+  function invalidar() {
+    q('[data-repetido]').hidden = !repetidos();
+    if (!consulta) return;
+    consulta = null;
+    exportar.disabled = true;
+    q('[data-tabla]').hidden = true;
+    q('[data-consultado]').hidden = true;
+    q('[data-sin-consulta]').hidden = false;
+  }
+  for (const el of [mes, ...selects]) el.addEventListener('change', invalidar);
+
+  function consultar() {
+    if (repetidos()) {
+      q('[data-repetido]').hidden = false;
+      return false;
+    }
+    // Todos los estatus del mes
+    const delMes = ordenesReporte.filter((o) => o.fecha.startsWith(mes.value));
+    const mty = selects.find((s) => s.dataset.hoja === 'MTY')!.value;
+    consulta = {
+      mes: mes.value,
+      hojas: [
+        ...selects.map((s) => ({ hoja: s.dataset.hoja!, grupo: s.value, moneda: 'MXN', ordenes: delMes.filter((o) => o.grupo === s.value && o.moneda === 'MXN') })),
+        { hoja: 'DOLARESMTY', grupo: mty, moneda: 'USD', ordenes: delMes.filter((o) => o.grupo === mty && o.moneda === 'USD') },
+      ],
+    };
+    q('[data-filas]').innerHTML = consulta.hojas
+      .map(
+        (h) => `<tr><td class="px-3 py-2.5 font-mono text-xs font-semibold text-fg">${h.hoja}</td><td class="px-3 py-2.5 text-fg-2">${esc(h.grupo)}</td>
+          <td class="px-3 py-2.5 text-right tabular-nums ${h.ordenes.length ? 'text-fg' : 'text-muted'}">${h.ordenes.length}</td>
+          <td class="px-3 py-2.5 text-right font-semibold tabular-nums ${h.ordenes.length ? '' : 'text-muted'}">${mxn(h.ordenes.reduce((a, o) => a + o.total, 0)).replace('$', h.moneda === 'USD' ? 'US$' : '$')}</td>
+          <td class="px-3 py-2.5 text-right text-xs text-muted">${h.moneda}</td></tr>`,
+      )
+      .join('');
+    const sinHoja = delMes.filter((o) => !consulta!.hojas.some((h) => h.grupo === o.grupo)).length;
+    const p = q('[data-consultado]');
+    p.hidden = false;
+    p.textContent = `${delMes.length} órdenes en el mes, de todos los estatus.${sinHoja ? ` ${sinHoja} son de grupos sin plantilla regional: solo van en Beneficiarios y Reparto del dinero.` : ''}`;
+    q('[data-tabla]').hidden = false;
+    q('[data-sin-consulta]').hidden = true;
+    exportar.disabled = false;
+    return true;
+  }
+  q('[data-consultar]').addEventListener('click', () => consultar() && avisar('Se consultó el sistema.'));
+
+  exportar.addEventListener('click', () => {
+    if (!consulta) return;
+    const columnas = ['# ORDEN', 'FECHA', 'ESTATUS', 'CLIENTE', 'EMPRESA', 'EJECUTIVO', 'TOTAL DE DEPOSITO', 'COMISION GLOBAL', 'COMISION EMPRESA'];
+    const fila = (o: OrdenReporte) => [o.orden, o.fecha, estatusReporte[o.estatus].nombre, o.origen, o.destino, o.ejecutivo, o.total, o.comGlobal, o.comEmpresa];
+    const delMes = ordenesReporte.filter((o) => o.fecha.startsWith(consulta!.mes));
+    descargarLibro(`flujos-${consulta.mes}.xls`, [
+      ...consulta.hojas.map((h) => ({ nombre: h.hoja, columnas, filas: h.ordenes.map(fila) })),
+      {
+        nombre: 'Reparto del dinero',
+        columnas: ['# ORDEN', 'GRUPO', 'MONEDA', 'TOTAL DE DEPOSITO', 'COMISION GLOBAL', 'COMISION EMPRESA', 'COMISION COMISIONISTAS', 'COMISIONES ADICIONALES', 'COMISION DE PASO', 'DISPERSADO AL CLIENTE'],
+        filas: delMes.map((o) => [o.orden, o.grupo, o.moneda, o.total, o.comGlobal, o.comEmpresa, o.comComisionistas, o.comAdicionales, o.comPaso, o.dispersado]),
+      },
+      {
+        nombre: 'Criterios',
+        columnas: ['CRITERIO'],
+        filas: [
+          [`Mes del reporte: ${consulta.mes}. Se consultan todos los estatus del mes.`],
+          ...consulta.hojas.map((h) => [`${h.hoja}: ${h.grupo} (${h.moneda})`]),
+          ['Cada moneda se concilia por separado.'],
+          ['TOTAL DE DEPOSITO: ingreso de la orden. COMISION EMPRESA: comisión de la empresa en la orden.'],
+        ],
+      },
+    ]);
+    avisar('Se descargó el Excel del mes.');
+  });
+
+  q('[data-cargar]').addEventListener('click', async () => {
+    const f = await pedirArchivo('.xlsx,.xls');
+    if (!f) return;
+    if (!/\.xlsx?$/i.test(f.name)) return avisar('Elige un archivo de Excel (.xlsx o .xls).');
+    archivo = f;
+    const p = q('[data-archivo]');
+    p.hidden = false;
+    p.innerHTML = `<span class="min-w-0 flex-1 truncate">${esc(f.name)}</span><span class="text-muted">${(f.size / 1024).toFixed(0)} KB</span>`;
+    q<HTMLButtonElement>('[data-comparar]').disabled = false;
+    // Igual que NORIA: al cargar se consulta el sistema y se compara solo
+    if (consultar()) comparar();
+  });
+  function comparar() {
+    if (!archivo) return;
+    q('[data-servidor]').hidden = false;
+  }
+  q('[data-comparar]').addEventListener('click', comparar);
+</script>

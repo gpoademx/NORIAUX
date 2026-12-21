@@ -1,0 +1,21 @@
+---
+/**
+ * Encabezado de Reportes: las 8 pestañas de NORIA, en su orden.
+ * Las que aún no se pasan a FLUJO llevan a una página "Pronto" (pages/reportes/[reporte].astro).
+ */
+import EncabezadoPestanas from '../EncabezadoPestanas.astro';
+import { reportes } from './lista';
+
+interface Props {
+  /** slug del reporte activo */
+  actual: string;
+  descripcion?: string;
+}
+const { actual, descripcion = 'Análisis de órdenes y comisiones.' } = Astro.props;
+
+const activa = reportes.find((r) => r.slug === actual) ?? reportes[0];
+---
+
+<EncabezadoPestanas titulo="Reportes" etiqueta="Reportes" {descripcion} pestanas={reportes} actual={activa.href}>
+  <slot />
+</EncabezadoPestanas>

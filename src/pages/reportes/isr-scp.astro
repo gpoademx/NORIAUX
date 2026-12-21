@@ -1,0 +1,182 @@
+---
+/**
+ * Reportes · ISR SCP (en NORIA: Reportes → pestaña "ISR SCP").
+ * Igual que NORIA: ISR de SCP por socio y por mes; elegir el mes; tabla Socio, RFC, Órdenes fijadas,
+ * Base bruta, ISR fijado, Pendientes, ISR pendiente; "Cerrar mes", que no se puede usar si el mes no
+ * tiene retenciones ("No hay retenciones de ISR SCP en 2026-12.").
+ * Cambia la forma: el mes con flechas para moverse, los totales del mes en una franja y una fila de total.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import { fieldClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario } from '../../components/directorio/estilos';
+
+const flecha =
+  'grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-strong bg-field text-fg-2 transition hover:border-brand-ring hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40';
+const kpis = [
+  { clave: 'socios', nombre: 'Socios', punto: 'bg-fg-2' },
+  { clave: 'base', nombre: 'Base bruta', punto: 'bg-brand' },
+  { clave: 'fijado', nombre: 'ISR fijado', punto: 'bg-ok' },
+  { clave: 'pendiente', nombre: 'ISR pendiente', punto: 'bg-warn' },
+];
+const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium whitespace-nowrap text-muted';
+---
+
+<Layout title="ISR SCP · Reportes · NORIA" description="ISR de SCP por socio y por mes.">
+  <AppShell>
+    <Pestanas actual="isr-scp" descripcion="ISR de SCP por socio y por mes." />
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Mes" class="flex items-center gap-2">
+            <button type="button" data-mes-menos aria-label="Mes anterior" class={flecha}><Icon name="chevron-left" size={16} /></button>
+            <label><span class="sr-only">Mes</span><input type="month" data-mes class:list={[fieldClass, 'h-10 w-44 text-center']} /></label>
+            <button type="button" data-mes-mas aria-label="Mes siguiente" class={flecha}><Icon name="chevron-right" size={16} /></button>
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <p data-nota class="m-0 text-xs"></p>
+            <button type="button" data-cerrar-mes class={botonPrimario}><Icon name="lock" size={16} />Cerrar mes</button>
+          </div>
+        </div>
+
+        <ul aria-label="Totales del mes" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 p-0 sm:grid-cols-4 sm:divide-x sm:divide-line-soft']}>
+          {
+            kpis.map((k) => (
+              <li class="min-w-0 px-4 py-3">
+                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 rounded-full', k.punto]} />{k.nombre}</span>
+                <span data-kpi={k.clave} class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums" />
+              </li>
+            ))
+          }
+        </ul>
+
+        <section aria-label="ISR por socio" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
+            <table class="w-full min-w-[52rem] border-collapse text-[0.8125rem]">
+              <thead>
+                <tr>
+                  <th class:list={[enc, 'text-left']}>Socio</th>
+                  <th class:list={[enc, 'text-left']}>RFC</th>
+                  <th class:list={[enc, 'text-right']}>Órdenes fijadas</th>
+                  <th class:list={[enc, 'text-right']}>Base bruta</th>
+                  <th class:list={[enc, 'text-right']}>ISR fijado</th>
+                  <th class:list={[enc, 'text-right']}>Pendientes</th>
+                  <th class:list={[enc, 'text-right']}>ISR pendiente</th>
+                </tr>
+              </thead>
+              <tbody data-filas class="divide-y divide-line-soft"></tbody>
+              <tfoot data-pie></tfoot>
+            </table>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="percent" size={20} /></span>
+              <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { avisar, puedeAdministrar } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { esc } from '../../lib/listaTesoreria';
+  import { mxn, fechaHora } from '../../data/tesoreria';
+  import { retencionesEjemplo } from '../../data/isr';
+
+  const USUARIO = 'Paola Felix';
+  const CLAVE = 'flujo:isr-cierres:v1';
+  const cierres: Record<string, { fecha: string; por: string }> = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
+  const mes = q<HTMLInputElement>('[data-mes]');
+  const boton = q<HTMLButtonElement>('[data-cerrar-mes]');
+  const aMes = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const hoy = aMes(new Date());
+  mes.value = hoy;
+  mes.max = hoy;
+  const enPalabras = (p: string) => {
+    const [a, m] = p.split('-').map(Number);
+    return new Date(a, m - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+  };
+  const delMes = () => retencionesEjemplo.filter((r) => r.mes === mes.value);
+
+  function pintar() {
+    const p = mes.value || hoy;
+    const l = delMes();
+    const suma = (k: 'fijadas' | 'baseBruta' | 'isrFijado' | 'pendientes' | 'isrPendiente') => l.reduce((a, r) => a + r[k], 0);
+    q('[data-kpi="socios"]').textContent = String(l.length);
+    q('[data-kpi="base"]').textContent = mxn(suma('baseBruta'));
+    q('[data-kpi="fijado"]').textContent = mxn(suma('isrFijado'));
+    q('[data-kpi="pendiente"]').innerHTML = `<span class="${suma('isrPendiente') ? 'text-warn-fg' : ''}">${mxn(suma('isrPendiente'))}</span>`;
+    const num = 'px-3 py-2.5 text-right tabular-nums';
+    q('[data-filas]').innerHTML = l
+      .map(
+        (r) => `<tr class="transition-colors hover:bg-white/[0.03]">
+          <td class="px-3 py-2.5 font-medium text-fg">${esc(r.socio)}</td>
+          <td class="px-3 py-2.5 font-mono text-xs text-fg-2">${esc(r.rfc)}</td>
+          <td class="${num} text-fg-2">${r.fijadas}</td>
+          <td class="${num} text-fg-2">${mxn(r.baseBruta)}</td>
+          <td class="${num} font-semibold">${mxn(r.isrFijado)}</td>
+          <td class="${num} ${r.pendientes ? 'text-warn-fg' : 'text-muted'}">${r.pendientes}</td>
+          <td class="${num} ${r.isrPendiente ? 'text-warn-fg' : 'text-muted'}">${mxn(r.isrPendiente)}</td>
+        </tr>`,
+      )
+      .join('');
+    q('[data-pie]').innerHTML = l.length
+      ? `<tr class="border-t border-line bg-white/[0.02] font-semibold"><td class="px-3 py-2.5" colspan="2">Total del mes</td><td class="${num}">${suma('fijadas')}</td><td class="${num}">${mxn(suma('baseBruta'))}</td><td class="${num}">${mxn(suma('isrFijado'))}</td><td class="${num}">${suma('pendientes')}</td><td class="${num}">${mxn(suma('isrPendiente'))}</td></tr>`
+      : '';
+    q('[data-vacio]').hidden = l.length > 0;
+    q('[data-vacio-texto]').textContent = `Sin retenciones de ISR SCP en ${p}.`;
+    // Cerrar mes: igual que NORIA, no se puede sin retenciones
+    const cierre = cierres[p];
+    const nota = q('[data-nota]');
+    if (cierre) {
+      nota.className = 'm-0 text-xs text-ok-fg';
+      nota.textContent = `✓ Mes cerrado el ${fechaHora(cierre.fecha)} por ${cierre.por}.`;
+    } else if (!l.length) {
+      nota.className = 'm-0 text-xs text-warn-fg';
+      nota.textContent = `No hay retenciones de ISR SCP en ${p}.`;
+    } else {
+      nota.className = 'm-0 text-xs text-muted';
+      nota.textContent = '';
+    }
+    boton.disabled = !!cierre || !l.length;
+    q<HTMLButtonElement>('[data-mes-mas]').disabled = p >= hoy;
+  }
+  function mover(n: number) {
+    const [a, m] = (mes.value || hoy).split('-').map(Number);
+    mes.value = aMes(new Date(a, m - 1 + n, 1));
+    pintar();
+  }
+  q('[data-mes-menos]').addEventListener('click', () => mover(-1));
+  q('[data-mes-mas]').addEventListener('click', () => mover(1));
+  mes.addEventListener('change', pintar);
+  boton.addEventListener('click', async () => {
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede cerrar el mes.');
+    const l = delMes();
+    const p = mes.value;
+    const ok = await confirmar({
+      titulo: `Cerrar ${enPalabras(p)}`,
+      mensaje: 'El ISR de SCP de este mes queda cerrado.',
+      aceptar: 'Cerrar mes',
+      tono: 'normal',
+      detalle: [
+        ['Socios', String(l.length)],
+        ['ISR fijado', mxn(l.reduce((a, r) => a + r.isrFijado, 0))],
+        ['ISR pendiente', mxn(l.reduce((a, r) => a + r.isrPendiente, 0))],
+      ],
+    });
+    if (!ok) return;
+    cierres[p] = { fecha: new Date().toISOString(), por: USUARIO };
+    localStorage.setItem(CLAVE, JSON.stringify(cierres));
+    pintar();
+    avisar(`Se cerró ${enPalabras(p)}.`);
+  });
+  pintar();
+</script>

@@ -1,0 +1,102 @@
+---
+/**
+ * Reportes · Comisiones por comisionista (en NORIA: Reportes → pestaña "Comisiones por comisionista").
+ * Igual que NORIA: ingreso asociado, comisiones ganadas, pagos y pendientes por beneficiario; mismos filtros
+ * (con Comisionista); totales de ingreso atribuido como titular, neto ganado, pagado y pendiente; tabla
+ * Comisionista, Órdenes, Ingreso vinculado, Ingreso como titular, Bruto, Descuentos, Neto ganado, Pagado,
+ * Pendiente, Revisar; exportar y actualizar.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/reportes/Pestanas.astro';
+import Periodo from '../../components/reportes/Periodo.astro';
+import { botonBarra, botonPrimario } from '../../components/directorio/estilos';
+import { ordenesReporte } from '../../data/reportes';
+
+const nombres = [...new Set(ordenesReporte.flatMap((o) => (o.comisionistas ?? []).map((c) => c.nombre)))].sort();
+---
+
+<Layout title="Comisiones por comisionista · Reportes · NORIA" description="Ingreso asociado, comisiones ganadas, pagos y pendientes por beneficiario.">
+  <AppShell>
+    <Pestanas actual="comisionistas" descripcion="Ingreso asociado, comisiones ganadas, pagos y pendientes por beneficiario.">
+      <button type="button" data-actualizar class={botonBarra}><Icon name="repeat" size={15} />Actualizar</button>
+      <button type="button" data-exportar class={botonPrimario}><Icon name="file" size={16} />Exportar reporte Excel</button>
+    </Pestanas>
+    <Periodo
+      entidad="Comisionista"
+      opciones={nombres}
+      explicacion="Ingreso vinculado: total de las órdenes en las que participa cada persona; puede repetirse entre relacionados. Ingreso como titular: se atribuye una sola vez al principal del plan guardado. El neto ganado descuenta costos y conserva créditos por relación."
+      kpis={[
+        { clave: 'titular', nombre: 'Ingreso atribuido como titular', punto: 'bg-brand' },
+        { clave: 'neto', nombre: 'Neto ganado', punto: 'bg-ok' },
+        { clave: 'pagado', nombre: 'Pagado', punto: 'bg-sky' },
+        { clave: 'pendiente', nombre: 'Pendiente', punto: 'bg-warn' },
+      ]}
+      encabezados={[
+        { nombre: 'Comisionista' }, { nombre: 'Órdenes', derecha: true }, { nombre: 'Ingreso vinculado', derecha: true },
+        { nombre: 'Ingreso como titular', derecha: true }, { nombre: 'Bruto', derecha: true }, { nombre: 'Descuentos', derecha: true },
+        { nombre: 'Neto ganado', derecha: true }, { nombre: 'Pagado', derecha: true }, { nombre: 'Pendiente', derecha: true }, { nombre: 'Revisar', derecha: true },
+      ]}
+    />
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { montarReportePeriodo } from '../../lib/reportePeriodo';
+  import { esc } from '../../lib/listaTesoreria';
+
+  type Fila = { nombre: string; ordenes: number; vinculado: number; titular: number; bruto: number; descuentos: number; pagado: number; revisar: number };
+  const neto = (f: Fila) => f.bruto - f.descuentos;
+  const pendiente = (f: Fila) => neto(f) - f.pagado;
+  const suma = (l: Fila[], f: (x: Fila) => number) => l.reduce((a, x) => a + f(x), 0);
+  const num = 'px-3 py-2.5 text-right whitespace-nowrap tabular-nums';
+  const moneda = () => document.querySelector<HTMLSelectElement>('[data-moneda]')!.value;
+  const dinero = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: moneda() }).format(n);
+
+  montarReportePeriodo<Fila>({
+    nombre: 'Comisiones por comisionista',
+    filas: (os, quien) => {
+      const m = new Map<string, Fila>();
+      for (const o of os)
+        (o.comisionistas ?? []).forEach((c, i) => {
+          if (quien && c.nombre !== quien) return;
+          const f = m.get(c.nombre) ?? { nombre: c.nombre, ordenes: 0, vinculado: 0, titular: 0, bruto: 0, descuentos: 0, pagado: 0, revisar: 0 };
+          f.ordenes++;
+          f.vinculado += o.total;
+          // El titular es el principal del plan (el primero): el ingreso se le atribuye una sola vez
+          if (i === 0) f.titular += o.total;
+          f.bruto += c.bruto;
+          f.descuentos += c.descuentos;
+          f.pagado += c.pagado;
+          // Revisar: pagado de más
+          if (c.pagado > c.bruto - c.descuentos + 0.005) f.revisar++;
+          m.set(c.nombre, f);
+        });
+      return [...m.values()].sort((a, b) => pendiente(b) - pendiente(a) || b.bruto - a.bruto);
+    },
+    kpis: (l) => ({
+      titular: dinero(suma(l, (x) => x.titular)),
+      neto: `<span class="text-ok-fg">${dinero(suma(l, neto))}</span>`,
+      pagado: dinero(suma(l, (x) => x.pagado)),
+      pendiente: `<span class="${suma(l, pendiente) > 0 ? 'text-warn-fg' : ''}">${dinero(suma(l, pendiente))}</span>`,
+    }),
+    fila: (f, d) => `
+      <td class="max-w-64 px-3 py-2.5"><span class="block truncate font-medium text-fg">${esc(f.nombre)}</span></td>
+      <td class="${num} text-fg-2">${f.ordenes}</td>
+      <td class="${num} text-fg-2">${d(f.vinculado)}</td>
+      <td class="${num} text-fg-2">${d(f.titular)}</td>
+      <td class="${num} text-fg-2">${d(f.bruto)}</td>
+      <td class="${num} ${f.descuentos ? 'text-fg-2' : 'text-muted'}">${d(f.descuentos)}</td>
+      <td class="${num} font-semibold">${d(neto(f))}</td>
+      <td class="${num} text-fg-2">${d(f.pagado)}</td>
+      <td class="${num} ${pendiente(f) > 0.005 ? 'font-semibold text-warn-fg' : 'text-muted'}">${d(pendiente(f))}</td>
+      <td class="${num} ${f.revisar ? 'font-semibold text-warn-fg' : 'text-muted'}">${f.revisar}</td>`,
+    pie: (l, d) =>
+      `<td class="px-3 py-2.5">Total</td><td class="${num}">${suma(l, (x) => x.ordenes)}</td><td class="${num}">${d(suma(l, (x) => x.vinculado))}</td><td class="${num}">${d(suma(l, (x) => x.titular))}</td><td class="${num}">${d(suma(l, (x) => x.bruto))}</td><td class="${num}">${d(suma(l, (x) => x.descuentos))}</td><td class="${num}">${d(suma(l, neto))}</td><td class="${num}">${d(suma(l, (x) => x.pagado))}</td><td class="${num}">${d(suma(l, pendiente))}</td><td class="${num}">${suma(l, (x) => x.revisar)}</td>`,
+    columnas: ['COMISIONISTA', 'ORDENES', 'INGRESO VINCULADO', 'INGRESO COMO TITULAR', 'BRUTO', 'DESCUENTOS', 'NETO GANADO', 'PAGADO', 'PENDIENTE', 'REVISAR'],
+    valores: (f) => [f.nombre, f.ordenes, f.vinculado, f.titular, f.bruto, f.descuentos, neto(f), f.pagado, pendiente(f), f.revisar],
+  });
+</script>

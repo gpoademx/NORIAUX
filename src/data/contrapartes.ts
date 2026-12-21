@@ -240,6 +240,8 @@ export const contrapartesDirectorio: Contraparte[] = [
   { codigo: 'SIN-00020', tipo: 'sindicato', nombre: 'SINDICATO 0850', activo: true, cuentas: [cta('Banorte', '072580002000000850')], montos: {} },
   { codigo: 'SIN-00009', tipo: 'sindicato', nombre: 'SINDICATO 4660', activo: true, cuentas: [cta('Banorte', '072580000900004660')], montos: { ingresos: 1298.7 } },
   { codigo: 'SIN-00015', tipo: 'sindicato', nombre: 'SINDICATO 4754', activo: true, cuentas: [cta('Banorte', '072580001500004754')], montos: { ingresos: 66323.28 } },
+  // Resguardador de efectivos en Configuración (en NORIA aparece como RESGUARDO SALDO CLIENTES)
+  { codigo: 'SIN-00032', tipo: 'sindicato', nombre: 'SINDICATO 4932', activo: true, cuentas: [cta('Banorte', '072580003200004932')], montos: {} },
   { codigo: 'SIN-00030', tipo: 'sindicato', nombre: 'Sindicato Unión Obrera del Norte', rfc: 'SUO950612LZ5', activo: true, representante: 'Armando Treviño', contacto: { nombre: 'Secretaría de Finanzas', email: 'finanzas@uonorte.org', telefono: '81 5000 6000' }, cuentas: [cta('Banamex', '002580009500600070')], montos: { ingresos: 170184.31 } },
   { codigo: 'SIN-00031', tipo: 'sindicato', nombre: 'Sindicato de Trabajadores Vértice', activo: true, cuentas: [], montos: {} },
   { codigo: 'SIN-00005', tipo: 'sindicato', nombre: 'SINDICATO 0105', activo: false, cuentas: [], montos: {} },
