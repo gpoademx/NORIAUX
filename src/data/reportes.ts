@@ -35,7 +35,7 @@ export interface OrdenReporte {
   comPaso: number;
   dispersado: number;
   sinCuentaOrigen: number;
-  /** Utilidad ADEMEX y Retenciones: saltos del dinero por empresas; la comisión de paso se queda en la empresa destino */
+  /** Utilidad corporativa y Retenciones: saltos del dinero por empresas; la comisión de paso se queda en la empresa destino */
   tramos?: Tramo[];
   /** Sindicato que interviene (órdenes con estrategia de sindicato o caja de ahorro) */
   sindicato?: string;
