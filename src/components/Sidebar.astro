@@ -179,7 +179,6 @@ const activoClass =
     const oculto = html.dataset.menu === 'oculto';
     const texto = oculto ? 'Mostrar menú' : 'Ocultar menú';
     alternar?.setAttribute('aria-label', texto);
-    alternar?.setAttribute('title', texto);
     alternar?.setAttribute('aria-expanded', String(!oculto));
   };
   pintarBoton();
@@ -192,6 +191,46 @@ const activoClass =
     pintarBoton();
     dispatchEvent(new Event('resize')); // diagramas y gráficas se reacomodan al nuevo ancho
   });
+  // Al abrir cualquier opción del menú, este se encoge a íconos (como en el proceso de la orden) para dar el ancho
+  // a la pantalla. La flechita lo vuelve a abrir.
+  const nav = document.querySelector<HTMLElement>('nav[aria-label="Navegación principal"]')!;
+  for (const a of nav.querySelectorAll<HTMLAnchorElement>('a[href]:not([aria-disabled="true"])')) {
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      localStorage.setItem('flujo:menu', 'oculto');
+    });
+  }
+
+  // Con el menú en íconos, al pasar el mouse (o con el teclado) aparece el nombre de la opción a un lado.
+  // Va fuera del menú porque este se desplaza y recortaría la etiqueta.
+  const globo = document.createElement('div');
+  globo.setAttribute('aria-hidden', 'true');
+  globo.className =
+    'pointer-events-none fixed z-[60] -translate-y-1/2 rounded-md border border-line-strong bg-panel-hi px-2.5 py-1 text-xs font-medium whitespace-nowrap text-fg opacity-0 shadow-lg shadow-black/40 transition-opacity duration-100';
+  document.body.append(globo);
+  const enIconos = () => matchMedia('(min-width: 48rem)').matches && nav.offsetWidth < 120;
+  const mostrar = (el: HTMLElement) => {
+    if (!enIconos()) return;
+    const r = el.getBoundingClientRect();
+    // Los botones (flechita, perfil) cambian su nombre; las opciones dicen además "· Próximamente" si aún no existen
+    globo.textContent = el.tagName === 'A' ? (el.dataset.globo ?? '') : (el.getAttribute('aria-label') ?? '');
+    globo.style.left = `${r.right + 10}px`;
+    globo.style.top = `${r.top + r.height / 2}px`;
+    globo.style.opacity = '1';
+  };
+  const esconder = () => (globo.style.opacity = '0');
+  for (const el of nav.querySelectorAll<HTMLElement>('a[aria-label], button[aria-label]')) {
+    // El nombre sale del aria-label (o del title, que dice "· Próximamente"); se quita el title para no duplicar el globo del navegador
+    el.dataset.globo = el.title || el.getAttribute('aria-label') || '';
+    el.removeAttribute('title');
+    el.addEventListener('mouseenter', () => mostrar(el));
+    el.addEventListener('focus', () => el.matches(':focus-visible') && mostrar(el));
+    el.addEventListener('mouseleave', esconder);
+    el.addEventListener('blur', esconder);
+    el.addEventListener('click', esconder);
+  }
+  nav.addEventListener('scroll', esconder);
+
   // Las opciones que aún no existen no navegan.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('nav a[aria-disabled="true"]')) {
     a.addEventListener('click', (e) => e.preventDefault());
