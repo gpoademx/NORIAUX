@@ -70,29 +70,40 @@ const roles = [
 ];
 
 const linkClass =
-  'group/link relative flex size-11 shrink-0 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring xl:h-9 xl:w-full xl:justify-start xl:px-3';
+  'group/link relative flex size-11 shrink-0 riel:size-10 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring menu:h-10 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
 const activoClass =
-  'bg-brand/12 text-fg hover:bg-brand/15 before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:rounded-full before:bg-brand-soft before:shadow-[0_0_12px] before:shadow-brand max-md:before:hidden md:max-xl:before:-left-3.5';
+  'bg-brand/10 text-fg hover:bg-brand/15 before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:rounded-full before:bg-brand-soft before:shadow-[0_0_12px] before:shadow-brand max-md:before:hidden riel:before:-left-3.5';
 ---
 
 <nav
   aria-label="Navegación principal"
-  class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-y-auto md:border-r md:border-b-0 md:px-0 md:py-5 xl:w-60 xl:items-stretch xl:px-4"
+  class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-y-auto riel:gap-0.5 md:border-r md:border-b-0 md:px-0 md:py-5 menu:w-60 menu:items-stretch menu:px-3"
 >
-  <!-- Marca -->
-  <a href="/" aria-label="Inicio de la aplicación" class="flex shrink-0 items-center gap-2.5 no-underline md:mb-6 xl:px-1">
+  <!-- Marca y flechita para ocultar / mostrar el menú (solo en escritorio; en tablet ya es un riel de íconos). Se recuerda. -->
+  <div class="flex shrink-0 items-center justify-between gap-2 md:mb-5 riel:mb-3 menu:mb-4 riel:flex-col riel:gap-2 menu:px-2">
+  <a href="/" aria-label="Inicio de la aplicación" class="flex shrink-0 items-center gap-2.5 no-underline">
     <span class="grid size-9 place-items-center rounded-[0.625rem] bg-linear-to-br from-brand-soft to-brand text-base font-extrabold text-white shadow-[0_0_24px] shadow-brand/35 ring-1 ring-white/15">K</span>
-    <span class="hidden xl:block">
+    <span class="hidden menu:block">
       <span class="block text-[0.9375rem] leading-tight font-bold tracking-tight text-fg">NORIA</span>
       <span class="block text-[0.6875rem] leading-tight text-muted">Operación financiera</span>
     </span>
   </a>
+    <button
+      type="button"
+      data-menu-alternar
+      aria-label="Ocultar menú"
+      title="Ocultar menú"
+      class="hidden size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring min-[80rem]:grid"
+    >
+      <Icon name="chevron-left" size={16} strokeWidth={2.2} class="hidden menu:block" />
+      <Icon name="chevron-right" size={16} strokeWidth={2.2} class="hidden riel:block" />
+    </button>
+  </div>
 
   {
     grupos.map((g, i) => (
-      <div class="contents xl:mb-5 xl:flex xl:flex-col xl:gap-0.5">
-        {i > 0 && <span aria-hidden="true" class="hidden h-px w-7 shrink-0 bg-line-soft md:my-2 md:block xl:hidden" />}
-        <p class="hidden px-3 pb-1.5 text-[0.6875rem] font-semibold tracking-wider text-muted/70 uppercase xl:block">{g.titulo}</p>
+      <div role="group" aria-label={g.titulo} class="contents menu:flex menu:flex-col menu:gap-0.5">
+        {i > 0 && <span aria-hidden="true" class="hidden h-px w-7 shrink-0 bg-line-soft md:my-2 md:block riel:my-1.5 menu:mx-3 menu:my-2 menu:w-auto" />}
         {g.items.map((it) => (
           <a
             href={it.href ?? '#'}
@@ -102,8 +113,8 @@ const activoClass =
             aria-current={it.href === activa ? 'page' : undefined}
             class:list={[linkClass, it.href === activa && activoClass, !it.href && 'opacity-55', it.solo && soloClass[it.solo]]}
           >
-            <Icon name={it.icon} class:list={['size-5 shrink-0 xl:size-[1.125rem]', it.href === activa && 'text-brand-soft']} />
-            <span class="hidden flex-1 truncate xl:block">{it.label}</span>
+            <Icon name={it.icon} class:list={['size-5 shrink-0', it.href === activa && 'text-brand-soft']} />
+            <span class="hidden flex-1 truncate menu:block">{it.label}</span>
           </a>
         ))}
       </div>
@@ -112,24 +123,31 @@ const activoClass =
 
   <div class="flex-1"></div>
 
-  <!-- Perfil + vista de ejemplo (mientras no hay inicio de sesión, el rol se elige aquí) -->
-  <div class="flex shrink-0 items-center xl:flex-col xl:items-stretch xl:gap-3 xl:rounded-xl xl:border xl:border-line-soft xl:bg-white/[0.02] xl:p-3">
-    <div class="flex items-center gap-2.5">
-      <button type="button" popovertarget="vista-rol" aria-label="Paola Felix · cambiar vista" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong focus-visible:outline-2 focus-visible:outline-brand-ring xl:pointer-events-none">PF</button>
-      <span class="hidden min-w-0 xl:block">
+
+  <!-- Perfil en un renglón; al tocarlo se elige la vista de ejemplo (mientras no hay inicio de sesión) -->
+  <div class="flex shrink-0 items-center menu:mt-2 menu:border-t menu:border-line-soft menu:pt-2">
+    <button
+      type="button"
+      popovertarget="vista-rol"
+      aria-label="Paola Felix · cambiar vista"
+      class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg text-left transition-colors [anchor-name:--perfil] focus-visible:outline-2 focus-visible:outline-brand-ring menu:w-full menu:p-2 menu:hover:bg-white/[0.04]"
+    >
+      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong">PF</span>
+      <span class="hidden min-w-0 flex-1 menu:block">
         <span class="block truncate text-sm font-medium text-fg">Paola Felix</span>
-        <span class="block text-xs text-muted">
-          Vista: <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden">Ejecutivo</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden">Aprobador</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">Admin. sistemas</span>
+        <span class="block truncate text-xs text-muted">
+          <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden">Ejecutivo</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden">Aprobador</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">Admin. sistemas</span>
         </span>
       </span>
-    </div>
-    <!-- En escritorio va fijo en la tarjeta; en pantallas chicas se abre al tocar el avatar -->
+      <Icon name="chevron-down" size={16} strokeWidth={2} class="hidden shrink-0 text-muted menu:block" />
+    </button>
+    <!-- Se abre al tocar el perfil: en escritorio, justo arriba de él; si el navegador no lo permite, al centro -->
     <fieldset
       id="vista-rol"
       popover
-      class="m-auto w-64 rounded-xl border border-line bg-panel p-4 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/40 xl:static xl:inset-auto xl:m-0 xl:block xl:h-auto xl:w-auto xl:overflow-visible xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
+      class="m-auto w-64 rounded-xl border border-line bg-panel p-4 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/40 menu:supports-[position-area:top]:m-0 menu:supports-[position-area:top]:mb-2 menu:supports-[position-area:top]:w-54 menu:supports-[position-area:top]:[position-anchor:--perfil] menu:supports-[position-area:top]:[position-area:top_span-right] menu:supports-[position-area:top]:backdrop:bg-transparent"
     >
-      <legend class="float-left mb-3 w-full text-sm font-semibold xl:sr-only">Ver la aplicación como</legend>
+      <legend class="float-left mb-3 w-full text-sm font-semibold">Ver la aplicación como</legend>
       <span class="clear-both grid grid-cols-3 rounded-lg bg-ink/60 p-0.5 ring-1 ring-line-soft">
         {
           roles.map((r) => (
@@ -155,6 +173,24 @@ const activoClass =
       document.dispatchEvent(new CustomEvent('flujo:rol', { detail: r.value }));
     });
   }
+  // Ocultar o mostrar el menú principal (escritorio). La preferencia se aplica antes de pintar (ver Layout).
+  const alternar = document.querySelector<HTMLButtonElement>('[data-menu-alternar]');
+  const pintarBoton = () => {
+    const oculto = html.dataset.menu === 'oculto';
+    const texto = oculto ? 'Mostrar menú' : 'Ocultar menú';
+    alternar?.setAttribute('aria-label', texto);
+    alternar?.setAttribute('title', texto);
+    alternar?.setAttribute('aria-expanded', String(!oculto));
+  };
+  pintarBoton();
+  alternar?.addEventListener('click', () => {
+    const oculto = html.dataset.menu !== 'oculto';
+    if (oculto) html.dataset.menu = 'oculto';
+    else delete html.dataset.menu;
+    localStorage.setItem('flujo:menu', oculto ? 'oculto' : 'visible');
+    pintarBoton();
+    dispatchEvent(new Event('resize')); // diagramas y gráficas se reacomodan al nuevo ancho
+  });
   // Las opciones que aún no existen no navegan.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('nav a[aria-disabled="true"]')) {
     a.addEventListener('click', (e) => e.preventDefault());

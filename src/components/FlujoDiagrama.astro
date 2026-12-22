@@ -5,12 +5,15 @@
  * - Clic en un paso: panel para elegir qué empresas (o proveedores, bancos…) están disponibles.
  * - Los pasos de la columna se arrastran desde su asa para cambiar el orden (o con flechas ↑ ↓).
  * - Cualquier paso se puede quitar del flujo y volver a agregar desde la bandeja "Pasos quitados".
+ * - Aprobador y administrador pueden agregar pasos nuevos ("Agregar paso"): otra receptora, intermediaria
+ *   o pagadora, un sindicato o un cambio de grupo. Cada diagrama trae lugares de reserva para ellos
+ *   (ver plantillaExtras); un paso agregado que se quita simplemente se libera.
  * La configuración se guarda en el navegador (localStorage).
  * Medidas en px de diseño (1rem = 16px): nodos de 290 × 66, a 110 de distancia.
  */
 import Icon from './Icon.astro';
 import Button from './Button.astro';
-import { catalogos, nombresCatalogo, grupoDe, type PasoFlujo } from '../data/estrategias';
+import { catalogos, nombresCatalogo, grupoDe, plantillaExtras, tiposExtra, bloquesExtra, type PasoFlujo, type TipoExtra } from '../data/estrategias';
 
 interface Props {
   id: string;
@@ -21,6 +24,10 @@ const { id, pasos } = Astro.props;
 const conIndice = pasos.map((paso, i) => ({ paso, i }));
 const columna = conIndice.filter((p) => !p.paso.destino);
 const destino = conIndice.find((p) => p.paso.destino);
+// Lugares de reserva para "Agregar paso": empiezan ocultos y van en la columna.
+const extras: { paso: PasoFlujo; i: number; extra?: TipoExtra }[] = plantillaExtras.map((x, k) => ({ paso: x.paso, i: pasos.length + k, extra: x.tipo }));
+const todosPasos = [...pasos, ...extras.map((x) => x.paso)];
+const nombreExtra: Record<TipoExtra, string> = { receptora: 'Empresa receptora', intermediaria: 'Empresa intermediaria', pagadora: 'Empresa pagadora', sindicato: 'Sindicato', cambio: 'Cambio de grupo' };
 
 const NODO = 290;
 const ALTO_NODO = 66;
@@ -48,7 +55,7 @@ const yUltimo = top(columna.length - 1) + ALTO_NODO / 2;
 const badge =
   'pointer-events-none absolute -top-3 -right-3 grid size-6 place-items-center rounded-full border-2 border-muted bg-ink text-[0.6875rem] font-bold text-white group-data-[opcional=true]:border-dashed group-data-[con=true]:border-solid group-data-[con=true]:border-brand-ring group-data-[con=true]:bg-brand';
 const nodo =
-  'group absolute rounded-xl border-2 border-line-strong bg-linear-to-b from-[#1a2438] to-card transition-[top,box-shadow,border-color] duration-200 data-[opcional=true]:border-dashed data-[sel=true]:border-brand-ring data-[sel=true]:ring-3 data-[sel=true]:ring-brand-ring/35 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none data-[arrastrando=true]:shadow-2xl data-[arrastrando=true]:shadow-black/70';
+  'group absolute select-none data-[columna=true]:touch-none rounded-xl border-2 border-line-strong bg-linear-to-b from-[#1a2438] to-card transition-[top,box-shadow,border-color] duration-200 data-[opcional=true]:border-dashed data-[sel=true]:border-brand-ring data-[sel=true]:ring-3 data-[sel=true]:ring-brand-ring/35 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none data-[arrastrando=true]:shadow-2xl data-[arrastrando=true]:shadow-black/70';
 const chico = 'min-h-9 cursor-pointer rounded-md px-2.5 text-[0.8125rem] font-medium text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring';
 
 const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
@@ -56,12 +63,18 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
 
 <div data-diagrama={id} data-panel="closed" class="md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[minmax(0,1fr)]">
   <div class="min-w-0 md:flex md:min-h-0 md:flex-col">
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] text-fg-2 sm:px-6">
-      <p class="m-0 flex items-center gap-2">
+    <div class="flex shrink-0 items-center justify-between gap-4 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] text-fg-2 sm:px-6">
+      <p class="m-0 flex min-w-0 items-center gap-2">
         <Icon name="grip" size={16} class="shrink-0 text-muted" />
-        {columna.length > 1 ? 'Arrastra un paso para cambiar el orden. Haz clic en él para elegir sus opciones.' : 'Haz clic en un paso para elegir sus opciones.'}
+        <span class="min-w-0 truncate" title="Arrastra un paso para moverlo; haz clic en él para elegir sus opciones.">{columna.length > 1 ? 'Arrastra un paso para moverlo; haz clic en él para elegir sus opciones.' : 'Haz clic en un paso para elegir sus opciones.'}</span>
       </p>
-      <button type="button" data-restablecer hidden class={chico}>Restablecer flujo</button>
+      <span class="flex shrink-0 items-center gap-1">
+        <!-- Solo aprobador y administrador agregan pasos: abre el drawer "Agregar paso" -->
+        <button type="button" data-agregar aria-expanded="false" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong px-2.5 text-[0.8125rem] font-medium text-fg transition in-data-[rol=ejecutivo]:hidden hover:border-brand-ring hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring aria-expanded:border-brand-ring aria-expanded:bg-brand-tint">
+          <Icon name="plus" size={14} strokeWidth={2.4} />Agregar paso
+        </button>
+        <button type="button" data-restablecer hidden class={chico}>Restablecer flujo</button>
+      </span>
     </div>
 
     <div data-fit class="overflow-x-auto bg-[radial-gradient(#ffffff12_1px,transparent_1px)] md:min-h-0 md:flex-1 md:overflow-auto bg-size-[18px_18px] p-4 sm:p-6">
@@ -73,8 +86,8 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
               <marker id={m('on')} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
             </defs>
             {
-              columna.slice(1).map((_, i) => (
-                <path data-arista={i} d={arista(i)} stroke="#4ade80" stroke-width="2.5" stroke-dasharray="7 6" marker-end={`url(#${m('on')})`} class="animate-marcha" />
+              Array.from({ length: columna.length - 1 + extras.length }, (_, i) => (
+                <path data-arista={i} d={i < columna.length - 1 ? arista(i) : ''} stroke="#4ade80" stroke-width="2.5" stroke-dasharray="7 6" marker-end={`url(#${m('on')})`} class="animate-marcha" />
               ))
             }
             {destino && <path data-arista-destino d={`M${NODO} ${yUltimo} H${cx(X_DESTINO) - 20} Q${cx(X_DESTINO)} ${yUltimo} ${cx(X_DESTINO)} ${yUltimo - 20} V94`} stroke="#4ade80" stroke-width="2.5" stroke-dasharray="7 6" marker-end={`url(#${m('on')})`} class="animate-marcha" />}
@@ -83,7 +96,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
           <!-- Nodos -->
           <ol class="m-0 list-none p-0">
             {
-              [...columna, ...(destino ? [destino] : [])].map(({ paso, i }, pos) => {
+              [...columna, ...(destino ? [destino] : []), ...extras].map(({ paso, i, extra }: { paso: PasoFlujo; i: number; extra?: TipoExtra }, pos) => {
                 const enColumna = !paso.destino;
                 const circulo = !!paso.compacto;
                 const estilo = !enColumna
@@ -93,7 +106,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                 if (circulo) {
                   const xc = NODO / 2 - CIRCULO / 2;
                   return (
-                    <li data-paso={i} data-columna="true" data-destino="false" data-opcional="false" data-compacto="true" data-con="false" class="group absolute transition-[top] duration-200 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none" style={estilo}>
+                    <li data-paso={i} data-extra={extra} hidden={!!extra} data-columna="true" data-destino="false" data-opcional="false" data-compacto="true" data-con="false" class="group absolute touch-none transition-[top] select-none duration-200 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none" style={estilo}>
                       <button
                         type="button"
                         data-abrir
@@ -134,7 +147,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                   );
                 }
                 return (
-                  <li data-paso={i} data-columna={String(enColumna)} data-destino={String(!enColumna)} data-opcional={String(!!paso.opcional)} data-compacto="false" data-con="false" class={nodo} style={estilo}>
+                  <li data-paso={i} data-extra={extra} hidden={!!extra} data-columna={String(enColumna)} data-destino={String(!enColumna)} data-opcional={String(!!paso.opcional)} data-compacto="false" data-con="false" class={nodo} style={estilo}>
                     <button
                       type="button"
                       data-abrir
@@ -216,13 +229,48 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       <p class="m-0 text-[0.9375rem] font-semibold">Elige un paso</p>
       <p class="m-0 max-w-60 text-[0.8125rem] text-muted">Haz clic en un paso del diagrama para elegir sus opciones, moverlo o quitarlo.</p>
     </div>
+    <!-- Drawer "Agregar paso": cada tipo se arrastra al lugar del flujo donde va -->
+    <div data-panel-agregar hidden class="flex flex-col md:h-full">
+      <div class="flex shrink-0 items-start gap-3 px-4 pt-4 pb-3 sm:px-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-brand text-white"><Icon name="plus" size={22} strokeWidth={2.2} /></span>
+        <div class="min-w-0 flex-1">
+          <h3 class="m-0 text-base font-bold">Agregar paso</h3>
+          <p class="m-0 text-[0.8125rem] text-muted">Arrastra un paso al lugar del flujo donde va.</p>
+        </div>
+        <button type="button" data-cerrar-agregar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <Icon name="x" size={20} strokeWidth={2.2} />
+        </button>
+      </div>
+      <ul class="m-0 flex list-none flex-col gap-2 overflow-y-auto overscroll-contain border-t border-line-soft px-4 py-3 sm:px-5 md:min-h-0 md:flex-1">
+        {
+          tiposExtra.map((t) => (
+            <li>
+              <button
+                type="button"
+                data-agregar-tipo={t}
+                aria-label={`Agregar ${nombreExtra[t]} al final del flujo`}
+                class="flex min-h-16 w-full cursor-grab touch-none items-center gap-3 rounded-xl border border-line bg-card px-3 text-left transition select-none hover:border-brand-ring hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-card"
+              >
+                <Icon name="grip" size={16} class="shrink-0 text-muted" />
+                <span class:list={['grid size-10 shrink-0 place-items-center', t === 'cambio' ? 'rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg' : 'rounded-lg bg-chip']}><Icon name={bloquesExtra[t].icon} size={20} /></span>
+                <span class="flex min-w-0 flex-col gap-0.5">
+                  <span class="text-sm font-bold">{nombreExtra[t]}</span>
+                  <span data-agregar-nota class="text-[0.8125rem] text-fg-2">{bloquesExtra[t].detalle}</span>
+                </span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="m-0 shrink-0 border-t border-line-soft bg-panel-hi px-4 py-3.5 text-xs text-muted sm:px-5">Al soltarlo, los demás pasos se recorren. También puedes hacer clic en uno para ponerlo al final. Después haz clic en el paso para elegir sus opciones.</p>
+    </div>
     {
-      pasos.map((paso, i) => {
+      todosPasos.map((paso, i) => {
         const nombre = nombresCatalogo[paso.catalogo];
         const opciones = catalogos[paso.catalogo];
         // Encabezado y botones fijos; solo la lista de opciones se desplaza.
         return (
-          <div data-panel-paso={i} hidden class="flex flex-col md:h-full">
+          <div data-panel-paso={i} data-extra={i >= pasos.length ? 'true' : undefined} hidden class="flex flex-col md:h-full">
             <div class="flex shrink-0 items-start gap-3 px-4 pt-4 pb-3 sm:px-5">
               <span class:list={['grid size-11 shrink-0 place-items-center', paso.compacto ? 'rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg' : 'rounded-lg bg-brand text-white']}><Icon name={paso.icon} size={22} /></span>
               <div class="min-w-0 flex-1">
@@ -318,7 +366,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
   import { q, qa, animar, salir } from '../lib/ui';
 
   const CLAVE = 'flujo:estrategias';
-  type Config = { orden: number[]; elegidas: Record<string, string[]>; quitados?: number[]; fijas?: Record<string, string> };
+  type Config = { orden: number[]; elegidas: Record<string, string[]>; quitados?: number[]; fijas?: Record<string, string>; extras?: number[] };
   let guardado: Record<string, Config> = {};
   try {
     guardado = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
@@ -353,7 +401,10 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     const destinoP = qa('[data-paso]', raiz).find((n) => n.dataset.destino === 'true');
     const nodos = qa('[data-paso]', raiz);
     const columna = nodos.filter((n) => n.dataset.columna === 'true');
-    const base = columna.map((n) => Number(n.dataset.paso));
+    const esExtra = (n: HTMLElement) => !!n.dataset.extra;
+    // Pasos propios de la estrategia (los agregados con "Agregar paso" no cuentan).
+    const base = columna.filter((n) => !esExtra(n)).map((n) => Number(n.dataset.paso));
+    const lugaresExtra = new Set(columna.filter(esExtra).map((n) => Number(n.dataset.paso)));
     const nodo = (p: number) => nodos.find((n) => Number(n.dataset.paso) === p)!;
     const vistaDe = (p: number) => qa('[data-panel-paso]', panel).find((v) => Number(v.dataset.panelPaso) === p)!;
     const titulo = (p: number) => q('[data-titulo]', nodo(p)).textContent!.trim();
@@ -362,13 +413,16 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     // `quitados`, los que se quitaron (de la columna o el destino). Si el flujo cambió, se reinicia.
     const conf = (guardado[id] ??= { orden: [...base], elegidas: {} });
     conf.quitados ??= [];
+    conf.extras = (conf.extras ?? []).filter((p) => lugaresExtra.has(p));
     const todos = [...conf.orden, ...conf.quitados.filter((p) => base.includes(p))].sort().join();
-    if (todos !== [...base].sort().join() || !conf.orden.length) {
+    if (todos !== [...base, ...conf.extras].sort().join() || !conf.orden.length) {
       conf.orden = [...base];
       conf.quitados = [];
+      conf.extras = [];
     }
     let orden = [...conf.orden];
     const quitados = new Set(conf.quitados);
+    const extras = new Set(conf.extras);
     let abierto: number | null = null;
 
     // ---------- Escalado ----------
@@ -414,10 +468,16 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
         aristaDestino.setAttribute('d', `M${NODO} ${y} H${cx - 20} Q${cx} ${y} ${cx} ${y - 20} V94`);
         aristaDestino.toggleAttribute('hidden', !hayDestino);
       }
-      for (const n of nodos) n.hidden = quitados.has(Number(n.dataset.paso));
+      for (const n of nodos) n.hidden = quitados.has(Number(n.dataset.paso)) || (esExtra(n) && !extras.has(Number(n.dataset.paso)));
       for (const b of qa<HTMLButtonElement>('[data-regresar]', bandeja)) b.hidden = !quitados.has(Number(b.dataset.regresar));
       bandeja.hidden = !quitados.size;
-      restablecer.hidden = orden.join() === base.join() && !quitados.size;
+      restablecer.hidden = orden.join() === base.join() && !quitados.size && !extras.size;
+      // Cada tipo tiene lugares limitados: cuando se acaban, su opción se apaga.
+      for (const b of qa<HTMLButtonElement>('[data-agregar-tipo]', raiz)) {
+        const libres = libresDe(b.dataset.agregarTipo!).length;
+        b.disabled = !libres;
+        q('[data-agregar-nota]', b).textContent = libres ? notaBase.get(b)! : 'Ya no se pueden agregar más';
+      }
       // El último paso de la columna no se puede quitar: se oculta su tachita.
       for (const n of nodos) q('[data-quitar-nodo]', n).hidden = n.dataset.destino !== 'true' && orden.length <= 1;
       posicionPanel();
@@ -426,6 +486,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     function guardarOrden() {
       conf.orden = [...orden];
       conf.quitados = [...quitados];
+      conf.extras = [...extras];
       guardar();
     }
     const avisar = (p: number) => (aviso.textContent = `${titulo(p)}: posición ${orden.indexOf(p) + 1} de ${orden.length}.`);
@@ -442,6 +503,8 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       cerrar();
       orden = [...base];
       quitados.clear();
+      for (const p of extras) delete conf.elegidas[p];
+      extras.clear();
       colocar();
       guardarOrden();
       aviso.textContent = 'Flujo restablecido.';
@@ -454,13 +517,172 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       cerrar(false);
       salir(n, () => {
         n.classList.remove('animate-out', 'pointer-events-none');
-        quitados.add(p);
         orden = orden.filter((x) => x !== p);
+        // Un paso agregado se libera (se puede volver a agregar desde "Agregar paso"); uno propio va a la bandeja.
+        if (esExtra(n)) {
+          extras.delete(p);
+          delete conf.elegidas[p];
+          limpiarOpciones(p);
+        } else quitados.add(p);
         colocar();
         guardarOrden();
         aviso.textContent = `${titulo(p)} se quitó del flujo.`;
-        q<HTMLButtonElement>(`[data-regresar="${p}"]`, bandeja).focus();
+        (esExtra(n) ? botonAgregar : q<HTMLButtonElement>(`[data-regresar="${p}"]`, bandeja)).focus();
       });
+    }
+
+    // ---------- Arrastre: utilidades ----------
+    /** px de pantalla por px de diseño (el lienzo usa rem y además se escala). */
+    const k = () => (escala * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16;
+    /** Altura en px de diseño, dentro del lienzo, del punto de pantalla y. */
+    const yDiseno = (y: number) => (y - canvas.getBoundingClientRect().top) / k();
+    /** Al acercarse al borde de arriba o de abajo, el diagrama se desplaza solo. */
+    function autoDesplazar(y: number) {
+      const r = wrap.getBoundingClientRect();
+      if (y > r.bottom - 48) wrap.scrollTop += 14;
+      else if (y < r.top + 48) wrap.scrollTop -= 14;
+    }
+    /** Tras arrastrar no debe contar el clic que el navegador manda al soltar. */
+    let recienArrastrado = false;
+    const marcarArrastre = () => {
+      recienArrastrado = true;
+      setTimeout(() => (recienArrastrado = false));
+    };
+    const UMBRAL = 6; // px que hay que mover para que cuente como arrastre y no como clic
+
+    // ---------- Agregar pasos (aprobador y administrador): drawer con los tipos para arrastrar ----------
+    const botonAgregar = q<HTMLButtonElement>('[data-agregar]', raiz);
+    const vistaAgregar = q('[data-panel-agregar]', panel);
+    const tarjetas = qa<HTMLButtonElement>('[data-agregar-tipo]', vistaAgregar);
+    const notaBase = new Map(tarjetas.map((b) => [b, q('[data-agregar-nota]', b).textContent ?? '']));
+    const libresDe = (tipo: string) => columna.filter((n) => n.dataset.extra === tipo && !extras.has(Number(n.dataset.paso))).map((n) => Number(n.dataset.paso));
+    let agregando = false;
+
+    function abrirAgregar() {
+      if (abierto !== null) {
+        abierto = null;
+        for (const v of qa('[data-panel-paso]', panel)) v.hidden = true;
+        for (const n of nodos) n.dataset.sel = 'false';
+      }
+      agregando = true;
+      vacio.hidden = true;
+      vistaAgregar.hidden = false;
+      raiz.dataset.panel = 'open';
+      botonAgregar.setAttribute('aria-expanded', 'true');
+      animar(vistaAgregar, 'animate-slide-left');
+      if (matchMedia('(max-width: 767px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function cerrarAgregar(regresarFoco = true) {
+      if (!agregando) return;
+      agregando = false;
+      vistaAgregar.hidden = true;
+      botonAgregar.setAttribute('aria-expanded', 'false');
+      if (abierto === null) {
+        vacio.hidden = false;
+        animar(vacio, 'animate-expand');
+        raiz.dataset.panel = 'closed';
+      }
+      if (regresarFoco) botonAgregar.focus();
+    }
+    botonAgregar.addEventListener('click', () => (agregando ? cerrarAgregar() : abrirAgregar()));
+    q('[data-cerrar-agregar]', vistaAgregar).addEventListener('click', () => cerrarAgregar());
+
+    /** Mete el lugar libre p en la posición i del flujo. */
+    function meter(p: number, i: number) {
+      extras.add(p);
+      orden = orden.filter((x) => x !== p);
+      orden.splice(i, 0, p);
+    }
+    function confirmarAgregado(p: number) {
+      colocar();
+      guardarOrden();
+      animar(nodo(p), 'animate-pop');
+      aviso.textContent = `${titulo(p)} se agregó al flujo en la posición ${orden.indexOf(p) + 1} de ${orden.length}.`;
+    }
+
+    for (const b of tarjetas) {
+      const tipo = b.dataset.agregarTipo!;
+      // Clic (o Enter): al final del flujo.
+      b.addEventListener('click', () => {
+        if (recienArrastrado) return;
+        const p = libresDe(tipo)[0];
+        if (p === undefined) return;
+        meter(p, orden.length);
+        confirmarAgregado(p);
+        requestAnimationFrame(() => nodo(p).scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+      });
+      // Arrastre: una copia de la tarjeta sigue al puntero; sobre el diagrama, el paso ya aparece en su lugar.
+      b.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || b.disabled) return;
+        const p = libresDe(tipo)[0];
+        if (p === undefined) return;
+        const n = nodo(p);
+        const x0 = e.clientX;
+        const y0 = e.clientY;
+        const caja = b.getBoundingClientRect();
+        const agarre = { x: x0 - caja.left, y: y0 - caja.top };
+        let fantasma: HTMLElement | null = null;
+        let origen = { x: 0, y: 0 };
+        let dentro = false;
+
+        const alMover = (ev: PointerEvent) => {
+          if (!fantasma) {
+            if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < UMBRAL) return;
+            fantasma = b.cloneNode(true) as HTMLElement;
+            fantasma.removeAttribute('data-agregar-tipo');
+            fantasma.setAttribute('aria-hidden', 'true');
+            Object.assign(fantasma.style, { position: 'fixed', left: '0', top: '0', width: `${caja.width}px`, zIndex: '60', pointerEvents: 'none', opacity: '0.95' });
+            fantasma.classList.add('shadow-2xl', 'shadow-black/70', 'border-brand-ring', 'cursor-grabbing');
+            raiz.append(fantasma);
+            // Dentro de un <dialog> "fixed" puede no medirse desde la ventana: se mide el origen real.
+            const r0 = fantasma.getBoundingClientRect();
+            origen = { x: r0.left, y: r0.top };
+            document.documentElement.style.cursor = 'grabbing';
+          }
+          fantasma.style.transform = `translate(${ev.clientX - agarre.x - origen.x}px, ${ev.clientY - agarre.y - origen.y}px)`;
+          const r = wrap.getBoundingClientRect();
+          const sobre = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+          if (sobre) {
+            const resto = orden.filter((x) => x !== p).length;
+            const meta = Math.min(Math.max(Math.round((yDiseno(ev.clientY) - 20 - ALTO_NODO / 2) / SALTO), 0), resto);
+            if (!dentro || orden.indexOf(p) !== meta) {
+              meter(p, meta);
+              n.dataset.arrastrando = 'true';
+              colocar();
+            }
+            dentro = true;
+            fantasma.hidden = true; // ya se ve el paso en el diagrama
+            autoDesplazar(ev.clientY);
+          } else if (dentro) {
+            dentro = false;
+            extras.delete(p);
+            orden = orden.filter((x) => x !== p);
+            delete n.dataset.arrastrando;
+            colocar();
+            fantasma.hidden = false;
+          }
+        };
+        const alSoltar = () => {
+          removeEventListener('pointermove', alMover);
+          removeEventListener('pointerup', alSoltar);
+          removeEventListener('pointercancel', alSoltar);
+          if (!fantasma) return; // fue un clic
+          fantasma.remove();
+          document.documentElement.style.cursor = '';
+          marcarArrastre();
+          if (!dentro) return;
+          delete n.dataset.arrastrando;
+          confirmarAgregado(p);
+        };
+        addEventListener('pointermove', alMover);
+        addEventListener('pointerup', alSoltar);
+        addEventListener('pointercancel', alSoltar);
+      });
+    }
+    /** Deja sin marcar las opciones de un paso agregado que se quitó (por si se vuelve a agregar). */
+    function limpiarOpciones(p: number) {
+      for (const c of qa<HTMLInputElement>('input[type=checkbox]', vistaDe(p))) c.checked = false;
+      if (vistaDe(p).querySelector('[data-resumen]')) actualizarCuenta(p);
     }
     for (const b of qa<HTMLButtonElement>('[data-regresar]', bandeja)) {
       b.addEventListener('click', () => {
@@ -479,7 +701,8 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       });
     }
 
-    // Arrastre con el asa (mouse, dedo o lápiz) y flechas ↑ ↓ con el teclado.
+    // Arrastre desde cualquier parte del paso (mouse, dedo o lápiz); un clic sin mover abre sus opciones.
+    // Con el teclado: el asa se mueve con las flechas ↑ ↓.
     for (const n of columna) {
       const p = Number(n.dataset.paso);
       const asa = q<HTMLButtonElement>('[data-asa]', n);
@@ -489,19 +712,23 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
         e.preventDefault();
         mover(p, d);
       });
-      asa.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        asa.setPointerCapture(e.pointerId);
-        const unidad = canvas.offsetHeight / ((orden.length - 1) * SALTO + 110); // px reales por px de diseño (sin escalar)
-        const inicioY = e.clientY;
-        const inicioTop = top(orden.indexOf(p));
+      n.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || (e.target as Element).closest('[data-quitar-nodo]')) return;
+        const x0 = e.clientX;
+        const y0 = e.clientY;
+        const agarre = yDiseno(y0) - top(orden.indexOf(p)); // dónde se tomó el paso
         let actual = orden.indexOf(p);
-        n.dataset.arrastrando = 'true';
+        let arrastrando = false;
 
         const alMover = (ev: PointerEvent) => {
-          const dy = (ev.clientY - inicioY) / escala / unidad;
-          const t = Math.min(Math.max(inicioTop + dy, top(0) - 10), top(orden.length - 1) + 10);
+          if (!arrastrando) {
+            if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < UMBRAL) return;
+            arrastrando = true;
+            n.dataset.arrastrando = 'true';
+            document.documentElement.style.cursor = 'grabbing';
+            getSelection()?.removeAllRanges();
+          }
+          const t = Math.min(Math.max(yDiseno(ev.clientY) - agarre, top(0) - 10), top(orden.length - 1) + 10);
           n.style.top = rem(t);
           const meta = Math.min(Math.max(Math.round((t - 20) / SALTO), 0), orden.length - 1);
           if (meta !== actual) {
@@ -510,21 +737,25 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
             actual = meta;
             colocar(n); // los demás se recorren mientras se arrastra
           }
+          autoDesplazar(ev.clientY);
         };
         const alSoltar = () => {
-          asa.removeEventListener('pointermove', alMover);
-          asa.removeEventListener('pointerup', alSoltar);
-          asa.removeEventListener('pointercancel', alSoltar);
+          removeEventListener('pointermove', alMover);
+          removeEventListener('pointerup', alSoltar);
+          removeEventListener('pointercancel', alSoltar);
+          if (!arrastrando) return; // fue un clic
+          marcarArrastre();
           delete n.dataset.arrastrando;
+          document.documentElement.style.cursor = '';
           colocar();
           if (orden.join() !== conf.orden.join()) {
             guardarOrden();
             avisar(p);
           }
         };
-        asa.addEventListener('pointermove', alMover);
-        asa.addEventListener('pointerup', alSoltar);
-        asa.addEventListener('pointercancel', alSoltar);
+        addEventListener('pointermove', alMover);
+        addEventListener('pointerup', alSoltar);
+        addEventListener('pointercancel', alSoltar);
       });
     }
 
@@ -601,7 +832,12 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     }
 
     function abrir(p: number) {
-      const yaAbierto = abierto !== null;
+      const yaAbierto = abierto !== null || agregando;
+      if (agregando) {
+        agregando = false;
+        vistaAgregar.hidden = true;
+        botonAgregar.setAttribute('aria-expanded', 'false');
+      }
       abierto = p;
       for (const n of nodos) n.dataset.sel = String(Number(n.dataset.paso) === p);
       for (const v of qa('[data-panel-paso]', panel)) v.hidden = Number(v.dataset.panelPaso) !== p;
@@ -625,7 +861,11 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     for (const n of nodos) {
       const p = Number(n.dataset.paso);
       q('[data-quitar-nodo]', n).addEventListener('click', () => quitar(p));
-      q('[data-abrir]', n).addEventListener('click', () => (abierto === p ? cerrar() : abrir(p)));
+      q('[data-abrir]', n).addEventListener('click', () => {
+        if (recienArrastrado) return; // se soltó después de arrastrar
+        if (abierto === p) cerrar();
+        else abrir(p);
+      });
     }
 
     colocar();

@@ -290,6 +290,23 @@ export const bloquesFlujo: Record<TipoPaso, PasoFlujo> = {
   cambio: { titulo: 'Cambio de grupo', detalle: 'Pasa los recursos a Grupo Río', icon: 'repeat', compacto: true, catalogo: 'grupos', destinoFijo: GRUPO_PRINCIPAL, origen: 'empresa anterior' },
 };
 
+/**
+ * Pasos que el aprobador o el administrador pueden agregar al flujo de cualquier estrategia
+ * ("Agregar paso" en su diagrama), sin depender del equipo de sistemas.
+ * Cada diagrama trae EXTRAS_POR_TIPO lugares de cada tipo después de sus pasos propios:
+ * el lugar k queda en el índice `pasos.length + k`.
+ */
+export const tiposExtra = ['receptora', 'intermediaria', 'pagadora', 'sindicato', 'cambio'] as const;
+export type TipoExtra = (typeof tiposExtra)[number];
+export const EXTRAS_POR_TIPO = 3;
+export const bloquesExtra: Record<TipoExtra, PasoFlujo> = {
+  ...bloquesFlujo,
+  sindicato: { titulo: 'Sindicato', detalle: 'Recibe el pago', icon: 'club', catalogo: 'sindicatos' },
+};
+export const plantillaExtras: { tipo: TipoExtra; paso: PasoFlujo }[] = tiposExtra.flatMap((tipo) =>
+  Array.from({ length: EXTRAS_POR_TIPO }, () => ({ tipo, paso: bloquesExtra[tipo] })),
+);
+
 /** El flujo estándar como bloques. */
 export const bloquesEstandar: TipoPaso[] = ['receptora', 'intermediaria', 'pagadora'];
 

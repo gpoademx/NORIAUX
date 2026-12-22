@@ -5,7 +5,7 @@
  *   que guarda FlujoDiagrama.astro en `flujo:estrategias`.
  * Todo vive en este navegador (localStorage).
  */
-import { catalogoEstrategias, nombresCatalogo, plantillaBloques, lugaresPlantilla, bloquesEstandar, type PasoFlujo, type TipoPaso } from '../data/estrategias';
+import { catalogoEstrategias, nombresCatalogo, plantillaBloques, plantillaExtras, lugaresPlantilla, bloquesEstandar, type PasoFlujo, type TipoPaso } from '../data/estrategias';
 import type { IconName } from '../components/Icon.astro';
 
 const CLAVE_CATALOGO = 'flujo:catalogo';
@@ -127,10 +127,14 @@ export function pasosConfigurados(slug: string, variante?: string): PasoMostrado
   }
   if (!pasos) return null;
 
-  const conf = leer<Record<string, { orden?: number[]; quitados?: number[]; elegidas?: Record<string, string[]>; fijas?: Record<string, string> }>>(CLAVE_FLUJOS, {})[id];
+  const conf = leer<Record<string, { orden?: number[]; quitados?: number[]; elegidas?: Record<string, string[]>; fijas?: Record<string, string>; extras?: number[] }>>(CLAVE_FLUJOS, {})[id];
   const todos = lugares ?? pasos.map((_, i) => i);
-  const columna = todos.filter((i) => !pasos[i].destino);
-  const destino = todos.find((i) => pasos[i].destino) ?? -1;
+  // Pasos agregados con "Agregar paso": van después de los propios (ver plantillaExtras).
+  const propios = pasos;
+  const extras = (conf?.extras ?? []).filter((i) => i >= propios.length && i < propios.length + plantillaExtras.length);
+  const lista = [...propios, ...plantillaExtras.map((x) => x.paso)];
+  const columna = [...todos.filter((i) => !propios[i].destino), ...extras];
+  const destino = todos.find((i) => propios[i].destino) ?? -1;
   const quitados = new Set(conf?.quitados ?? []);
   // Si la configuración no corresponde al flujo actual, se usa el orden original.
   const valido = conf?.orden && [...conf.orden, ...[...quitados].filter((i) => columna.includes(i))].sort().join() === [...columna].sort().join();
@@ -139,9 +143,9 @@ export function pasosConfigurados(slug: string, variante?: string): PasoMostrado
 
   return indices.map((i) => {
     const elegidas = conf?.elegidas?.[i]?.length ?? 0;
-    const n = nombresCatalogo[pasos[i].catalogo];
+    const n = nombresCatalogo[lista[i].catalogo];
     // Empresa fija: la que eligió el administrador en el catálogo (o la predeterminada).
-    const empresaFija = pasos[i].empresaFija ? (conf?.fijas?.[i] ?? pasos[i].empresaFija) : undefined;
-    return { ...pasos[i], empresaFija, elegidas, nombre: elegidas === 1 ? n.singular : n.plural };
+    const empresaFija = lista[i].empresaFija ? (conf?.fijas?.[i] ?? lista[i].empresaFija) : undefined;
+    return { ...lista[i], empresaFija, elegidas, nombre: elegidas === 1 ? n.singular : n.plural };
   });
 }

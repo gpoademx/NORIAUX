@@ -510,12 +510,14 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
       // De la plantilla se dejan solo los pasos del flujo armado, en su orden.
       const lugares = lugaresPlantilla(tipos);
       const usados = new Set(lugares.map(String));
-      for (const el of qa('[data-paso], [data-panel-paso], [data-regresar]', diagrama)) {
+      // Los lugares de "Agregar paso" (data-extra) se conservan.
+      for (const el of qa('[data-paso]:not([data-extra]), [data-panel-paso]:not([data-extra]), [data-regresar]', diagrama)) {
         const i = el.dataset.paso ?? el.dataset.panelPaso ?? el.dataset.regresar;
         if (!usados.has(i!)) el.remove();
       }
       const lista = q('ol', diagrama);
       for (const i of lugares) lista.append(q(`[data-paso="${i}"]`, diagrama));
+      lista.append(...qa('[data-paso][data-extra]', lista));
       caja.append(diagrama);
       dispatchEvent(new CustomEvent('diagrama:iniciar', { detail: diagrama }));
     }
@@ -670,7 +672,7 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
   for (const fila of qa('[data-row]', tbody)) prepararFila(fila);
 
   // ---------- Panel: Nueva estrategia ----------
-  const panelNueva = q<HTMLDialogElement>('[data-nueva]');
+  const panelNueva = q<HTMLDialogElement>('dialog[data-nueva]');
   const formNueva = q<HTMLFormElement>('[data-nueva-form]');
   const campo = <T extends HTMLInputElement = HTMLInputElement>(nombre: string) => formNueva.elements.namedItem(nombre) as T;
   const elegido = (nombre: string) => (formNueva.querySelector<HTMLInputElement>(`input[name="${nombre}"]:checked`)?.value ?? '');

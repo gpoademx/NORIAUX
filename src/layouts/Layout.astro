@@ -32,6 +32,8 @@ const { title, description } = Astro.props;
         var pedida = new URLSearchParams(location.search).get('vista');
         var rol = roles.indexOf(pedida) >= 0 ? pedida : localStorage.getItem('flujo:rol');
         document.documentElement.dataset.rol = roles.indexOf(rol) >= 0 ? rol : 'ejecutivo';
+        // Menú principal oculto (botón "Ocultar menú" del Sidebar).
+        if (localStorage.getItem('flujo:menu') === 'oculto') document.documentElement.dataset.menu = 'oculto';
       })();
     </script>
   </head>

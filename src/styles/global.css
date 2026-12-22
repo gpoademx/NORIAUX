@@ -4,6 +4,26 @@
    lo que no cabe hace scroll dentro de su propia caja. En celular la página hace scroll normal. */
 @custom-variant escritorio (@media (min-width: 48rem));
 
+/* Menú principal (Sidebar): desplegado con nombres en escritorio (≥ 80rem) salvo que se oculte
+   (<html data-menu="oculto">, botón "Ocultar menú"); riel de íconos en tablet o con el menú oculto. */
+@custom-variant menu {
+  @media (width >= 80rem) {
+    &:where(html:not([data-menu='oculto']) *) {
+      @slot;
+    }
+  }
+}
+@custom-variant riel {
+  @media (width >= 48rem) and (width < 80rem) {
+    @slot;
+  }
+  @media (width >= 80rem) {
+    &:where(html[data-menu='oculto'] *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
 
