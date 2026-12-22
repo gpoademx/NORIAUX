@@ -15,7 +15,7 @@ import CamposFiscales from '../../components/directorio/CamposFiscales.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, errorCampo, soloAdministra } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, errorCampo, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 import { tiposContraparte, columnas, indicadores, tiposEmpresa, type InfoTipo } from '../../data/contrapartes';
 
 export function getStaticPaths() {
@@ -119,7 +119,7 @@ const iconoOrden =
 
         <section data-lista data-vista="lista" aria-label={`Lista de ${info.plural.toLowerCase()}`} class:list={[tarjeta, 'group/lista @container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
           <div class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
-            <table class="w-full border-collapse text-left @max-5xl:block">
+            <table class="tabla-apilable w-full border-collapse text-left @max-5xl:block">
               <caption class="sr-only">{info.plural}. Elige un registro para ver su ficha.</caption>
               <thead class="@max-5xl:hidden">
                 <tr class="*:sticky *:top-0 *:z-10 *:border-b *:border-line *:bg-panel-hi *:py-2">
@@ -162,7 +162,7 @@ const iconoOrden =
     </main>
 
     <!-- ============ Ficha ============ -->
-    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, 'max-w-[30rem]']}>
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, fichaAncha]}>
       <div class={drawerCaja}>
         <div class="flex items-start gap-3 px-5 pt-5 pb-4">
           <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg bg-chip', info.texto]}><Icon name={info.icono} size={20} /></span>
@@ -186,7 +186,7 @@ const iconoOrden =
           <button type="button" data-f-editar class:list={[botonSecundario, 'flex-1', soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
         </div>
 
-        <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4">
+        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos y movimientos</h3>
             <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
@@ -216,7 +216,7 @@ const iconoOrden =
     </dialog>
 
     <!-- ============ Nuevo / editar ============ -->
-    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, 'max-w-[32rem]']}>
+    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, fichaAncha]}>
       <form data-form novalidate class={drawerCaja}>
         <div class="flex items-start gap-3 px-5 pt-5 pb-4">
           <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg bg-chip', info.texto]}><Icon name={info.icono} size={20} /></span>
@@ -227,7 +227,7 @@ const iconoOrden =
           <button type="button" data-cerrar aria-label="Cerrar sin guardar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
 
-        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4">
+        <div class:list={['flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
           <CamposFiscales mayusculas={false} rfcObligatorio={info.clave === 'empresa'}>
             {
               info.clave === 'empresa' && (
@@ -297,6 +297,7 @@ const iconoOrden =
 <script>
   import { q, qa, animar } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
+  import { abrirPagina } from '../../lib/drawerPagina';
   import { avisar, copiar, coincide, normalizar, RFC_VALIDO, PARECE_RFC, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, formulario, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta } from '../../lib/directorio';
   import { cargarContrapartes, guardarContrapartes, cargarGrupos, guardarGrupos, cargarClientes } from '../../lib/directorioDatos';
   import { columnas, indicadores, infoTipo, fijaEn, estrategiasPorTipo, conTransacciones, comisionGrupo, colorTipoEmpresa, pct, mxn, GRUPO_PRINCIPAL, type Contraparte, type TipoContraparte, type TipoEmpresa } from '../../data/contrapartes';
@@ -694,9 +695,15 @@ const iconoOrden =
   });
 
   function abrirForm(c?: Contraparte, sugerido = '') {
-    // Las empresas se crean y editan en su propia página con pestañas (como en NORIA)
+    // Las empresas se crean y editan con su pantalla de pestañas (como en NORIA), en un drawer
     if (tipo === 'empresa') {
-      location.href = c ? `/directorio/empresa-editar?codigo=${encodeURIComponent(c.codigo)}` : `/directorio/empresa-editar${sugerido ? `?sugerido=${encodeURIComponent(sugerido)}` : ''}`;
+      abrirPagina(c ? `/directorio/empresa-editar?codigo=${encodeURIComponent(c.codigo)}` : `/directorio/empresa-editar${sugerido ? `?sugerido=${encodeURIComponent(sugerido)}` : ''}`, {
+        alGuardar: () => {
+          todas = cargarContrapartes();
+          render();
+          if (ficha.open && todas.some((x) => x.codigo === actual)) abrirFicha(actual);
+        },
+      });
       return;
     }
     if (!puedeAdministrar()) return;

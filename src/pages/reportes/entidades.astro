@@ -42,7 +42,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
           </label>
           <fieldset data-filtro-tipo class="m-0 flex max-w-full min-w-0 border-0 p-0">
             <legend class="sr-only">Tipo</legend>
-            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+            <span class={grupoSegmentos}>
               <label class={segmento}><input type="radio" name="tipo" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
               {tiposEntidad.map((t) => <label class={segmento}><input type="radio" name="tipo" value={t} class="sr-only" />{plural[t]}<span data-cuenta={t} class={conteo} /></label>)}
             </span>
@@ -63,7 +63,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
           <h2 id="t-cuenta" data-total class="m-0 shrink-0 border-b border-line-soft px-4 py-2 text-[0.8125rem] font-semibold"></h2>
           <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
             <div data-vistas hidden class="escritorio:h-full"></div>
-            <table data-vista-lista class="w-full min-w-[52rem] border-collapse text-[0.8125rem]">
+            <table data-vista-lista class="tabla-apilable w-full min-w-[52rem] border-collapse text-[0.8125rem]">
               <thead>
                 <tr>
                   {

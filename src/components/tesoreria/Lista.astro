@@ -41,7 +41,7 @@ const enc = 'text-xs font-medium whitespace-nowrap text-muted';
       </label>
       <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0 max-sm:w-full">
         <legend class="sr-only">Estado</legend>
-        <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
+        <span class:list={[grupoSegmentos, 'max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
           <label class={segmento}><input type="radio" name="estado" value="todos" checked class="sr-only" />{todos}<span data-cuenta="todos" class={conteo}></span></label>
           {
             estados.map((e) => (

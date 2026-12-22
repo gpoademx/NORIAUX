@@ -8,7 +8,7 @@ import FichaPie from '../../components/directorio/FichaPie.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 ---
 
 <Layout title="Clientes · Directorio · NORIA" description="Busca clientes, revisa sus saldos y empieza una orden para ellos.">
@@ -69,7 +69,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
         <!-- Lista: tabla en pantallas anchas, tarjetas en angostas (según el ancho de la caja) -->
         <section data-lista data-vista="lista" aria-label="Lista de clientes" class:list={[tarjeta, 'group/lista @container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
           <div data-scroll class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
-            <table class="w-full border-collapse text-left @max-4xl:block">
+            <table class="tabla-apilable w-full border-collapse text-left @max-4xl:block">
               <caption class="sr-only">Clientes. Elige uno para ver su ficha.</caption>
               <thead class="@max-4xl:hidden">
                 <tr>
@@ -155,7 +155,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     </template>
 
     <!-- ============ Ficha del cliente ============ -->
-    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, 'max-w-[30rem]']}>
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, fichaAncha]}>
       <div class={drawerCaja}>
         <div class="flex items-start gap-3 px-5 pt-5 pb-3">
           <div class="min-w-0 flex-1">
@@ -175,7 +175,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
         </div>
         <p data-f-orden-nota hidden class="m-0 -mt-2 px-5 pb-3 text-xs text-warn-fg">Está inactivo: reactívalo para crearle órdenes.</p>
 
-        <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4">
+        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos</h3>
             <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
@@ -225,7 +225,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
           <div data-imp-resumen class="flex flex-wrap items-center gap-2 text-xs"></div>
           <p data-imp-columnas class="m-0 text-[0.6875rem] text-muted"></p>
           <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
-            <table class="w-full min-w-[44rem] border-collapse text-[0.8125rem]">
+            <table class="tabla-apilable w-full min-w-[44rem] border-collapse text-[0.8125rem]">
               <thead><tr class="*:sticky *:top-0 *:bg-panel-hi *:px-3 *:py-2 *:text-left *:text-[0.6875rem] *:font-semibold *:tracking-wide *:text-muted *:uppercase">
                 <th class="w-12">Fila</th><th>Nombre</th><th>RFC</th><th>Contacto</th><th>Cuenta</th><th class="w-56">Resultado</th>
               </tr></thead>
@@ -253,18 +253,20 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   import { leerHoja, ErrorHoja } from '../../lib/hojaCalculo';
   import { pedirArchivo } from '../../lib/listaTesoreria';
   import { descargarCsv } from '../../lib/exportar';
+  import { abrirPagina } from '../../lib/drawerPagina';
   import { RFC_VALIDO } from '../../lib/directorio';
   import { recientes, estiloEstado, mxn } from '../../data/inicio';
 
   // ---------- Datos (los cambios se guardan en este navegador) ----------
   const CLAVE = 'flujo:clientes:v1';
-  let clientes: Cliente[] = (() => {
+  const leerClientes = (): Cliente[] => {
     try {
       const s = localStorage.getItem(CLAVE);
       if (s) return JSON.parse(s) as Cliente[];
     } catch {}
     return structuredClone(clientesDirectorio);
-  })();
+  };
+  let clientes = leerClientes();
   const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(clientes));
   const buscarCliente = (codigo: string) => clientes.find((c) => c.codigo === codigo)!;
 
@@ -503,10 +505,16 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     avisar(`${c.nombre} se eliminó`);
   });
 
-  // ---------- Nuevo / editar: página propia con sus pestañas (como en NORIA) ----------
+  // ---------- Nuevo / editar: drawer con sus pestañas (como en NORIA); al guardar se actualiza la lista ----------
   const irAForm = (params = '') => {
     if (!puedeAdministrar()) return;
-    location.href = `/directorio/cliente${params}`;
+    abrirPagina(`/directorio/cliente${params}`, {
+      alGuardar: () => {
+        clientes = leerClientes();
+        render();
+        if (ficha.open && clientes.some((c) => c.codigo === actual)) abrirFicha(actual);
+      },
+    });
   };
   q('[data-nuevo]').addEventListener('click', () => irAForm());
   q('[data-crear-desde-busqueda]').addEventListener('click', () => irAForm(`?sugerido=${encodeURIComponent(buscar.value.trim())}`));

@@ -57,8 +57,8 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     </Lista>
 
     <!-- Nuevo financiamiento (igual que NORIA: se elige una OC con efectivo pendiente de bancarización) -->
-    <dialog data-nuevo-dlg aria-labelledby="nf-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
-      <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <dialog data-nuevo-dlg aria-labelledby="nf-titulo" class:list={[drawer, 'sm:max-w-[36rem]']}>
+      <div class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
         <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
           <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand-soft"><Icon name="landmark" size={18} /></span>
           <div class="min-w-0 flex-1">
@@ -69,7 +69,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
         </div>
 
         <!-- Paso 1: elegir la orden -->
-        <div data-nf-paso="1" class="flex min-h-0 flex-col gap-3 px-5 py-4">
+        <div data-nf-paso="1" class="flex min-h-0 flex-1 flex-col gap-3 px-5 py-4">
           <div class="flex gap-2.5 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-xs">
             <Icon name="info" size={15} class="mt-px shrink-0 text-warn-fg" />
             <div><p class="m-0 font-semibold text-warn-fg">Financiamiento de efectivo en proceso</p><p class="m-0 mt-0.5 text-fg-2">Las OC con ingresos de efectivo requieren bancarización. Puedes crear un financiamiento para que la orden pueda avanzar mientras el efectivo se bancariza al 100%.</p></div>
@@ -87,8 +87,8 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
         </div>
 
         <!-- Paso 2: confirmar la solicitud -->
-        <form data-nf-paso="2" hidden class="flex min-h-0 flex-col">
-          <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4">
+        <form data-nf-paso="2" hidden class="flex min-h-0 flex-1 flex-col">
+          <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
             <button type="button" data-nf-volver class="inline-flex w-fit cursor-pointer items-center gap-1 rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">‹ Elegir otra orden</button>
             <dl data-nf-resumen class={datosCaja}></dl>
             <label class={labelClass}><span>Grupo <span class="text-danger">*</span></span><select data-nf-grupo required class={fieldClass}></select></label>

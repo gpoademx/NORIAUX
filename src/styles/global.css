@@ -4,20 +4,22 @@
    lo que no cabe hace scroll dentro de su propia caja. En celular la página hace scroll normal. */
 @custom-variant escritorio (@media (min-width: 48rem));
 
-/* Menú principal (Sidebar): desplegado con nombres en escritorio (≥ 80rem) salvo que se oculte
-   (<html data-menu="oculto">, botón "Ocultar menú"); riel de íconos en tablet o con el menú oculto. */
+/* Menú principal (Sidebar): desplegado con nombres en pantallas anchas (≥ 90rem = 1440 px) salvo que se oculte
+   (<html data-menu="oculto">, flechita junto al logo); riel de íconos en tablet, laptops o con el menú oculto.
+   `bajo`: pantallas de poca altura (laptops de 720–800 px), donde el menú se compacta para no desplazarse. */
+@custom-variant bajo (@media (max-height: 50rem));
 @custom-variant menu {
-  @media (width >= 80rem) {
+  @media (width >= 90rem) {
     &:where(html:not([data-menu='oculto']) *) {
       @slot;
     }
   }
 }
 @custom-variant riel {
-  @media (width >= 48rem) and (width < 80rem) {
+  @media (width >= 48rem) and (width < 90rem) {
     @slot;
   }
-  @media (width >= 80rem) {
+  @media (width >= 90rem) {
     &:where(html[data-menu='oculto'] *) {
       @slot;
     }
@@ -196,4 +198,74 @@ body {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Tablas que se apilan cuando no caben (celular, tablet, columnas estrechas):
+   <table class="tabla-apilable">: si la tabla es más ancha que su caja, lib/tablas.ts le pone data-apilada
+   y cada fila pasa a ser una tarjetita donde cada celda muestra su encabezado a la izquierda (data-label).
+   Las celdas ocultas por diseño (clase "hidden") siguen ocultas. Así no hay desplazamiento horizontal. */
+table.tabla-apilable[data-apilada] {
+  display: block;
+  width: 100%;
+  min-width: 0 !important;
+}
+table.tabla-apilable[data-apilada] thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+table.tabla-apilable[data-apilada] tbody,
+table.tabla-apilable[data-apilada] tfoot,
+table.tabla-apilable[data-apilada] tr {
+  display: block;
+  width: 100%;
+}
+/* Cada fila es una tarjetita; si hay espacio, sus datos van en dos (o más) columnas. */
+table.tabla-apilable[data-apilada] tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  column-gap: 2rem;
+  padding: 0.625rem 1rem;
+}
+/* Celdas que abarcan toda la fila (encabezados de grupo, mensajes) ocupan todo el ancho. */
+table.tabla-apilable[data-apilada] td[colspan]:not([colspan='1']) {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  text-align: left !important;
+}
+table.tabla-apilable[data-apilada] :is(td, th[scope='row']):not(.hidden) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0 !important;
+  white-space: normal !important;
+  text-align: right !important;
+  max-width: none !important;
+  width: auto !important;
+}
+table.tabla-apilable[data-apilada] :is(td, th)[data-label]:not([data-label=''])::before {
+  content: attr(data-label);
+  flex-shrink: 0;
+  margin-right: auto;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
+}
+/* El valor cede espacio (se recorta con "…") para que la etiqueta siempre se lea completa. */
+table.tabla-apilable[data-apilada] :is(td, th[scope='row']):not(.hidden) > * {
+  min-width: 0;
+}
+
+/* Pantalla cargada dentro de un drawer (src/lib/drawerPagina.ts): sin menú principal y con el fondo del drawer */
+html[data-embebido] nav[aria-label='Navegación principal'] {
+  display: none;
+}
+html[data-embebido] body {
+  background: var(--color-panel);
 }

@@ -76,7 +76,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
     <section aria-labelledby="r-cuenta" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
       <p id="r-cuenta" data-resumen class="m-0 shrink-0 border-b border-line-soft px-4 py-2 text-xs text-muted"></p>
       <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
-        <table class="w-full min-w-[56rem] border-collapse text-[0.8125rem]">
+        <table class="tabla-apilable w-full min-w-[56rem] border-collapse text-[0.8125rem]">
           <thead><tr>{encabezados.map((h) => <th class:list={[enc, h.derecha ? 'text-right' : 'text-left']}>{h.nombre}</th>)}</tr></thead>
           <tbody data-filas class="divide-y divide-line-soft"></tbody>
           <tfoot data-pie></tfoot>

@@ -92,18 +92,17 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
     </dialog>
 
     <!-- Nuevo fondeo: elegir el saldo a favor -->
-    <dialog
-      data-nuevo-dialogo
-      aria-labelledby="nuevo-titulo"
-      class="m-auto w-[calc(100%-2rem)] max-w-[34rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
-    >
-      <div class="flex flex-col gap-4 p-5 sm:p-6">
-        <div>
-          <h2 id="nuevo-titulo" class="m-0 text-lg font-bold">Nuevo fondeo</h2>
-          <p class="m-0 mt-1 text-sm text-fg-2">Elige el saldo a favor que vas a mover. Solo se listan los que están en un sindicato: un saldo que ya está en una empresa no necesita fondeo.</p>
+    <dialog data-nuevo-dialogo aria-labelledby="nuevo-titulo" class:list={[drawer, 'sm:max-w-[34rem]']}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="nuevo-titulo" class="m-0 text-lg font-bold">Nuevo fondeo</h2>
+            <p class="m-0 mt-1 text-xs text-muted">Elige el saldo a favor que vas a mover. Solo se listan los que están en un sindicato: un saldo que ya está en una empresa no necesita fondeo.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <ul data-saldos class="m-0 flex max-h-[50vh] list-none flex-col gap-2 overflow-y-auto p-0"></ul>
-        <div class="flex justify-end"><button type="button" data-cerrar class={botonSecundario}>Cancelar</button></div>
+        <ul data-saldos class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-5 py-4"></ul>
+        <div class="flex justify-end border-t border-line-soft px-5 py-4"><button type="button" data-cerrar class={botonSecundario}>Cancelar</button></div>
       </div>
     </dialog>
 

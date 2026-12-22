@@ -34,6 +34,17 @@ const { title, description } = Astro.props;
         document.documentElement.dataset.rol = roles.indexOf(rol) >= 0 ? rol : 'ejecutivo';
         // Menú principal oculto (botón "Ocultar menú" del Sidebar).
         if (localStorage.getItem('flujo:menu') === 'oculto') document.documentElement.dataset.menu = 'oculto';
+        // Proceso de la orden (los 6 pasos): el menú se oculta solo para dar todo el ancho al paso.
+        // No cambia la preferencia guardada; en el resto de la app el menú queda como lo dejaste.
+        var pasos = ['/orden', '/estrategias-orden', '/comisiones', '/traslados', '/dispersiones', '/aprobacion'];
+        if (pasos.indexOf(location.pathname.replace(/\/$/, '')) >= 0) {
+          document.documentElement.dataset.menu = 'oculto';
+          document.documentElement.dataset.proceso = '';
+        }
+        // Pantalla cargada dentro de un drawer (Nuevo cliente, Nueva empresa): sin menú principal.
+        try {
+          if (window.frameElement && window.frameElement.hasAttribute('data-pagina-drawer')) document.documentElement.dataset.embebido = '';
+        } catch (e) {}
       })();
     </script>
   </head>
@@ -42,6 +53,7 @@ const { title, description } = Astro.props;
     <ConfirmDialog />
     <script>
       import '../lib/montos'; // "$" y comas automáticos en los campos de dinero
+      import '../lib/tablas'; // encabezados para las tablas que se apilan en pantallas angostas
     </script>
   </body>
 </html>

@@ -95,7 +95,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
         <!-- Estado de cuenta y órdenes -->
         <section aria-label="Estado de cuenta y órdenes" class:list={[tarjeta, 'flex min-h-96 flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
           <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-soft px-3 pt-1">
-            <div role="tablist" class="flex gap-1 overflow-x-auto">
+            <div role="tablist" class="flex flex-wrap gap-1">
               {
                 pestanas.map((p, i) => (
                   <button
@@ -130,13 +130,13 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
           </div>
           <p data-nota class="m-0 shrink-0 px-4 pt-2 text-[0.6875rem] text-muted"></p>
           <div class="min-h-0 flex-1 overflow-auto overscroll-contain">
-            <table data-tabla="mov" class="w-full border-collapse text-[0.8125rem]">
+            <table data-tabla="mov" class="tabla-apilable w-full border-collapse text-[0.8125rem]">
               <thead>
                 <tr><th class={th}>Fecha</th><th class={th}>Categoría</th><th class={th}>Entidad</th><th class={th}>Referencia</th><th class={th}>Detalle</th><th class:list={[th, 'text-right']}>Importe</th><th class:list={[th, 'text-right']}>Saldo</th></tr>
               </thead>
               <tbody data-movs></tbody>
             </table>
-            <table data-tabla="ordenes" hidden class="w-full border-collapse text-[0.8125rem]">
+            <table data-tabla="ordenes" hidden class="tabla-apilable w-full border-collapse text-[0.8125rem]">
               <thead>
                 <tr><th class={th}>Orden</th><th class={th}>Fecha</th><th class={th}>Cliente</th><th class:list={[th, 'text-right']}>Total</th><th class={th}>Estado</th><th class:list={[th, 'text-right']}>Detalle</th></tr>
               </thead>
@@ -154,6 +154,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
 <script>
   import { q, qa } from '../../lib/ui';
   import { rutaOrden } from '../../lib/rutas';
+  import { abrirPagina } from '../../lib/drawerPagina';
   import { copiar, formatoClabe } from '../../lib/directorio';
   import { esc } from '../../lib/listaTesoreria';
   import { cargarContrapartes } from '../../lib/directorioDatos';
@@ -184,6 +185,12 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
     q('[data-codigo]').textContent = e.codigo;
     q('[data-grupo]').textContent = [e.grupo, e.tipoEmpresa].filter(Boolean).join(' · ');
     q<HTMLAnchorElement>('[data-editar]').href = `/directorio/empresa-editar?codigo=${encodeURIComponent(e.codigo)}`;
+    // Editar abre la pantalla de pestañas en un drawer (como los demás "Nuevo …" / "Editar"); al guardar se recarga
+    q<HTMLAnchorElement>('[data-editar]').addEventListener('click', (ev) => {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+      ev.preventDefault();
+      abrirPagina((ev.currentTarget as HTMLAnchorElement).href, { alGuardar: () => location.reload() });
+    });
 
     // ---------- Información general ----------
     const dato = (icono: string, etiqueta: string, valor: string, clase = 'text-fg') =>

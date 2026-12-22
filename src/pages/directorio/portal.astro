@@ -11,7 +11,7 @@ import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
 import { fieldClass, labelClass } from '../../components/field';
-import { botonPrimario, botonSecundario, soloAdministra, cerrar, errorCampo } from '../../components/directorio/estilos';
+import { botonPrimario, botonSecundario, soloAdministra, cerrar, errorCampo, drawer } from '../../components/directorio/estilos';
 import { estadosPortal } from '../../data/portal';
 
 const descripcion = 'Cuentas con las que el cliente final entra a su sitio, y c√≥mo ve su estado de cuenta.';
@@ -41,9 +41,9 @@ const descripcion = 'Cuentas con las que el cliente final entra a su sitio, y c√
     <dialog
       data-nueva
       aria-labelledby="nueva-titulo"
-      class="m-auto w-[calc(100%-2rem)] max-w-[32rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+      class:list={[drawer, 'sm:max-w-[32rem]']}
     >
-      <form data-nueva-form novalidate class="flex flex-col">
+      <form data-nueva-form novalidate class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
         <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
           <div class="min-w-0 flex-1">
             <h2 id="nueva-titulo" class="m-0 text-lg font-bold">Nueva cuenta del portal</h2>
@@ -51,7 +51,7 @@ const descripcion = 'Cuentas con las que el cliente final entra a su sitio, y c√
           </div>
           <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <div class="flex flex-col gap-4 px-5 py-4">
+        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
           <label class={labelClass}>
             <span>Nombre de la cuenta <span aria-hidden="true" class="text-danger-fg">*</span></span>
             <input data-nombre name="nombre" required autocomplete="off" placeholder="Ej. Grupo del cliente" aria-describedby="nombre-error" class={fieldClass} />

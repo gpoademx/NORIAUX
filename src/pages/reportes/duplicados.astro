@@ -43,7 +43,7 @@ const modal =
           </label>
           <fieldset class="m-0 flex max-w-full min-w-0 border-0 p-0">
             <legend class="sr-only">Coincidencia</legend>
-            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+            <span class={grupoSegmentos}>
               <label class={segmento}><input type="radio" name="por" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
               {Object.entries(coincidencias).map(([k, c]) => <label class={segmento}><input type="radio" name="por" value={k} class="sr-only" />{c.nombre}<span data-cuenta={k} class={conteo} /></label>)}
             </span>
@@ -163,7 +163,7 @@ const modal =
                 : '<span class="text-[0.6875rem] text-muted">Solo comparten cuenta bancaria</span>'
             }
           </div>
-          <table class="w-full border-collapse text-[0.8125rem]"><tbody class="divide-y divide-line-soft">
+          <table class="tabla-apilable w-full border-collapse text-[0.8125rem]"><tbody class="divide-y divide-line-soft">
             ${g.registros
               .map(
                 (r) => `<tr><td class="w-32 px-4 py-2">${copiable(r.folio)}</td><td class="px-3 py-2 font-medium text-fg">${esc(r.nombre)}</td><td class="w-40 px-3 py-2 font-mono text-xs text-fg-2">${esc(r.rfc || '—')}</td><td class="w-28 px-3 py-2 text-fg-2">${r.tipo}</td><td class="w-24 px-3 py-2">${estatus(r)}</td></tr>`,

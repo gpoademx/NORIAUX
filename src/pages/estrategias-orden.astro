@@ -39,12 +39,12 @@ const first = lista[0];
 
         <div class="p-4 sm:p-5">
           <div class="flex flex-col gap-4">
-            <!-- Carrusel -->
+            <!-- Tipos de estrategia: si no caben en un renglón, bajan al siguiente (sin desplazamiento de lado) -->
             <div class="flex items-center gap-2.5">
-              <button type="button" data-scroll="-1" aria-label="Estrategias anteriores" class="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full sm:grid">
+              <button type="button" data-scroll="-1" aria-label="Estrategias anteriores" hidden class="size-11 shrink-0 cursor-pointer place-items-center rounded-full">
                 <span class="grid size-8 place-items-center rounded-full border border-line-strong bg-chip"><Icon name="chevron-left" size={16} strokeWidth={2.2} /></span>
               </button>
-              <div data-carousel role="group" aria-label="Tipos de estrategia" class="flex min-w-0 flex-1 snap-x justify-center-safe gap-2 overflow-x-auto scroll-smooth p-0.5 [scrollbar-width:none]">
+              <div data-carousel role="group" aria-label="Tipos de estrategia" class="flex min-w-0 flex-1 flex-wrap justify-center gap-2 p-0.5">
                 {
                   lista.map((e, i) => (
                     <button
@@ -74,7 +74,7 @@ const first = lista[0];
               <template data-iconos>
                 {iconosEstrategia.map((n) => <span data-icono={n}><Icon name={n} size={24} /></span>)}
               </template>
-              <button type="button" data-scroll="1" aria-label="Más estrategias" class="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full sm:grid">
+              <button type="button" data-scroll="1" aria-label="Más estrategias" hidden class="size-11 shrink-0 cursor-pointer place-items-center rounded-full">
                 <span class="grid size-8 place-items-center rounded-full border border-line-strong bg-chip"><Icon name="chevron-right" size={16} strokeWidth={2.2} /></span>
               </button>
             </div>

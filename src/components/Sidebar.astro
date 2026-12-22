@@ -4,7 +4,7 @@ import Icon, { type IconName } from './Icon.astro';
 /**
  * Menú principal, agrupado por lo que la persona viene a hacer.
  * En celular es una barra superior con íconos; en tablet, un riel de íconos;
- * en escritorio (≥ 80rem), un menú con nombres y grupos.
+ * en pantallas anchas (≥ 90rem), un menú con nombres (ver variantes menu / riel en global.css).
  *
  * `solo`: la opción solo la ve ese rol (el rol está en <html data-rol>, ver Layout).
  * Pendientes: solo el aprobador.
@@ -70,7 +70,7 @@ const roles = [
 ];
 
 const linkClass =
-  'group/link relative flex size-11 shrink-0 riel:size-10 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring menu:h-10 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
+  'group/link relative flex size-11 shrink-0 riel:size-10 riel:bajo:size-9 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring menu:h-10 menu:bajo:h-9 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
 const activoClass =
   'bg-brand/10 text-fg hover:bg-brand/15 before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:rounded-full before:bg-brand-soft before:shadow-[0_0_12px] before:shadow-brand max-md:before:hidden riel:before:-left-3.5';
 ---
@@ -80,7 +80,7 @@ const activoClass =
   class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-y-auto riel:gap-0.5 md:border-r md:border-b-0 md:px-0 md:py-5 menu:w-60 menu:items-stretch menu:px-3"
 >
   <!-- Marca y flechita para ocultar / mostrar el menú (solo en escritorio; en tablet ya es un riel de íconos). Se recuerda. -->
-  <div class="flex shrink-0 items-center justify-between gap-2 md:mb-5 riel:mb-3 menu:mb-4 riel:flex-col riel:gap-2 menu:px-2">
+  <div class="flex shrink-0 items-center justify-between gap-2 md:mb-5 riel:mb-3 menu:mb-4 bajo:mb-2 riel:flex-col riel:gap-2 menu:px-2">
   <a href="/" aria-label="Inicio de la aplicación" class="flex shrink-0 items-center gap-2.5 no-underline">
     <span class="grid size-9 place-items-center rounded-[0.625rem] bg-linear-to-br from-brand-soft to-brand text-base font-extrabold text-white shadow-[0_0_24px] shadow-brand/35 ring-1 ring-white/15">K</span>
     <span class="hidden menu:block">
@@ -93,7 +93,7 @@ const activoClass =
       data-menu-alternar
       aria-label="Ocultar menú"
       title="Ocultar menú"
-      class="hidden size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring min-[80rem]:grid"
+      class="hidden size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring min-[90rem]:grid"
     >
       <Icon name="chevron-left" size={16} strokeWidth={2.2} class="hidden menu:block" />
       <Icon name="chevron-right" size={16} strokeWidth={2.2} class="hidden riel:block" />
@@ -103,7 +103,7 @@ const activoClass =
   {
     grupos.map((g, i) => (
       <div role="group" aria-label={g.titulo} class="contents menu:flex menu:flex-col menu:gap-0.5">
-        {i > 0 && <span aria-hidden="true" class="hidden h-px w-7 shrink-0 bg-line-soft md:my-2 md:block riel:my-1.5 menu:mx-3 menu:my-2 menu:w-auto" />}
+        {i > 0 && <span aria-hidden="true" class="hidden h-px w-7 shrink-0 bg-line-soft md:my-2 md:block riel:my-1.5 riel:bajo:my-1 menu:mx-3 menu:my-2 menu:w-auto" />}
         {g.items.map((it) => (
           <a
             href={it.href ?? '#'}
@@ -187,7 +187,8 @@ const activoClass =
     const oculto = html.dataset.menu !== 'oculto';
     if (oculto) html.dataset.menu = 'oculto';
     else delete html.dataset.menu;
-    localStorage.setItem('flujo:menu', oculto ? 'oculto' : 'visible');
+    // Dentro del proceso de la orden se puede abrir un momento sin cambiar la preferencia guardada
+    if (!('proceso' in html.dataset)) localStorage.setItem('flujo:menu', oculto ? 'oculto' : 'visible');
     pintarBoton();
     dispatchEvent(new Event('resize')); // diagramas y gráficas se reacomodan al nuevo ancho
   });

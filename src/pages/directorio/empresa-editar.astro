@@ -78,7 +78,7 @@ const opcion =
         <button type="button" data-unificar hidden class:list={[botonSecundario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="link" size={15} />Unificar con otro registro</button>
         <button type="button" data-guardar class={botonPrimario}><Icon name="save" size={16} />Guardar</button>
       </div>
-      <nav aria-label="Secciones de la empresa" class:list={[ancho, 'mt-3 flex gap-1 overflow-x-auto border-b border-line-soft']}>
+      <nav aria-label="Secciones de la empresa" class:list={[ancho, 'mt-3 flex flex-wrap gap-x-1 border-b border-line-soft']}>
         {
           pestanas.map((p, i) => (
             <button
@@ -348,7 +348,7 @@ const opcion =
         <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
           <p class="m-0 rounded-lg border border-info-line bg-info-bg px-3 py-2 text-xs text-sky-fg">Lectura de ejemplo: aquí aparecen los datos que trae el PDF del SAT. Marca los que quieres aplicar.</p>
           <div data-csf-existentes hidden class="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg"></div>
-          <table class="w-full border-collapse text-[0.8125rem]">
+          <table class="tabla-apilable w-full border-collapse text-[0.8125rem]">
             <thead><tr class="text-left text-[0.6875rem] text-muted uppercase"><th class="w-8 py-1.5"></th><th class="py-1.5 font-medium">Dato</th><th class="py-1.5 font-medium">Ahora</th><th class="py-1.5 font-medium">De la constancia</th></tr></thead>
             <tbody data-csf-filas></tbody>
           </table>
@@ -371,6 +371,7 @@ const opcion =
   import { q, qa } from '../../lib/ui';
   import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, formatoClabe, digitos, copiar, type Cuenta } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
+  import { salir, avisarGuardado } from '../../lib/drawerPagina';
   import { esc } from '../../lib/listaTesoreria';
   import { cargarContrapartes, guardarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
   import { conTransacciones, type Contraparte, type TipoEmpresa } from '../../data/contrapartes';
@@ -436,12 +437,11 @@ const opcion =
   });
   form.addEventListener('change', sucio);
   q('[data-volver]').addEventListener('click', async (e) => {
-    if (!sucio()) return;
     e.preventDefault();
     const href = (e.currentTarget as HTMLAnchorElement).href;
-    if (!(await confirmar({ titulo: 'Salir sin guardar', mensaje: 'Tienes cambios sin guardar en esta empresa. Si sales, se pierden.', aceptar: 'Salir sin guardar' }))) return;
+    if (sucio() && !(await confirmar({ titulo: 'Salir sin guardar', mensaje: 'Tienes cambios sin guardar en esta empresa. Si sales, se pierden.', aceptar: 'Salir sin guardar' }))) return;
     saliendo = true;
-    location.href = href;
+    salir(href);
   });
 
   // ---------- Constancia (CSF) ----------
@@ -923,6 +923,7 @@ const opcion =
       todas.push(emp);
     } else todas.splice(todas.findIndex((c) => c.codigo === emp.codigo), 1, emp);
     guardarContrapartes(todas);
+    avisarGuardado();
     emp = structuredClone(emp);
     nuevas.clear();
     history.replaceState(null, '', `/directorio/empresa-editar?codigo=${emp.codigo}${location.hash}`);

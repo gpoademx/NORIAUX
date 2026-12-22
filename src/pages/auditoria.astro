@@ -39,7 +39,7 @@ const tipos = Object.entries(tiposHallazgo);
         <div class="flex shrink-0 flex-wrap items-center gap-2">
           <fieldset class="m-0 flex max-w-full min-w-0 border-0 p-0">
             <legend class="sr-only">Tipo de hallazgo</legend>
-            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+            <span class={grupoSegmentos}>
               <label class={segmento}><input type="radio" name="tipo" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
               {tipos.map(([k, t]) => <label class={segmento}><input type="radio" name="tipo" value={k} class="sr-only" />{t.filtro}<span data-cuenta={k} class={conteo} /></label>)}
             </span>

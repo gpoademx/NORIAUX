@@ -14,7 +14,7 @@ import AppShell from '../components/AppShell.astro';
 import Icon from '../components/Icon.astro';
 import Aviso from '../components/directorio/Aviso.astro';
 import { fieldClass, labelClass } from '../components/field';
-import { tarjeta, ancho, campoBusqueda, botonPrimario, botonSecundario, botonBarra, grupoSegmentos, segmento, conteo, cerrar, errorCampo } from '../components/directorio/estilos';
+import { tarjeta, ancho, campoBusqueda, botonPrimario, botonSecundario, botonBarra, grupoSegmentos, segmento, conteo, cerrar, errorCampo, drawer } from '../components/directorio/estilos';
 
 /** Sugerencias: tokens de color e íconos que ya existen en el sistema */
 const colores = ['brand', 'ok', 'warn', 'danger', 'sky', 'violet', 'muted'];
@@ -68,7 +68,7 @@ const sel = [fieldClass, 'h-10 text-[0.8125rem]'];
             <span data-registros class="text-xs text-muted tabular-nums"></span>
           </div>
           <div class="overflow-auto escritorio:min-h-0">
-            <table class="w-full min-w-[52rem] table-fixed border-collapse text-[0.8125rem]">
+            <table class="tabla-apilable w-full min-w-[52rem] table-fixed border-collapse text-[0.8125rem]">
               <colgroup><col /><col class="w-64" /><col class="w-48" /><col class="w-20" /><col class="w-32" /><col class="w-14" /></colgroup>
               <thead>
                 <tr><th class={enc}>Opción</th><th class={enc}>Módulos</th><th class={enc}>Clave técnica</th><th class={enc}>Orden</th><th class={enc}>Estado</th><th class={enc}><span class="sr-only">Acciones</span></th></tr>
@@ -85,14 +85,14 @@ const sel = [fieldClass, 'h-10 text-[0.8125rem]'];
     </main>
 
     <!-- Nueva opción / Editar opción (igual que NORIA) -->
-    <dialog data-dlg-opcion aria-labelledby="fo-titulo" class={modal}>
-      <form data-form-opcion novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <dialog data-dlg-opcion aria-labelledby="fo-titulo" class:list={[drawer, 'sm:max-w-[36rem]']}>
+      <form data-form-opcion novalidate class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
         <div class="flex shrink-0 items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
           <Icon name="list" size={18} class="text-violet-fg" />
           <h2 id="fo-titulo" data-fo-titulo class="m-0 flex-1 text-lg font-bold">Nueva opción</h2>
           <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+        <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
           <div class="grid gap-3.5 sm:grid-cols-2">
             <label class={labelClass}>
               <span>Tipo de catálogo <span aria-hidden="true" class="text-danger-fg">*</span></span>

@@ -6,22 +6,21 @@
  * También sirve para "Editar usuario" (sin contraseña): se abre con el evento flujo:editar-usuario.
  * Abre con cualquier botón [data-nuevo]. Al guardar avisa con flujo:usuarios.
  */
+import { drawer } from '../../components/directorio/estilos';
 import Icon from '../Icon.astro';
 import { fieldClass, labelClass } from '../field';
 import { botonPrimario, botonSecundario, cerrar, errorCampo } from '../directorio/estilos';
 
-const modal =
-  'm-auto w-[calc(100%-2rem)] max-w-[28rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
 ---
 
-<dialog data-dlg-usuario aria-labelledby="fu-titulo" class={modal}>
-  <form data-form-usuario novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+<dialog data-dlg-usuario aria-labelledby="fu-titulo" class:list={[drawer, 'sm:max-w-[32rem]']}>
+  <form data-form-usuario novalidate class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
     <div class="flex shrink-0 items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
       <Icon name="user" size={18} class="text-violet-fg" />
       <h2 id="fu-titulo" data-fu-titulo class="m-0 flex-1 text-lg font-bold">Nuevo usuario</h2>
       <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
     </div>
-    <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
       <label class={labelClass}><span>Nombre completo <span aria-hidden="true" class="text-danger-fg">*</span></span><input name="nombre" autocomplete="off" placeholder="Ej. Juan Pérez" class={fieldClass} /><p data-e="nombre" hidden class={errorCampo}></p></label>
       <label class={labelClass}><span>Correo electrónico <span aria-hidden="true" class="text-danger-fg">*</span></span><input name="email" type="email" autocomplete="off" placeholder="Ej. juan.perez@empresa.com" class={fieldClass} /><p data-e="email" hidden class={errorCampo}></p></label>
       <div class="grid gap-3.5 sm:grid-cols-2">

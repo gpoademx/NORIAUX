@@ -45,7 +45,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
       <div class:list={[ancho, 'mt-3 flex flex-wrap items-end gap-x-3 border-b border-line-soft']}>
         <div role="tablist" aria-label="Pendientes" class="flex gap-1">
           <button type="button" role="tab" data-tab="aprobar" aria-selected="true" class={pestana}><Icon name="check-square" size={15} />Por aprobar <span data-n-aprobar class={conteo}></span></button>
-          <button type="button" role="tab" data-tab="autorizacion" aria-selected="false" class={pestana}><Icon name="shield" size={15} />Solicitudes de autorización <span data-n-autorizacion class="rounded-full bg-warn/15 px-1.5 text-[0.6875rem] font-semibold text-warn-fg tabular-nums"></span></button>
+          <button type="button" role="tab" data-tab="autorizacion" aria-selected="false" class={pestana}><Icon name="shield" size={15} /><span class="max-sm:hidden">Solicitudes de autorización</span><span class="sm:hidden">Autorizaciones</span> <span data-n-autorizacion class="rounded-full bg-warn/15 px-1.5 text-[0.6875rem] font-semibold text-warn-fg tabular-nums"></span></button>
         </div>
         <span class="flex-1"></span>
         <div class="mb-1.5"><VistaSelector /></div>

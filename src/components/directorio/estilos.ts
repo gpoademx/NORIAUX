@@ -8,9 +8,10 @@ export const botonSecundario =
 export const botonEliminar =
   'inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-red-500/40 px-3.5 text-sm font-medium text-red-400 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400';
 export const segmento =
-  'inline-flex h-full cursor-pointer items-center rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:text-fg has-checked:bg-white/[0.08] has-checked:text-fg has-checked:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] has-focus-visible:outline-2 has-focus-visible:outline-brand-ring';
-/** Barra de herramientas: todos los controles miden lo mismo y comparten superficie. */
-export const grupoSegmentos = 'inline-flex h-10 items-center gap-0.5 rounded-lg border border-line bg-panel p-1';
+  'inline-flex min-h-8 cursor-pointer items-center rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:text-fg has-checked:bg-white/[0.08] has-checked:text-fg has-checked:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] has-focus-visible:outline-2 has-focus-visible:outline-brand-ring';
+/** Barra de herramientas: todos los controles miden lo mismo y comparten superficie.
+ *  Si no caben a lo ancho (celular, tablet), los segmentos bajan a otro renglón en lugar de cortarse. */
+export const grupoSegmentos = 'inline-flex min-h-10 max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-line bg-panel p-1';
 export const campoBusqueda =
   'h-10 w-full appearance-none rounded-lg border border-line bg-panel pr-10 pl-9 text-sm text-fg scheme-dark outline-none transition placeholder:text-muted/80 hover:border-line-strong focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/20';
 export const botonBarra =
@@ -43,3 +44,6 @@ export const drawerPanel = 'px-5 py-3.5 md:min-h-0 md:flex-1 md:overflow-y-auto 
 export const pestanaDrawer =
   '-mb-px inline-flex min-h-11 shrink-0 cursor-pointer whitespace-nowrap items-center gap-1.5 border-b-2 border-transparent px-2.5 text-[0.8125rem] font-medium text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-ring aria-selected:border-brand aria-selected:text-fg';
 export const datosCaja = 'm-0 flex flex-col divide-y divide-line-soft rounded-lg border border-line bg-well px-3 text-[0.8125rem]';
+/** Fichas y formularios del Directorio: más anchos, con el contenido en dos columnas para que no haya que desplazarse */
+export const fichaAncha = 'sm:max-w-[min(100vw,52rem)]';
+export const dosColumnas = 'md:block md:columns-2 md:gap-5 md:*:mb-5 md:*:break-inside-avoid';

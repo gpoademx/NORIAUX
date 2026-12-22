@@ -36,7 +36,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
           </label>
           <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0 max-sm:w-full">
             <legend class="sr-only">Estado</legend>
-            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
+            <span class:list={[grupoSegmentos, 'max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
               <label class={segmento}><input type="radio" name="estado" value="todos" checked class="sr-only" />Todos<span data-cuenta="todos" class={conteo}></span></label>
               {
                 (Object.keys(estados) as (keyof typeof estados)[]).map((k) => (
@@ -124,8 +124,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     </main>
 
     <!-- Nuevo efectivo (igual que NORIA: sin vinculación a orden) -->
-    <dialog data-ne-dlg aria-labelledby="ne-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
-      <form data-ne-form novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <dialog data-ne-dlg aria-labelledby="ne-titulo" class:list={[drawer, 'sm:max-w-[32rem]']}>
+      <form data-ne-form novalidate class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
         <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
           <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-warn/15 text-warn-fg"><Icon name="cash" size={18} /></span>
           <div class="min-w-0 flex-1">
@@ -134,7 +134,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
           </div>
           <button type="button" data-ne-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
         </div>
-        <div class="grid min-h-0 grid-cols-[minmax(0,1fr)_12rem] gap-4 overflow-y-auto px-5 py-4">
+        <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_12rem] content-start gap-4 overflow-y-auto px-5 py-4">
           <label class:list={[labelClass, 'col-span-2']}><span>Cliente <span class="text-danger">*</span></span>
             <input data-ne="cliente" list="ne-clientes" autocomplete="off" placeholder="Busca o selecciona un cliente" class={fieldClass} />
             <datalist id="ne-clientes"></datalist>

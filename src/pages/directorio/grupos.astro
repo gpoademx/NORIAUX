@@ -8,7 +8,7 @@ import Aviso from '../../components/directorio/Aviso.astro';
 import FichaPie from '../../components/directorio/FichaPie.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, conteo, drawer, drawerCaja, cerrar, subtitulo, errorCampo, soloAdministra } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, conteo, drawer, drawerCaja, cerrar, subtitulo, errorCampo, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 
 const kpis = [
   { clave: 'total', titulo: 'Total grupos', texto: 'text-fg', icono: 'briefcase' as const },
@@ -61,7 +61,7 @@ const kpis = [
         <section data-lista aria-label="Lista de grupos" class:list={[tarjeta, '@container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
           <div class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
             <div data-vistas hidden class="escritorio:h-full"></div>
-            <table class="w-full border-collapse text-left @max-3xl:block">
+            <table class="tabla-apilable w-full border-collapse text-left @max-3xl:block">
               <caption class="sr-only">Grupos empresariales. Elige uno para ver su ficha.</caption>
               <thead class="@max-3xl:hidden">
                 <tr class="*:sticky *:top-0 *:z-10 *:border-b *:border-line *:bg-panel-hi *:py-2 *:text-[0.6875rem] *:font-semibold *:tracking-wide *:text-muted *:uppercase">
@@ -103,7 +103,7 @@ const kpis = [
     </template>
 
     <!-- ============ Ficha ============ -->
-    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, 'max-w-[30rem]']}>
+    <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, fichaAncha]}>
       <div class={drawerCaja}>
         <div class="flex items-start gap-3 px-5 pt-5 pb-4">
           <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip text-s-scp"><Icon name="briefcase" size={20} /></span>
@@ -119,7 +119,7 @@ const kpis = [
         <div class:list={['px-5 pb-4', soloAdministra]}>
           <button type="button" data-f-editar class:list={[botonSecundario, 'w-full']}><Icon name="pencil" size={15} />Editar</button>
         </div>
-        <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4">
+        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-resumen">
             <h3 id="f-resumen" class={subtitulo}>Resumen</h3>
             <div class="grid grid-cols-2 gap-2">

@@ -41,7 +41,7 @@ const fecha = 'h-8 w-[7.5rem] cursor-pointer rounded border-0 bg-transparent px-
           </label>
           <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0">
             <legend class="sr-only">Estatus</legend>
-            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+            <span class={grupoSegmentos}>
               <label class={segmento}><input type="radio" name="estatus" value="" checked class="sr-only" />Todas<span data-cuenta="" class={conteo}></span></label>
               {
                 Object.entries(estatusReporte).map(([k, e]) => (

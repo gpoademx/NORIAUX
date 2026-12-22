@@ -35,14 +35,17 @@ const { titulo, descripcion, etiqueta, pestanas, actual } = Astro.props;
     <div class="flex flex-wrap items-center gap-2"><slot /></div>
   </div>
   <nav aria-label={etiqueta} data-pestanas class:list={[ancho, 'mt-2 border-b border-line-soft']}>
-    <ul class="-mb-px flex list-none gap-1 overflow-x-auto p-0">
+    <!-- Si no caben (data-compacta, lo pone el script), las pestañas que no están abiertas muestran solo su ícono;
+         si aun así no caben (celular), bajan a otro renglón (data-envuelta) -->
+    <ul class="group/tabs -mb-px flex list-none gap-1 overflow-x-auto p-0 data-[envuelta]:flex-wrap">
       {
         pestanas.map((p) => (
-          <li class:list={['shrink-0', pestanas.length > 2 && 'md:flex-1']}>
+          <li class:list={['relative shrink-0', pestanas.length > 2 && 'md:flex-1', p.href !== actual && 'group-data-[compacta]/tabs:flex-none']}>
             <!-- Cada pestaña lleva un tinte suave de su color; la activa, un poco más fuerte y subrayada en su color -->
             <a
               href={p.href}
               aria-current={p.href === actual ? 'page' : undefined}
+              title={p.label}
               class:list={[
                 'group/p flex min-h-11 items-center gap-2 rounded-t-lg border-b-2 border-current/0 bg-current/[0.07] px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition hover:bg-current/[0.12] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-ring aria-[current=page]:border-current aria-[current=page]:bg-current/[0.16] md:justify-center',
                 p.texto,
@@ -51,7 +54,7 @@ const { titulo, descripcion, etiqueta, pestanas, actual } = Astro.props;
               <span class="grid size-6 place-items-center rounded-md opacity-80 transition group-hover/p:opacity-100 group-aria-[current=page]/p:opacity-100">
                 <Icon name={p.icono} size={15} />
               </span>
-              <span class="text-muted transition group-hover/p:text-fg group-aria-[current=page]/p:font-semibold group-aria-[current=page]/p:text-fg">{p.label}</span>
+              <span class:list={['text-muted transition group-hover/p:text-fg group-aria-[current=page]/p:font-semibold group-aria-[current=page]/p:text-fg', p.href !== actual && 'group-data-[compacta]/tabs:sr-only']}>{p.label}</span>
             </a>
           </li>
         ))
@@ -61,8 +64,21 @@ const { titulo, descripcion, etiqueta, pestanas, actual } = Astro.props;
 </header>
 
 <script>
-  // En pantallas angostas las pestañas se desplazan: deja visible la activa
-  const activa = document.querySelector<HTMLElement>('[data-pestanas] [aria-current="page"]');
-  const barra = activa?.closest('ul');
-  if (activa && barra && barra.scrollWidth > barra.clientWidth) barra.scrollLeft = activa.offsetLeft - (barra.clientWidth - activa.offsetWidth) / 2;
+  // Si las pestañas no caben con su nombre, se compactan (solo ícono, salvo la abierta).
+  // Si aun así no cabe, se desplazan y se deja a la vista la abierta.
+  for (const barra of document.querySelectorAll<HTMLElement>('[data-pestanas] > ul')) {
+    let ancho = -1;
+    const ajustar = () => {
+      if (barra.clientWidth === ancho) return;
+      ancho = barra.clientWidth;
+      barra.removeAttribute('data-compacta');
+      barra.removeAttribute('data-envuelta');
+      const noCabe = () => barra.scrollWidth > barra.clientWidth + 1;
+      barra.toggleAttribute('data-compacta', noCabe());
+      barra.toggleAttribute('data-envuelta', noCabe());
+      const activa = barra.querySelector<HTMLElement>('[aria-current="page"]');
+      if (activa && barra.scrollWidth > barra.clientWidth) barra.scrollLeft = activa.offsetLeft - (barra.clientWidth - activa.offsetWidth) / 2;
+    };
+    new ResizeObserver(ajustar).observe(barra);
+  }
 </script>
