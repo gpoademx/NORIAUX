@@ -6,14 +6,15 @@
  * filtro de coincidencia; cada grupo con su coincidencia ("Nombre parecido: A-C POLLO"), cuántos registros
  * y de qué tipo, sus registros (folio copiable, nombre, RFC, tipo, estatus) y "Unificar".
  * Cambia la forma: la coincidencia como segmentos con conteo y los grupos en una caja que se desplaza.
- * No se vio en NORIA la ventana de "Unificar": aquí se elige cuál registro se queda.
+ * Ventana "Unificar" como la de NORIA: cuál se queda, qué pasa con los que se eliminan, qué dato se queda
+ * cuando traen valores distintos, "Entiendo que… se eliminará", Descartar y "Unificar en uno solo".
  */
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/reportes/Pestanas.astro';
-import { tarjeta, ancho, campoBusqueda, botonBarra, botonPrimario, botonSecundario, grupoSegmentos, segmento, conteo, cerrar } from '../../components/directorio/estilos';
+import { tarjeta, ancho, campoBusqueda, botonBarra, botonSecundario, grupoSegmentos, segmento, conteo, cerrar } from '../../components/directorio/estilos';
 import { coincidencias } from '../../lib/entidades';
 
 const kpis = [
@@ -72,17 +73,18 @@ const modal =
       </div>
     </main>
 
-    <!-- Unificar (de un grupo o manual) -->
+    <!-- Unificar (de un grupo o manual), como la ventana de NORIA -->
     <dialog data-dlg aria-labelledby="u-titulo" class={modal}>
       <form data-form class="flex max-h-[calc(100dvh-2rem)] flex-col">
         <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-soft"><Icon name="branch" size={18} /></span>
           <div class="min-w-0 flex-1">
-            <h2 id="u-titulo" data-titulo class="m-0 text-lg font-bold">Unificar registros</h2>
-            <p data-subtitulo class="m-0 mt-0.5 text-xs text-muted"></p>
+            <h2 id="u-titulo" data-titulo class="m-0 text-lg font-bold">Unificar registros duplicados</h2>
+            <p class="m-0 mt-0.5 text-xs text-muted">Todo pasa al registro que elijas y los demás se eliminan.</p>
           </div>
           <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
+        <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4">
           <div data-zona-buscar class="flex flex-col gap-2">
             <label class="relative">
               <span class="sr-only">Buscar registros</span>
@@ -92,14 +94,21 @@ const modal =
             <ul data-m-resultados class="m-0 flex list-none flex-col gap-1 p-0"></ul>
           </div>
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend class="mb-2 text-xs font-semibold text-fg-2">¿Cuál se queda?</legend>
-            <ul data-opciones class="m-0 flex list-none flex-col gap-2 p-0"></ul>
+            <legend class="mb-2 text-[0.8125rem] font-semibold text-fg">¿Cuál se queda?</legend>
+            <ul data-opciones class="m-0 flex list-none flex-col gap-1.5 p-0"></ul>
           </fieldset>
           <p data-u-error hidden class="m-0 rounded-lg border border-warn/40 bg-warn-bg/40 px-3 py-2 text-xs text-warn-fg"></p>
+          <div data-efecto class="flex flex-col gap-3 rounded-xl border border-line bg-well p-4 empty:hidden"></div>
+          <label data-zona-entiendo class="flex cursor-pointer items-start gap-2.5 text-[0.8125rem] text-fg-2">
+            <input type="checkbox" data-entiendo class="mt-0.5 size-4 accent-danger" />
+            <span data-entiendo-texto></span>
+          </label>
         </div>
-        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+        <div class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-soft px-5 py-4">
+          <button type="button" data-descartar title="Marcar que no son duplicados" class={botonSecundario}>Descartar</button>
+          <span class="flex-1"></span>
           <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
-          <button type="submit" data-enviar disabled class={botonPrimario}><Icon name="branch" size={16} />Unificar</button>
+          <button type="submit" data-enviar disabled class="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-600 px-3.5 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"><Icon name="branch" size={16} />Unificar en uno solo</button>
         </div>
       </form>
     </dialog>
@@ -112,7 +121,8 @@ const modal =
   import { q, qa } from '../../lib/ui';
   import { avisar, cerrables, coincide, copiar, puedeAdministrar } from '../../lib/directorio';
   import { esc } from '../../lib/listaTesoreria';
-  import { leerEntidades, buscarDuplicados, coincidencias, leerUniones, guardarUniones, type Entidad, type GrupoDuplicado } from '../../lib/entidades';
+  import { leerEntidades, buscarDuplicados, coincidencias, camposUnion, aplicarUnion, descartar, type Entidad, type GrupoDuplicado, type CampoUnion } from '../../lib/entidades';
+  import { ordenesReporte } from '../../data/reportes';
 
   const USUARIO = 'Paola Felix';
   let entidades = leerEntidades();
@@ -173,31 +183,75 @@ const modal =
   cerrables(dlg);
   let elegidos: Entidad[] = [];
   let manual = false;
+  let grupoActual: GrupoDuplicado | null = null;
   const mBuscar = q<HTMLInputElement>('[data-m-buscar]');
 
+  // Cuántas órdenes tiene cada registro (por su nombre en Reportes)
+  const ordenesDe = (e: Entidad) => ordenesReporte.filter((o) => o.origen === e.nombre || o.destino === e.nombre).length;
+  const valor = (e: Entidad, c: CampoUnion) => (c === 'nombre' ? e.nombre : c === 'rfc' ? e.rfc : (e.direccion ?? '')) || '';
+  /** Elección de "¿Qué dato se queda?": campo → folio del registro cuyo valor se queda */
+  let datoDe: Partial<Record<CampoUnion, string>> = {};
+  const quedaSel = () => q<HTMLInputElement>('input[name="queda"]:checked', form)?.value ?? '';
+
   function opciones() {
-    const queda = q<HTMLInputElement>('input[name="queda"]:checked', form)?.value;
+    const queda = quedaSel() || elegidos[0]?.folio;
     q('[data-opciones]').innerHTML = elegidos.length
       ? elegidos
           .map(
-            (r, i) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-2.5 transition hover:border-line-strong has-checked:border-brand has-checked:bg-brand-tint">
-              <input type="radio" name="queda" value="${esc(r.folio)}" ${queda === r.folio || (!queda && i === 0) ? 'checked' : ''} class="size-4 accent-brand" />
-              <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(r.nombre)}</span><span class="block text-[0.6875rem] text-muted"><span class="font-mono">${esc(r.folio)}</span> · ${esc(r.rfc || 'Sin RFC')} · ${r.tipo}</span></span>
-              ${manual ? `<button type="button" data-quitar="${esc(r.folio)}" aria-label="Quitar ${esc(r.nombre)}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="size-3.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
+            (r) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.03] has-checked:bg-brand-tint">
+              <input type="radio" name="queda" value="${esc(r.folio)}" ${queda === r.folio ? 'checked' : ''} class="size-4 accent-brand" />
+              <span class="min-w-0 flex-1 text-[0.8125rem]"><span class="font-semibold text-fg">${esc(r.nombre)}</span> <span class="font-mono text-xs text-fg-2">(${esc(r.folio)})</span> <span class="text-xs text-muted">· ${r.rfc ? `RFC ${esc(r.rfc)}` : 'Sin RFC'}</span></span>
+              ${manual ? `<button type="button" data-quitar="${esc(r.folio)}" aria-label="Quitar ${esc(r.nombre)}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">×</button>` : ''}
             </label></li>`,
           )
           .join('')
       : '<li class="rounded-lg border border-dashed border-line-strong px-3 py-3 text-xs text-muted">Agrega al menos dos registros del mismo tipo.</li>';
+    efecto();
+  }
+
+  function efecto() {
     const tiposDistintos = new Set(elegidos.map((r) => r.tipo)).size > 1;
     const error = q('[data-u-error]');
     error.hidden = !tiposDistintos;
     error.textContent = 'Solo se unifican registros del mismo tipo.';
-    q<HTMLButtonElement>('[data-enviar]').disabled = elegidos.length < 2 || tiposDistintos;
-    const queSe = q<HTMLInputElement>('input[name="queda"]:checked', form);
-    q('[data-subtitulo]').textContent =
-      elegidos.length >= 2 && queSe
-        ? `Se queda ${elegidos.find((r) => r.folio === queSe.value)!.folio}; ${elegidos.length === 2 ? 'el otro se une' : 'los demás se unen'} a él.`
-        : 'Elige el registro que se queda; los demás se unen a él.';
+    const caja = q('[data-efecto]');
+    const listo = elegidos.length >= 2 && !tiposDistintos;
+    q('[data-zona-entiendo]').hidden = !listo;
+    if (!listo) {
+      caja.innerHTML = '';
+      q<HTMLButtonElement>('[data-enviar]').disabled = true;
+      return;
+    }
+    const qf = quedaSel();
+    const queda = elegidos.find((r) => r.folio === qf)!;
+    const otros = elegidos.filter((r) => r !== queda);
+    const nom = (r: Entidad) => `${esc(r.nombre)} (${esc(r.folio)})`;
+    const partes = otros.map((r) => {
+      const n = ordenesDe(r);
+      const vinculos = [n && `${n} ${n === 1 ? 'orden pasa' : 'órdenes pasan'}`, r.cuentas.length && `${r.cuentas.length} ${r.cuentas.length === 1 ? 'cuenta bancaria pasa' : 'cuentas bancarias pasan'}`].filter(Boolean);
+      return `<div><p class="m-0 text-[0.8125rem] font-semibold text-fg">${nom(r)} <span class="text-muted">→</span> se elimina y todo pasa a ${nom(queda)}</p>
+        <p class="m-0 mt-1 text-xs ${vinculos.length ? 'text-warn-fg' : 'text-muted'}">${vinculos.length ? `${vinculos.join(' · ')} a ${esc(queda.folio)}.` : 'No tiene movimientos ni vínculos: sólo se elimina.'}</p></div>`;
+    });
+    // Campos en los que los registros traen valores distintos
+    const distintos = (Object.keys(camposUnion) as CampoUnion[]).filter((c) => new Set(elegidos.map((r) => valor(r, c)).filter(Boolean)).size > 1);
+    for (const c of Object.keys(datoDe) as CampoUnion[]) if (!distintos.includes(c) || !elegidos.some((r) => r.folio === datoDe[c])) delete datoDe[c];
+    const campos = distintos
+      .map((c) => {
+        const conValor = elegidos.filter((r, i, l) => valor(r, c) && l.findIndex((x) => valor(x, c) === valor(r, c)) === i);
+        const sel = datoDe[c] ?? (valor(queda, c) ? queda.folio : conValor[0].folio);
+        return `<fieldset class="m-0 border-0 p-0"><legend class="mb-1 text-xs text-muted">${camposUnion[c]}</legend><div class="flex flex-wrap gap-x-4 gap-y-1">
+          ${conValor.map((r) => `<label class="flex cursor-pointer items-center gap-1.5 text-xs text-fg"><input type="radio" name="dato-${c}" value="${esc(r.folio)}" ${sel === r.folio ? 'checked' : ''} class="size-3.5 accent-brand" /><span class="${c === 'rfc' ? 'font-mono' : ''}">${esc(valor(r, c))}</span></label>`).join('')}
+        </div></fieldset>`;
+      })
+      .join('');
+    caja.innerHTML =
+      partes.join('<hr class="m-0 border-line-soft" />') +
+      (distintos.length
+        ? `<div class="flex flex-col gap-2.5 border-t border-line-soft pt-3"><div><p class="m-0 text-[0.8125rem] font-semibold text-fg">¿Qué dato se queda?</p><p class="m-0 text-[0.6875rem] text-muted">Los registros traen un valor distinto en ${distintos.length === 1 ? 'este campo' : 'estos campos'}. Lo demás se conserva del que se queda.</p></div>${campos}</div>`
+        : '');
+    const nombres = otros.map(nom).join(', ');
+    q('[data-entiendo-texto]').innerHTML = `Entiendo que ${nombres} se ${otros.length === 1 ? 'eliminará' : 'eliminarán'} y no se puede deshacer.`;
+    q<HTMLButtonElement>('[data-enviar]').disabled = !q<HTMLInputElement>('[data-entiendo]').checked;
   }
   function resultados() {
     const t = mBuscar.value.trim();
@@ -215,8 +269,12 @@ const modal =
     if (!puedeAdministrar()) return avisar('Solo un administrador puede unificar registros.');
     manual = !g;
     elegidos = g ? [...g.registros] : [];
-    q('[data-titulo]').textContent = manual ? 'Unificar manualmente' : 'Unificar registros';
+    q('[data-titulo]').textContent = manual ? 'Unificar manualmente' : 'Unificar registros duplicados';
     q('[data-zona-buscar]').hidden = !manual;
+    q('[data-descartar]').hidden = manual;
+    grupoActual = g;
+    datoDe = {};
+    q<HTMLInputElement>('[data-entiendo]').checked = false;
     mBuscar.value = '';
     resultados();
     q('[data-opciones]').innerHTML = '';
@@ -250,17 +308,41 @@ const modal =
     elegidos = elegidos.filter((r) => r.folio !== b.dataset.quitar);
     opciones();
   });
-  q('[data-opciones]').addEventListener('change', opciones);
+  q('[data-opciones]').addEventListener('change', () => {
+    // Al cambiar cuál se queda, los datos vuelven a ser los suyos y hay que volver a confirmar
+    datoDe = {};
+    q<HTMLInputElement>('[data-entiendo]').checked = false;
+    efecto();
+  });
+  q('[data-efecto]').addEventListener('change', (e) => {
+    const r = e.target as HTMLInputElement;
+    if (r.name.startsWith('dato-')) datoDe[r.name.slice(5) as CampoUnion] = r.value;
+  });
+  q('[data-entiendo]').addEventListener('change', efecto);
+  q('[data-descartar]').addEventListener('click', () => {
+    if (!grupoActual) return;
+    descartar(grupoActual.id);
+    grupos = buscarDuplicados(entidades);
+    dlg.close();
+    render();
+    avisar('Se descartó: ya no aparece como posible duplicado.');
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const queda = q<HTMLInputElement>('input[name="queda"]:checked', form).value;
+    if (!q<HTMLInputElement>('[data-entiendo]').checked) return;
     const une = elegidos.map((r) => r.folio).filter((f) => f !== queda);
-    guardarUniones([...leerUniones(), { queda, une, fecha: new Date().toISOString(), por: USUARIO }]);
+    const datos: Partial<Record<CampoUnion, string>> = {};
+    for (const c of Object.keys(camposUnion) as CampoUnion[]) {
+      const sel = q<HTMLInputElement>(`input[name="dato-${c}"]:checked`, form);
+      if (sel) datos[c] = valor(elegidos.find((r) => r.folio === sel.value)!, c);
+    }
+    aplicarUnion({ queda, une, fecha: new Date().toISOString(), por: USUARIO, datos });
     entidades = leerEntidades();
     grupos = buscarDuplicados(entidades);
     dlg.close();
     render();
-    avisar(`${une.join(', ')} ${une.length === 1 ? 'quedó unificado' : 'quedaron unificados'} en ${queda}.`);
+    avisar(`${une.join(', ')} ${une.length === 1 ? 'se eliminó' : 'se eliminaron'} y todo pasó a ${queda}.`);
   });
 
   buscar.addEventListener('input', render);

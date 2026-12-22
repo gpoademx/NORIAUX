@@ -37,6 +37,10 @@ export interface OrdenReporte {
   sinCuentaOrigen: number;
   /** Utilidad ADEMEX y Retenciones: saltos del dinero por empresas; la comisión de paso se queda en la empresa destino */
   tramos?: Tramo[];
+  /** Sindicato que interviene (órdenes con estrategia de sindicato o caja de ahorro) */
+  sindicato?: string;
+  /** Cómo se le entrega el dinero al cliente (filtro "Entrega" de NORIA) */
+  entrega?: 'Transferencia' | 'Efectivo';
   /** Comisiones por comisionista: quién cobra comisión en la orden (el primero es el titular del plan) */
   comisionistas?: ComisionOrden[];
 }
@@ -94,6 +98,8 @@ const QA_CLI = 'QA SFF-220 cliente';
 const QA_EMP = 'QA SFF-220 empresa-receptora';
 const QA_GRUPO = 'QA SFF-220 origen 91B01827';
 const vistas: Base[] = [
+  { orden: '11.11.11', fecha: '2026-12-21', estatus: 'aprobada', moneda: 'MXN', origen: 'A.C POLLO CENTRIKA', destino: 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Frank Operación', estrategias: ['transferencia'], total: 3000, comGlobal: 80.91, comEmpresa: 80.91, comPaso: 19.4, entrega: 'Transferencia',
+    tramos: [{ empresa: 'CONSORCIO PLANTINUM, COBRANZA Y MAS, S.A. DE C.V.', volumen: 2980.6, comision: 19.4 }, { empresa: 'SEAC SOLUCIONES, S.A. DE C.V.', volumen: 2961.2, comision: 0 }] },
   { orden: '13.13.13', fecha: '2026-12-21', estatus: 'pendiente', moneda: 'MXN', origen: '2C SINERGIA EN DESARROLLOS', destino: 'ACEROS PERFILES MTY, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Cesar Toro', estrategias: ['transferencia'], total: 3000, comGlobal: 129.31 },
   { orden: '18.12.12', fecha: '2026-12-18', estatus: 'pendiente', moneda: 'MXN', origen: 'COMERCIAL GRUPO T…', destino: 'MTY MEET LOGISTICS, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Frank Aldape', estrategias: ['sindicato'], total: 26981.05, comGlobal: 1124.21 },
   { orden: '78.03.98-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'MEREK COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Paola Felix', estrategias: ['caja'], total: 11600, comGlobal: 348 },
@@ -247,6 +253,14 @@ for (const o of filas) {
     const pagado = o.fecha < '2026-11' ? neto : r() < 0.4 ? neto : 0;
     o.comisionistas = [{ nombre: toma(comisionistas), bruto: o.comComisionistas, descuentos, pagado }];
   }
+}
+
+// ---------- Sindicato y entrega (filtros avanzados) ----------
+const sindicatosReporte = ['SINDICATO 0672', 'SINDICATO 0232', 'SINDICATO 6511', 'SINDICATO 4932'];
+const huella = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+for (const o of [...completas, ...filas]) {
+  if (!o.sindicato && (o.estrategias.includes('sindicato') || o.estrategias.includes('caja'))) o.sindicato = sindicatosReporte[huella(o.orden) % sindicatosReporte.length];
+  o.entrega ??= o.estrategias.includes('efectivo') ? 'Efectivo' : 'Transferencia';
 }
 
 export const ordenesReporte: OrdenReporte[] = [...completas, ...filas].sort((a, b) => b.fecha.localeCompare(a.fecha));

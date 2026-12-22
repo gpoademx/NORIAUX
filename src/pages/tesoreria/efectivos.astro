@@ -123,6 +123,51 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       </div>
     </main>
 
+    <!-- Nuevo efectivo (igual que NORIA: sin vinculación a orden) -->
+    <dialog data-ne-dlg aria-labelledby="ne-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
+      <form data-ne-form novalidate class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-warn/15 text-warn-fg"><Icon name="cash" size={18} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="ne-titulo" class="m-0 text-base font-semibold">Nuevo efectivo</h2>
+            <p class="m-0 text-xs text-muted">Sin vinculación a orden</p>
+          </div>
+          <button type="button" data-ne-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
+        </div>
+        <div class="grid min-h-0 grid-cols-[minmax(0,1fr)_12rem] gap-4 overflow-y-auto px-5 py-4">
+          <label class:list={[labelClass, 'col-span-2']}><span>Cliente <span class="text-danger">*</span></span>
+            <input data-ne="cliente" list="ne-clientes" autocomplete="off" placeholder="Busca o selecciona un cliente" class={fieldClass} />
+            <datalist id="ne-clientes"></datalist>
+          </label>
+          <label class={labelClass}><span>Monto <span class="text-danger">*</span></span>
+            <input data-ne="monto" inputmode="decimal" placeholder="0.00" class:list={[fieldClass, 'tabular-nums']} />
+          </label>
+          <label class={labelClass}><span>Moneda</span>
+            <select data-ne="moneda" class={fieldClass}><option value="MXN">MXN — Peso mexicano</option><option value="USD">USD — Dólar</option></select>
+          </label>
+          <label class={labelClass}><span>Fecha de entrega <span class="text-danger">*</span></span>
+            <input type="date" data-ne="fecha" class:list={[fieldClass, 'scheme-dark']} />
+          </label>
+          <label class={labelClass}><span>Lugar de entrega</span>
+            <input data-ne="lugar" placeholder="Ej. Oficina central" class={fieldClass} />
+          </label>
+          <div class="col-span-2 flex flex-col gap-1.5 border-t border-line-soft pt-4">
+            <span class="text-xs font-medium text-fg-2">Comprobante de entrega <span class="text-danger">*</span></span>
+            <button type="button" data-ne-subir class="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line-strong px-4 py-3 text-left transition hover:border-brand/60 hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
+              <Icon name="upload" size={18} class="shrink-0 text-muted" />
+              <span class="min-w-0"><span data-ne-archivo class="block truncate text-[0.8125rem] text-fg">Subir comprobante de entrega…</span><span data-ne-archivo-nota class="block text-[0.6875rem] text-muted">PDF, JPG, PNG (máx. 10MB)</span></span>
+            </button>
+            <span class="text-[0.6875rem] text-muted">Obligatorio para registrar el efectivo.</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-line-soft px-5 py-3.5">
+          <span data-ne-falta class="mr-auto text-xs text-muted"></span>
+          <button type="button" data-ne-cerrar class="cursor-pointer rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-fg-2 hover:bg-chip">Cancelar</button>
+          <button type="submit" data-ne-crear disabled class="inline-flex h-10 cursor-pointer items-center rounded-lg bg-amber-600 px-4 text-[0.8125rem] font-semibold text-white transition hover:bg-amber-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-50">Crear efectivo</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- ============ Detalle (antes era otra página) ============ -->
     <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
       <div class={drawerCaja}>
@@ -191,6 +236,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
 
 <script>
   import { leerEfectivos, guardarEn, CLAVES } from '../../lib/almacen';
+  import { cargarClientes } from '../../lib/directorioDatos';
+  import { pedirArchivo } from '../../lib/listaTesoreria';
   import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, coincide, cerrables, atajosBusqueda, selectorVista, puedeAdministrar } from '../../lib/directorio';
@@ -408,7 +455,71 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       if (li) abrirDetalle(li.dataset.id!);
     });
   }
-  q('[data-nuevo]').addEventListener('click', () => avisar('El registro de un nuevo efectivo estará disponible pronto.'));
+  // ---------- Nuevo efectivo (sin vinculación a orden) ----------
+  // Se registra como efectivo manual: queda disponible para que las órdenes lo soliciten.
+  const neDlg = q<HTMLDialogElement>('[data-ne-dlg]');
+  cerrables(neDlg);
+  const ne = (k: string) => q<HTMLInputElement & HTMLSelectElement>(`[data-ne="${k}"]`);
+  const clientesActivos = cargarClientes().filter((c) => c.activo).map((c) => c.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+  q('#ne-clientes').innerHTML = clientesActivos.map((n) => `<option value="${esc(n)}"></option>`).join('');
+  let neArchivo: File | null = null;
+  const neMonto = () => Number(ne('monto').value.replace(/[$,\s]/g, ''));
+  function validarNe() {
+    const falta = [
+      !clientesActivos.includes(ne('cliente').value) && 'cliente',
+      !(neMonto() > 0) && 'monto',
+      !ne('fecha').value && 'fecha de entrega',
+      !neArchivo && 'comprobante',
+    ].filter(Boolean);
+    q<HTMLButtonElement>('[data-ne-crear]').disabled = !!falta.length;
+    q('[data-ne-falta]').textContent = falta.length ? `Falta: ${falta.join(', ')}` : '';
+  }
+  for (const k of ['cliente', 'monto', 'fecha']) ne(k).addEventListener('input', validarNe);
+  ne('monto').addEventListener('blur', () => {
+    if (neMonto() > 0) ne('monto').value = neMonto().toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  });
+  q('[data-nuevo]').addEventListener('click', () => {
+    q<HTMLFormElement>('[data-ne-form]').reset();
+    neArchivo = null;
+    q('[data-ne-archivo]').textContent = 'Subir comprobante de entrega…';
+    q('[data-ne-archivo-nota]').textContent = 'PDF, JPG, PNG (máx. 10MB)';
+    validarNe();
+    neDlg.showModal();
+  });
+  for (const b of qa('[data-ne-cerrar]')) b.addEventListener('click', () => neDlg.close());
+  q('[data-ne-subir]').addEventListener('click', async () => {
+    const f = await pedirArchivo('application/pdf,image/jpeg,image/png');
+    if (!f) return;
+    if (f.size > 10 * 1024 * 1024) return avisar('El comprobante pesa más de 10MB.');
+    neArchivo = f;
+    q('[data-ne-archivo]').textContent = f.name;
+    q('[data-ne-archivo-nota]').textContent = `${(f.size / 1024).toFixed(0)} KB · clic para cambiarlo`;
+    validarNe();
+  });
+  q('[data-ne-form]').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const num = Math.max(0, ...efectivos.map((x) => Number(x.id.replace(/\D/g, '')) || 0)) + 1;
+    const ahora = new Date().toISOString();
+    const e: Efectivo = {
+      id: `EFE-${String(num).padStart(4, '0')}`,
+      tipo: 'manual',
+      cliente: ne('cliente').value,
+      moneda: ne('moneda').value as 'MXN' | 'USD',
+      fechaEntrega: ne('fecha').value,
+      lugar: ne('lugar').value.trim() || 'Sin especificar',
+      monto: neMonto(),
+      bancarizado: 0,
+      comprobante: { nombre: neArchivo!.name, fecha: ahora, por: USUARIO },
+      registro: { fecha: ahora, por: USUARIO },
+      usos: [],
+    };
+    efectivos.unshift(e);
+    guardar();
+    neDlg.close();
+    render();
+    avisar(`Efectivo ${e.id} registrado.`);
+    abrirDetalle(e.id);
+  });
 
   // ---------- Detalle ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
@@ -531,7 +642,10 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       dato(fu, 'Concepto', e.destino.concepto);
       dato(fu, 'Cuenta', `${e.destino.banco} ${e.destino.cuenta}`, true);
       dato(fu, 'Cuentas para dispersar', String(e.cuentas ?? 0));
+    } else {
+      dato(fu, 'Destino', 'Sin vinculación a orden');
     }
+    if (e.comprobante) dato(fu, 'Comprobante de entrega', e.comprobante.nombre);
 
     const c = { aprobado: 0, comprobante: 0, cerrado: 0 };
     for (const u of e.usos) c[u.estado]++;
@@ -540,6 +654,12 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     // Primero lo que necesita acción
     const ord = { comprobante: 0, aprobado: 1, cerrado: 2 };
     q('[data-f-usos]').replaceChildren(...[...e.usos].sort((a, b) => ord[a.estado] - ord[b.estado]).map((u) => tarjetaUso(e, u)));
+    if (!e.usos.length) {
+      const li = document.createElement('li');
+      li.className = 'px-4 py-8 text-center text-xs text-muted';
+      li.textContent = e.tipo === 'manual' ? 'Todavía no hay solicitudes. Las órdenes que necesiten este efectivo lo solicitarán desde aquí.' : 'Sin entregas registradas.';
+      q('[data-f-usos]').append(li);
+    }
     llenarLinea(e);
   }
 

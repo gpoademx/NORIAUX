@@ -311,7 +311,7 @@ const opcion =
         <div class="flex shrink-0 items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
           <div class="min-w-0 flex-1">
             <h2 id="un-titulo" class="m-0 text-lg font-bold">Unificar con otro registro</h2>
-            <p class="m-0 mt-0.5 text-xs text-muted">Elige el registro repetido. Sus cuentas, documentos y comisionistas pasan a esta empresa y el repetido se elimina.</p>
+            <p class="m-0 mt-0.5 text-xs text-muted">Se queda esta empresa: todo pasa a ella y el registro repetido se elimina.</p>
           </div>
           <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
@@ -321,11 +321,16 @@ const opcion =
             <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
             <input type="search" data-buscar-un autocomplete="off" placeholder="Razón social o RFC" class={campoBusqueda} />
           </label>
-          <ul data-un-lista class="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0"></ul>
+          <ul data-un-lista class="m-0 max-h-52 min-h-0 shrink-0 list-none overflow-y-auto overscroll-contain p-0"></ul>
+          <div data-un-efecto class="flex flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-well p-4 empty:hidden"></div>
+          <label data-un-zona-entiendo hidden class="flex shrink-0 cursor-pointer items-start gap-2.5 text-[0.8125rem] text-fg-2">
+            <input type="checkbox" data-un-entiendo class="mt-0.5 size-4 accent-danger" />
+            <span data-un-entiendo-texto></span>
+          </label>
         </div>
         <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
           <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
-          <button type="submit" disabled data-un-ok class={botonPrimario}>Unificar</button>
+          <button type="submit" disabled data-un-ok class="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-600 px-3.5 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring">Unificar en uno solo</button>
         </div>
       </form>
     </dialog>
@@ -788,31 +793,70 @@ const opcion =
       )
       .join('');
   }
+  // Como la ventana de NORIA: qué pasa con el que se elimina y qué dato se queda cuando son distintos
+  const camposUn = { nombre: 'Nombre', rfc: 'RFC', direccion: 'Dirección' } as const;
+  type CampoUn = keyof typeof camposUn;
+  const valorUn = (c: CampoUn, o?: Contraparte) => (o ? (c === 'nombre' ? o.nombre : c === 'rfc' ? o.rfc : o.direccion) : campo(c).value.trim()) ?? '';
+  function efectoUnificar() {
+    const otra = todas.find((c) => c.codigo === aUnificar);
+    const caja = q('[data-un-efecto]');
+    q('[data-un-zona-entiendo]').hidden = !otra;
+    if (!otra) {
+      caja.innerHTML = '';
+      q<HTMLButtonElement>('[data-un-ok]').disabled = true;
+      return;
+    }
+    const aqui = `${esc(campo('nombre').value.trim() || emp.nombre)} (${esc(emp.codigo)})`;
+    const alla = `${esc(otra.nombre)} (${esc(otra.codigo)})`;
+    const pasa = [
+      otra.cuentas.length && `${otra.cuentas.length} ${otra.cuentas.length === 1 ? 'cuenta bancaria' : 'cuentas bancarias'}`,
+      otra.documentos?.length && `${otra.documentos.length} ${otra.documentos.length === 1 ? 'documento' : 'documentos'}`,
+      otra.comisionistasEmpresa?.length && `${otra.comisionistasEmpresa.length} ${otra.comisionistasEmpresa.length === 1 ? 'comisionista' : 'comisionistas'}`,
+      conTransacciones(otra) && 'sus movimientos',
+    ].filter(Boolean);
+    const distintos = (Object.keys(camposUn) as CampoUn[]).filter((c) => {
+      const aqui = valorUn(c);
+      const alla = valorUn(c, otra);
+      return !!aqui && !!alla && aqui !== alla;
+    });
+    caja.innerHTML =
+      `<div><p class="m-0 text-[0.8125rem] font-semibold text-fg">${alla} <span class="text-muted">→</span> se elimina y todo pasa a ${aqui}</p>
+        <p class="m-0 mt-1 text-xs ${pasa.length ? 'text-warn-fg' : 'text-muted'}">${pasa.length ? `Pasan ${pasa.join(', ')}.` : 'No tiene movimientos ni vínculos: sólo se elimina.'}</p></div>` +
+      (distintos.length
+        ? `<div class="flex flex-col gap-2.5 border-t border-line-soft pt-3"><div><p class="m-0 text-[0.8125rem] font-semibold text-fg">¿Qué dato se queda?</p><p class="m-0 text-[0.6875rem] text-muted">Los dos registros traen un valor distinto en ${distintos.length === 1 ? 'este campo' : 'estos campos'}. Lo demás se conserva de esta empresa.</p></div>
+          ${distintos
+            .map(
+              (c) => `<fieldset class="m-0 border-0 p-0"><legend class="mb-1 text-xs text-muted">${camposUn[c]}</legend><div class="flex flex-wrap gap-x-4 gap-y-1">
+                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-fg"><input type="radio" name="un-${c}" value="aqui" checked class="size-3.5 accent-brand" /><span class="${c === 'rfc' ? 'font-mono' : ''}">${esc(valorUn(c)!)}</span></label>
+                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-fg"><input type="radio" name="un-${c}" value="alla" class="size-3.5 accent-brand" /><span class="${c === 'rfc' ? 'font-mono' : ''}">${esc(valorUn(c, otra)!)}</span></label></div></fieldset>`,
+            )
+            .join('')}</div>`
+        : '');
+    q('[data-un-entiendo-texto]').innerHTML = `Entiendo que ${alla} se eliminará y no se puede deshacer.`;
+    q<HTMLButtonElement>('[data-un-ok]').disabled = !q<HTMLInputElement>('[data-un-entiendo]').checked;
+  }
   q('[data-unificar]').addEventListener('click', () => {
     aUnificar = '';
     buscarUn.value = '';
-    q<HTMLButtonElement>('[data-un-ok]').disabled = true;
+    q<HTMLInputElement>('[data-un-entiendo]').checked = false;
     renderUnificar();
+    efectoUnificar();
     dlgUn.showModal();
   });
   buscarUn.addEventListener('input', renderUnificar);
-  formUn.addEventListener('change', (e) => {
+  q('[data-un-lista]').addEventListener('change', (e) => {
     aUnificar = (e.target as HTMLInputElement).value;
-    q<HTMLButtonElement>('[data-un-ok]').disabled = !aUnificar;
+    q<HTMLInputElement>('[data-un-entiendo]').checked = false;
+    efectoUnificar();
   });
-  formUn.addEventListener('submit', async (e) => {
+  q('[data-un-entiendo]').addEventListener('change', efectoUnificar);
+  formUn.addEventListener('submit', (e) => {
     e.preventDefault();
     const otra = todas.find((c) => c.codigo === aUnificar);
-    if (!otra) return;
+    if (!otra || !q<HTMLInputElement>('[data-un-entiendo]').checked) return;
+    // Los datos elegidos de la otra pasan al formulario antes de guardar
+    for (const c of Object.keys(camposUn) as CampoUn[]) if (formUn.querySelector<HTMLInputElement>(`input[name="un-${c}"][value="alla"]:checked`)) campo(c).value = valorUn(c, otra) ?? '';
     dlgUn.close();
-    const ok = await confirmar({
-      titulo: 'Unificar registros',
-      mensaje: `${otra.nombre} (${otra.codigo}) se elimina y sus cuentas, documentos y comisionistas pasan a ${emp.nombre}. Se guarda en este momento.`,
-      aceptar: 'Unificar',
-      tono: 'peligro',
-      detalle: conTransacciones(otra) ? [['Transacciones', 'Sus montos se suman a esta empresa']] : [],
-    });
-    if (!ok) return;
     const clabes = new Set(emp.cuentas.map((c) => c.clabe));
     emp.cuentas.push(...otra.cuentas.filter((c) => !clabes.has(c.clabe)));
     emp.documentos = [...(emp.documentos ?? []), ...(otra.documentos ?? [])];

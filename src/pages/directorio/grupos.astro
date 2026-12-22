@@ -7,6 +7,7 @@ import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
 import FichaPie from '../../components/directorio/FichaPie.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
+import VistaSelector from '../../components/directorio/VistaSelector.astro';
 import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, conteo, drawer, drawerCaja, cerrar, subtitulo, errorCampo, soloAdministra } from '../../components/directorio/estilos';
 
 const kpis = [
@@ -31,7 +32,7 @@ const kpis = [
             <input type="search" data-buscar autocomplete="off" placeholder="Nombre, descripción o empresa" class={campoBusqueda} />
             <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
           </label>
-          <fieldset class="m-0 flex border-0 p-0">
+          <fieldset data-filtro-estado class="m-0 flex border-0 p-0">
             <legend class="sr-only">Estado</legend>
             <span class={grupoSegmentos}>
               <label class={segmento}><input type="radio" name="estado" value="activos" checked class="sr-only" />Activos<span data-cuenta="activos" class={conteo}></span></label>
@@ -40,6 +41,7 @@ const kpis = [
             </span>
           </fieldset>
           <p data-resultado aria-live="polite" class="m-0 ml-auto text-xs text-muted tabular-nums"></p>
+          <VistaSelector />
         </div>
 
         <ul aria-label="Indicadores" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-3 divide-x divide-line-soft p-0']}>
@@ -56,8 +58,9 @@ const kpis = [
           }
         </ul>
 
-        <section aria-label="Lista de grupos" class:list={[tarjeta, '@container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+        <section data-lista aria-label="Lista de grupos" class:list={[tarjeta, '@container flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
           <div class="escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto">
+            <div data-vistas hidden class="escritorio:h-full"></div>
             <table class="w-full border-collapse text-left @max-3xl:block">
               <caption class="sr-only">Grupos empresariales. Elige uno para ver su ficha.</caption>
               <thead class="@max-3xl:hidden">
@@ -190,7 +193,9 @@ const kpis = [
 <script>
   import { q, qa, animar } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
-  import { avisar, coincide, normalizar, puedeAdministrar, cerrables, atajosBusqueda } from '../../lib/directorio';
+  import { avisar, coincide, normalizar, puedeAdministrar, cerrables, atajosBusqueda, selectorVista } from '../../lib/directorio';
+  import { pintarVista } from '../../lib/vistas';
+  import { esc } from '../../lib/listaTesoreria';
   import { cargarContrapartes, guardarContrapartes, cargarGrupos, guardarGrupos } from '../../lib/directorioDatos';
   import { comisionGrupo, GRUPO_PRINCIPAL, type Grupo } from '../../data/contrapartes';
 
@@ -230,16 +235,48 @@ const kpis = [
     return tr;
   }
 
+  const vistaActual = selectorVista(() => render(), 'flujo:vista:grupos');
+  const chipHtml = (activo: boolean) =>
+    `<span class="shrink-0 rounded-full border px-2 text-[0.6875rem] leading-5 font-semibold ${activo ? 'border-ok/50 bg-ok-bg text-ok-fg' : 'border-line-strong bg-chip text-muted'}">${activo ? 'Activo' : 'Inactivo'}</span>`;
+  const principal = (g: Grupo) =>
+    g.nombre === GRUPO_PRINCIPAL ? '<span class="shrink-0 rounded border border-brand/50 bg-brand-tint px-1 text-[0.625rem] leading-4 text-brand-soft">Principal</span>' : '';
+  const tarjetaGrupo = (g: Grupo) => {
+    const n = empresasDe(g.nombre).length;
+    return `<span class="flex min-w-0 items-center gap-2"><span class="min-w-0 truncate text-sm font-semibold text-fg">${esc(g.nombre)}</span>${principal(g)}<span class="ml-auto">${chipHtml(g.activo)}</span></span>
+      <span class="line-clamp-2 min-h-8 text-xs text-fg-2">${esc(g.descripcion || 'Sin descripción')}</span>
+      <span class="mt-auto grid grid-cols-2 gap-2 border-t border-line-soft pt-2.5 text-[0.6875rem] text-muted"><span>Empresas<span class="block text-sm font-semibold text-fg tabular-nums">${n}</span></span><span>Comisión<span class="block text-sm font-semibold tabular-nums ${g.comision == null ? 'text-violet-fg' : 'text-fg'}">${esc(comisionGrupo(g))}</span></span></span>`;
+  };
+  const miniGrupo = (g: Grupo) => {
+    const n = empresasDe(g.nombre).length;
+    return `<span class="flex min-w-0 items-center gap-2"><span class="min-w-0 truncate text-[0.8125rem] font-semibold text-fg">${esc(g.nombre)}</span>${principal(g)}</span>
+      <span class="text-[0.6875rem] text-muted">${n} ${n === 1 ? 'empresa' : 'empresas'} · Comisión ${esc(comisionGrupo(g))}</span>`;
+  };
+
   function render() {
     const texto = buscar.value.trim();
+    const vista = vistaActual();
+    q('[data-filtro-estado]').hidden = vista === 'kanban';
     const base = grupos.filter((g) => coincide(texto, [g.nombre, g.descripcion, ...empresasDe(g.nombre).map((e) => e.nombre)]));
     const cuenta = { activos: base.filter((g) => g.activo).length, inactivos: base.filter((g) => !g.activo).length, todos: base.length };
     for (const el of qa('[data-cuenta]')) el.textContent = String(cuenta[el.dataset.cuenta as Estado]);
     const lista = base
-      .filter((g) => estado === 'todos' || (estado === 'activos') === g.activo)
+      .filter((g) => vista === 'kanban' || estado === 'todos' || (estado === 'activos') === g.activo)
       .sort((a, b) => (a.nombre === GRUPO_PRINCIPAL ? -1 : b.nombre === GRUPO_PRINCIPAL ? 1 : a.nombre.localeCompare(b.nombre, 'es')));
     tbody.replaceChildren(...lista.map(fila));
-    q('table').hidden = !lista.length;
+    q('table').hidden = !lista.length || vista !== 'lista';
+    pintarVista({
+      caja: q('[data-vistas]'),
+      vista,
+      items: lista,
+      id: (g) => g.nombre,
+      etiqueta: (g) => `Ver ficha de ${g.nombre}`,
+      tarjeta: tarjetaGrupo,
+      mini: miniGrupo,
+      columnas: [
+        { titulo: 'Activos', punto: 'text-ok', es: (g) => g.activo },
+        { titulo: 'Inactivos', punto: 'text-line-strong', es: (g) => !g.activo },
+      ],
+    });
     q('[data-vacio]').hidden = !!lista.length;
     q('[data-vacio-texto]').textContent = texto ? `No hay grupos que coincidan con “${texto}”.` : 'No hay grupos con estos filtros.';
     q('[data-resultado]').textContent = `${lista.length} ${lista.length === 1 ? 'grupo' : 'grupos'}`;
@@ -264,6 +301,10 @@ const kpis = [
   tbody.addEventListener('click', (e) => {
     const tr = (e.target as HTMLElement).closest<HTMLElement>('[data-fila]');
     if (tr) abrirFicha(tr.dataset.grupo!);
+  });
+  q('[data-vistas]').addEventListener('click', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    if (li) abrirFicha(li.dataset.id!);
   });
 
   // ---------- Ficha ----------

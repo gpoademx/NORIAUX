@@ -11,7 +11,7 @@ import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/tesoreria/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
-import { botonPrimario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { botonPrimario, botonSecundario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
 import { estadosFin, tiposFin } from '../../data/financiamientos';
 
 const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.';
@@ -56,6 +56,52 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
       </Fragment>
     </Lista>
 
+    <!-- Nuevo financiamiento (igual que NORIA: se elige una OC con efectivo pendiente de bancarización) -->
+    <dialog data-nuevo-dlg aria-labelledby="nf-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
+      <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand-soft"><Icon name="landmark" size={18} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="nf-titulo" class="m-0 text-base font-semibold">Nuevo financiamiento</h2>
+            <p data-nf-sub class="m-0 text-xs text-muted">Selecciona una OC con efectivo pendiente de bancarización</p>
+          </div>
+          <button type="button" data-nf-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
+        </div>
+
+        <!-- Paso 1: elegir la orden -->
+        <div data-nf-paso="1" class="flex min-h-0 flex-col gap-3 px-5 py-4">
+          <div class="flex gap-2.5 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-xs">
+            <Icon name="info" size={15} class="mt-px shrink-0 text-warn-fg" />
+            <div><p class="m-0 font-semibold text-warn-fg">Financiamiento de efectivo en proceso</p><p class="m-0 mt-0.5 text-fg-2">Las OC con ingresos de efectivo requieren bancarización. Puedes crear un financiamiento para que la orden pueda avanzar mientras el efectivo se bancariza al 100%.</p></div>
+          </div>
+          <label class="relative">
+            <span class="sr-only">Buscar orden</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-nf-buscar autocomplete="off" placeholder="Buscar por número de orden, cliente o empresa…" class:list={[fieldClass, 'pl-9']} />
+          </label>
+          <ul data-nf-lista class="m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-0"></ul>
+          <div data-nf-vacio hidden class="flex flex-col items-center gap-3 py-10 text-center">
+            <Icon name="cash" size={28} class="text-muted" />
+            <p data-nf-vacio-texto class="m-0 text-sm text-fg-2"></p>
+          </div>
+        </div>
+
+        <!-- Paso 2: confirmar la solicitud -->
+        <form data-nf-paso="2" hidden class="flex min-h-0 flex-col">
+          <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4">
+            <button type="button" data-nf-volver class="inline-flex w-fit cursor-pointer items-center gap-1 rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">‹ Elegir otra orden</button>
+            <dl data-nf-resumen class={datosCaja}></dl>
+            <label class={labelClass}><span>Grupo <span class="text-danger">*</span></span><select data-nf-grupo required class={fieldClass}></select></label>
+            <p class="m-0 text-[0.6875rem] text-muted">Se crea como solicitud. Quien aprueba la autoriza en Pendientes y le asigna el sindicato que la financiará.</p>
+          </div>
+          <div class="flex justify-end gap-2 border-t border-line-soft px-5 py-3.5">
+            <button type="button" data-nf-cerrar class={botonSecundario}>Cancelar</button>
+            <button type="submit" class={botonPrimario}>Solicitar financiamiento</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
     <dialog data-ficha aria-labelledby="ficha-nombre" class:list={[drawer, drawerAncho]}>
       <div class={drawerCaja}>
         <div class="flex items-start gap-3 px-5 pt-5 pb-4">
@@ -67,6 +113,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
               <span data-f-cliente class="truncate"></span>
             </div>
           </div>
+          <button type="button" data-f-eliminar title="Eliminar financiamiento" aria-label="Eliminar financiamiento" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-danger/10 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted in-data-[rol=ejecutivo]:hidden"><Icon name="trash" size={16} /></button>
           <a data-f-ver-orden href="/orden" class="hidden min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring sm:inline-flex">Ver orden</a>
           <button type="button" data-cerrar aria-label="Cerrar detalle" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
@@ -108,13 +155,17 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
 </Layout>
 
 <script>
-  import { leerFinanciamientos, guardarEn, CLAVES } from '../../lib/almacen';
+  import { leerFinanciamientos, leerEfectivos, guardarEn, CLAVES } from '../../lib/almacen';
+  import { coincide } from '../../lib/directorio';
+  import { porBancarizar } from '../../data/tesoreria';
+  import { ordenesReporte } from '../../data/reportes';
   import { q } from '../../lib/ui';
+  import { rutaOrden } from '../../lib/rutas';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
   import { montarLista, esc, chip, pedirArchivo, dato, cifra } from '../../lib/listaTesoreria';
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
-  import { contrapartesDirectorio } from '../../data/contrapartes';
+  import { contrapartesDirectorio, gruposDirectorio } from '../../data/contrapartes';
   import {
     estadosFin,
     estadoFin,
@@ -212,7 +263,97 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     abrir: (id) => abrirDetalle(id),
   });
 
-  q('[data-nuevo]').addEventListener('click', () => avisar('El registro de un nuevo financiamiento estará disponible pronto.'));
+  // ---------- Nuevo financiamiento ----------
+  // OC con ingreso de efectivo que todavía no se bancariza al 100% (efectivo registrado a mano y apartado
+  // para la orden) y que aún no tiene un financiamiento activo.
+  interface OcEfectivo { orden: string; cliente: string; monto: number; moneda: 'MXN' | 'USD'; fecha: string; resguardo: string; bancarizado: number; total: number }
+  function ocsPendientes(): OcEfectivo[] {
+    const conFin = new Set(lista.filter((f) => f.situacion === 'solicitado' || f.situacion === 'autorizado').map((f) => f.orden));
+    return leerEfectivos()
+      .filter((e) => e.tipo === 'manual' && porBancarizar(e) > 0)
+      .flatMap((e) =>
+        e.usos
+          .filter((u) => u.estado !== 'cerrado' && !conFin.has(u.orden))
+          .map((u) => ({ orden: u.orden, cliente: u.cliente, monto: Math.min(u.monto, porBancarizar(e)), moneda: e.moneda, fecha: u.fecha, resguardo: e.destino?.nombre ?? '—', bancarizado: e.bancarizado ?? 0, total: e.monto })),
+      )
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }
+  const nuevoDlg = q<HTMLDialogElement>('[data-nuevo-dlg]');
+  cerrables(nuevoDlg);
+  const nfBuscar = q<HTMLInputElement>('[data-nf-buscar]');
+  let elegida: OcEfectivo | null = null;
+  const paso = (n: 1 | 2) => {
+    q<HTMLElement>('[data-nf-paso="1"]').hidden = n !== 1;
+    q<HTMLElement>('[data-nf-paso="2"]').hidden = n !== 2;
+    q('[data-nf-sub]').textContent = n === 1 ? 'Selecciona una OC con efectivo pendiente de bancarización' : `Orden ${elegida!.orden} · ${elegida!.cliente}`;
+  };
+  function pintarOcs() {
+    const t = nfBuscar.value.trim();
+    const ocs = ocsPendientes();
+    const xs = ocs.filter((o) => !t || coincide(t, [o.orden, o.cliente, o.resguardo]));
+    q('[data-nf-lista]').innerHTML = xs
+      .map(
+        (o) => `<li><button type="button" data-nf-oc="${esc(o.orden)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line-soft bg-white/[0.015] px-3.5 py-2.5 text-left transition hover:border-brand/50 hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <span class="min-w-0 flex-1"><span class="block text-[0.8125rem] font-semibold text-fg">OC #${esc(o.orden)} <span class="font-normal text-fg-2">· ${esc(o.cliente)}</span></span><span class="block truncate text-[0.6875rem] text-muted">${fechaCorta(o.fecha)} · Resguardo ${esc(o.resguardo)}</span></span>
+          <span class="text-right"><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(o.monto)}</span><span class="block text-[0.6875rem] text-warn-fg">por bancarizar</span></span>
+        </button></li>`,
+      )
+      .join('');
+    q('[data-nf-vacio]').hidden = !!xs.length;
+    q('[data-nf-vacio-texto]').textContent = t && ocs.length ? `Ninguna orden coincide con “${t}”.` : 'No hay órdenes con efectivo pendiente de bancarización';
+  }
+  q('[data-nuevo]').addEventListener('click', () => {
+    nfBuscar.value = '';
+    elegida = null;
+    paso(1);
+    pintarOcs();
+    nuevoDlg.showModal();
+  });
+  nfBuscar.addEventListener('input', pintarOcs);
+  for (const b of document.querySelectorAll('[data-nf-cerrar]')) b.addEventListener('click', () => nuevoDlg.close());
+  q('[data-nf-volver]').addEventListener('click', () => paso(1));
+  q('[data-nf-lista]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-nf-oc]');
+    if (!b) return;
+    elegida = ocsPendientes().find((o) => o.orden === b.dataset.nfOc)!;
+    const o = elegida;
+    q('[data-nf-resumen]').innerHTML = [
+      ['Orden', `OC #${esc(o.orden)}`],
+      ['Cliente', esc(o.cliente)],
+      ['Monto a financiar', `<b class="text-fg">${mxn(o.monto)} ${o.moneda}</b>`],
+      ['Efectivo en resguardo', `${esc(o.resguardo)} · bancarizado ${mxn(o.bancarizado)} de ${mxn(o.total)}`],
+      ['Solicitado por', USUARIO],
+    ]
+      .map(([k, v]) => `<div class="flex items-baseline justify-between gap-4 py-2"><dt class="text-xs text-muted">${k}</dt><dd class="m-0 text-right text-fg-2">${v}</dd></div>`)
+      .join('');
+    const grupoOrden = ordenesReporte.find((r) => r.orden === o.orden)?.grupo;
+    q('[data-nf-grupo]').innerHTML = `<option value="">Selecciona…</option>${gruposDirectorio
+      .filter((g) => g.activo)
+      .map((g) => `<option ${g.nombre === grupoOrden ? 'selected' : ''}>${esc(g.nombre)}</option>`)
+      .join('')}`;
+    paso(2);
+  });
+  q('[data-nf-paso="2"]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const o = elegida!;
+    lista.push({
+      orden: o.orden,
+      tipo: 'financiamiento',
+      cliente: o.cliente,
+      moneda: o.moneda,
+      monto: o.monto,
+      grupo: q<HTMLSelectElement>('[data-nf-grupo]').value,
+      creado: new Date().toISOString().slice(0, 10),
+      solicitadoPor: USUARIO,
+      situacion: 'solicitado',
+      pagos: [],
+    });
+    guardar();
+    nuevoDlg.close();
+    render();
+    avisar(`Financiamiento de la orden ${o.orden} solicitado. Queda en Pendientes para aprobación.`);
+    abrirDetalle(o.orden);
+  });
 
   // ---------- Detalle ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
@@ -233,7 +374,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     q('[data-f-orden]').textContent = f.orden;
     q('[data-f-estado]').innerHTML = chip(estadosFin[k]);
     q('[data-f-cliente]').textContent = f.cliente;
-    q<HTMLAnchorElement>('[data-f-ver-orden]').href = `/orden?orden=${encodeURIComponent(f.orden)}`;
+    q<HTMLAnchorElement>('[data-f-ver-orden]').href = rutaOrden(f.orden);
 
     const ap = aprobado(f);
     const pa = porAprobar(f);
@@ -242,7 +383,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     const nPa = f.pagos.length - nAp;
     const dl = q('[data-f-montos]');
     dl.replaceChildren();
-    cifra(dl, 'Monto', mxn(f.monto), 'text-fg', f.moneda);
+    cifra(dl, 'Monto financiamiento', mxn(f.monto), 'text-fg', f.moneda);
     cifra(dl, 'Pagado (aprobado)', mxn(ap), ap ? 'text-ok-fg' : 'text-muted', `${nAp} ${nAp === 1 ? 'pago' : 'pagos'}`);
     cifra(dl, 'Por aprobar', mxn(pa), pa ? 'text-violet-fg' : 'text-muted', `${nPa} ${nPa === 1 ? 'pago' : 'pagos'}`);
     cifra(dl, 'Restante', mxn(rest), rest ? 'text-fg-2' : 'text-muted');
@@ -256,8 +397,24 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     dato(datos, 'Tipo', tiposFin[f.tipo]);
     dato(datos, 'Grupo', f.grupo);
     dato(datos, 'Sindicato', f.sindicato ?? 'Sin asignar');
-    if (!f.sindicato) datos.lastElementChild!.children[1].className = 'm-0 min-w-0 text-right text-muted italic';
+    const ddSind = datos.lastElementChild!.children[1] as HTMLElement;
+    if (!f.sindicato) ddSind.className = 'm-0 min-w-0 text-right text-muted italic';
+    else ddSind.classList.add('text-violet-fg');
+    // Cambiar sindicato (como en NORIA): sólo autorizado y mientras no esté liquidado
+    if (f.situacion === 'autorizado' && k !== 'liquidado' && puedeAdministrar()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ml-2 cursor-pointer rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring';
+      b.textContent = 'Cambiar';
+      b.addEventListener('click', () => cambiarSindicato(f, ddSind));
+      ddSind.append(b);
+    }
+    dato(datos, 'Solicitado por', f.solicitadoPor ?? '—');
     dato(datos, 'Creado', fechaCorta(f.creado));
+    // Eliminar: no si ya tiene pagos aprobados
+    const elim = q<HTMLButtonElement>('[data-f-eliminar]');
+    elim.disabled = aprobado(f) > 0;
+    elim.title = elim.disabled ? 'No se puede eliminar: ya tiene pagos aprobados' : 'Eliminar financiamiento';
 
     const des = q('[data-f-destino]');
     des.replaceChildren();
@@ -346,8 +503,9 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
       return;
     }
 
-    titulo.textContent = 'Pagos';
+    titulo.textContent = 'Registro de pagos';
     notaLado.textContent = f.pagos.length ? `${f.pagos.length} ${f.pagos.length === 1 ? 'pago' : 'pagos'}` : 'Sin pagos registrados';
+    lado.insertAdjacentHTML('beforeend', '<p class="m-0 text-xs text-muted">Los pagos registrados requieren aprobación del responsable de seguimiento.</p>');
     const rest = restante(f);
     if (rest > 0.005 && puedeAdministrar()) {
       const form = document.createElement('form');
@@ -365,7 +523,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
       lado.append(form);
     }
     if (!f.pagos.length) {
-      lado.insertAdjacentHTML('beforeend', '<p class="m-0 rounded-lg border border-dashed border-line-soft px-3 py-6 text-center text-xs text-muted">Todavía no hay pagos registrados.</p>');
+      lado.insertAdjacentHTML('beforeend', '<div class="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line-soft px-3 py-8 text-center"><p class="m-0 text-sm text-fg-2">No hay pagos registrados aún.</p><p class="m-0 text-xs text-muted">Registra los pagos realizados para liquidar este financiamiento.</p></div>');
       return;
     }
     const ol = document.createElement('ol');
@@ -467,6 +625,56 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     refrescar(f);
     avisar(estadoFin(f) === 'liquidado' ? `Orden ${f.orden} liquidada.` : 'Pago aprobado.');
   }
+
+  function cambiarSindicato(f: Financiamiento, dd: HTMLElement) {
+    const sel = document.createElement('select');
+    sel.className = 'h-8 max-w-full rounded-md border border-line-strong bg-field px-2 text-xs text-fg scheme-dark';
+    sel.setAttribute('aria-label', 'Sindicato que financia');
+    sel.append(...sindicatos.map((s) => new Option(s, s, s === f.sindicato, s === f.sindicato)));
+    dd.replaceChildren(sel);
+    sel.focus();
+    const volver = () => llenarResumen(f);
+    sel.addEventListener('keydown', (e) => e.key === 'Escape' && volver());
+    sel.addEventListener('blur', () => setTimeout(() => dd.contains(sel) && sel.value === f.sindicato && volver(), 150));
+    sel.addEventListener('change', async () => {
+      if (sel.value === f.sindicato) return volver();
+      const ok = await confirmar({
+        titulo: 'Cambiar sindicato',
+        mensaje: 'El financiamiento lo cubrirá el nuevo sindicato.',
+        aceptar: 'Cambiar sindicato',
+        tono: 'normal',
+        detalle: [
+          ['Orden', f.orden],
+          ['Antes', f.sindicato ?? 'Sin asignar'],
+          ['Ahora', sel.value],
+        ],
+      });
+      if (!ok) return volver();
+      f.sindicato = sel.value;
+      refrescar(f);
+      avisar(`Orden ${f.orden}: ahora financia ${f.sindicato}.`);
+    });
+  }
+
+  q('[data-f-eliminar]').addEventListener('click', async () => {
+    const f = buscarFin(actual);
+    const ok = await confirmar({
+      titulo: 'Eliminar financiamiento',
+      mensaje: 'Se elimina el financiamiento y sus pagos por aprobar. No se puede deshacer.',
+      aceptar: 'Eliminar',
+      detalle: [
+        ['Orden', f.orden],
+        ['Cliente', f.cliente],
+        ['Monto', mxn(f.monto)],
+      ],
+    });
+    if (!ok) return;
+    lista = lista.filter((x) => x.orden !== f.orden);
+    guardar();
+    ficha.close();
+    render();
+    avisar(`Se eliminó el financiamiento de la orden ${f.orden}.`);
+  });
 
   document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarFin(actual)));
   render();

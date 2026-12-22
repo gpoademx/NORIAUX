@@ -11,6 +11,7 @@ import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/reportes/Pestanas.astro';
+import VistaSelector from '../../components/directorio/VistaSelector.astro';
 import { tarjeta, ancho, campoBusqueda, botonBarra, grupoSegmentos, segmento, conteo } from '../../components/directorio/estilos';
 import { tiposEntidad } from '../../lib/entidades';
 
@@ -39,7 +40,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
             <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
             <input type="search" data-buscar autocomplete="off" placeholder="Folio, nombre o RFC" class={campoBusqueda} />
           </label>
-          <fieldset class="m-0 flex max-w-full min-w-0 border-0 p-0">
+          <fieldset data-filtro-tipo class="m-0 flex max-w-full min-w-0 border-0 p-0">
             <legend class="sr-only">Tipo</legend>
             <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
               <label class={segmento}><input type="radio" name="tipo" value="" checked class="sr-only" />Todos<span data-cuenta="" class={conteo}></span></label>
@@ -54,12 +55,15 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
               <label class={segmento}><input type="radio" name="estatus" value="" class="sr-only" />Todas</label>
             </span>
           </fieldset>
+          <span class="ml-auto"></span>
+          <VistaSelector />
         </div>
 
-        <section aria-labelledby="t-cuenta" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+        <section data-lista aria-labelledby="t-cuenta" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
           <h2 id="t-cuenta" data-total class="m-0 shrink-0 border-b border-line-soft px-4 py-2 text-[0.8125rem] font-semibold"></h2>
           <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
-            <table class="w-full min-w-[52rem] border-collapse text-[0.8125rem]">
+            <div data-vistas hidden class="escritorio:h-full"></div>
+            <table data-vista-lista class="w-full min-w-[52rem] border-collapse text-[0.8125rem]">
               <thead>
                 <tr>
                   {
@@ -90,7 +94,9 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
 
 <script>
   import { q, qa } from '../../lib/ui';
-  import { avisar, coincide, copiar } from '../../lib/directorio';
+  import { avisar, coincide, copiar, selectorVista } from '../../lib/directorio';
+  import { pintarVista } from '../../lib/vistas';
+  import { tiposEntidad } from '../../lib/entidades';
   import { esc } from '../../lib/listaTesoreria';
   import { descargarCsv, hoy } from '../../lib/exportar';
   import { leerEntidades, type Entidad } from '../../lib/entidades';
@@ -113,14 +119,26 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
     const est = valor('estatus');
     return entidades.filter((e) => (!t || coincide(t, [e.folio, e.nombre, e.rfc])) && (!est || (est === 'activas') === e.activo));
   }
+  const vistaActual = selectorVista(() => render(), 'flujo:vista:entidades');
+  const puntoTipo: Record<string, string> = { Cliente: 'text-sky', Empresa: 'text-violet-fg', Proveedor: 'text-fg-2', Sindicato: 'text-warn', Comisionista: 'text-ok' };
+  const tarjetaEntidad = (e: Entidad) =>
+    `<span class="flex items-center gap-2"><span class="font-mono text-xs text-fg-2">${esc(e.folio)}</span><span class="ml-auto">${estatus(e)}</span></span>
+     <span class="line-clamp-2 text-[0.8125rem] font-medium text-fg">${esc(e.nombre)}</span>
+     <span class="mt-auto flex flex-wrap gap-x-3 gap-y-0.5 text-[0.6875rem] text-muted"><span>${e.tipo}</span><span class="font-mono">${esc(e.rfc || 'Sin RFC')}</span>${e.grupo ? `<span class="truncate">${esc(e.grupo)}</span>` : ''}</span>`;
+  const miniEntidad = (e: Entidad) =>
+    `<span class="flex items-center justify-between gap-2"><span class="font-mono text-[0.6875rem] text-muted">${esc(e.folio)}</span>${e.activo ? '' : '<span class="text-[0.6875rem] text-muted">Inactiva</span>'}</span>
+     <span class="truncate text-xs font-medium text-fg">${esc(e.nombre)}</span>`;
+
   function render() {
+    const vista = vistaActual();
+    q('[data-filtro-tipo]').hidden = vista === 'kanban';
     const base = filtradas();
     // Conteo por tipo con la búsqueda y el estatus aplicados
     q('[data-cuenta=""]').textContent = String(base.length);
     for (const el of qa('[data-cuenta]')) if (el.dataset.cuenta) el.textContent = String(base.filter((e) => e.tipo === el.dataset.cuenta).length);
     const tipo = valor('tipo');
     const lista = base
-      .filter((e) => !tipo || e.tipo === tipo)
+      .filter((e) => vista === 'kanban' || !tipo || e.tipo === tipo)
       .sort((a, b) => String(a[orden] ?? '').localeCompare(String(b[orden] ?? ''), 'es', { numeric: true }) * (asc ? 1 : -1));
     q('[data-total]').textContent = `${lista.length.toLocaleString('es-MX')} ${lista.length === 1 ? 'entidad' : 'entidades'}`;
     q('[data-filas]').innerHTML = lista
@@ -135,6 +153,17 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
         </tr>`,
       )
       .join('');
+    q('[data-vista-lista]').hidden = vista !== 'lista' || !lista.length;
+    pintarVista({
+      caja: q('[data-vistas]'),
+      vista,
+      items: lista,
+      id: (e) => e.folio,
+      etiqueta: (e) => `Copiar folio ${e.folio} de ${e.nombre}`,
+      tarjeta: tarjetaEntidad,
+      mini: miniEntidad,
+      columnas: tiposEntidad.map((t) => ({ titulo: t, punto: puntoTipo[t] ?? 'text-muted', es: (e: Entidad) => e.tipo === t })),
+    });
     q('[data-vacio]').hidden = lista.length > 0;
     q('[data-vacio-texto]').textContent = buscar.value.trim() ? `No hay entidades que coincidan con “${buscar.value.trim()}”.` : 'No hay entidades con estos filtros.';
     for (const b of qa('[data-orden]')) {
@@ -158,6 +187,11 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
   q('[data-filas]').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-copiar]');
     if (b) copiar(b.dataset.copiar!, 'Folio');
+  });
+  // En cuadrícula y kanban, la tarjeta copia el folio (la tabla tampoco abre detalle)
+  q('[data-vistas]').addEventListener('click', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    if (li) copiar(li.dataset.id!, 'Folio');
   });
   q('[data-exportar]').addEventListener('click', () => {
     const lista = render();

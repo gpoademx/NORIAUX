@@ -17,7 +17,7 @@ export const CLAVES = {
   pagos: 'flujo:pagos:v1',
   efectivos: 'flujo:efectivos:v3',
   divisas: 'flujo:divisas:v1',
-  financiamientos: 'flujo:financiamientos:v1',
+  financiamientos: 'flujo:financiamientos:v2',
   fondeos: 'flujo:fondeos:v1',
   ingresos: 'flujo:ingresos:v1',
   portal: 'flujo:portal:v1',

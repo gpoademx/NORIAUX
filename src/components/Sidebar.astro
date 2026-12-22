@@ -10,14 +10,14 @@ import Icon, { type IconName } from './Icon.astro';
  * Pendientes: solo el aprobador.
  * Las opciones sin `href` aún no existen en FLUJO: se muestran tenues con "Pronto".
  */
-type Item = { label: string; icon: IconName; href?: string; solo?: 'aprobador' | 'admin' };
+type Item = { label: string; icon: IconName; href?: string; solo?: 'aprobador' | 'admin' | 'revisa' };
 const grupos: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'Operación',
     items: [
       { label: 'Inicio', icon: 'home', href: '/' },
       { label: 'Órdenes', icon: 'doc', href: '/orden' },
-      { label: 'Pendientes', icon: 'check-square', solo: 'aprobador' },
+      { label: 'Pendientes', icon: 'check-square', href: '/pendientes', solo: 'revisa' },
       { label: 'Tesorería', icon: 'wallet', href: '/tesoreria' },
     ],
   },
@@ -31,6 +31,7 @@ const grupos: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'Seguimiento y accesos',
     items: [
+      { label: 'Incidencias', icon: 'lifebuoy', href: '/incidencias' },
       { label: 'Reportes', icon: 'chart', href: '/reportes' },
       { label: 'Auditoría contable', icon: 'shield', href: '/auditoria' },
       { label: 'Historial de cambios', icon: 'clock', href: '/historial' },
@@ -58,6 +59,8 @@ const activa = ruta === '' ? '/' : (secciones.find((h) => ruta === h || ruta.sta
 const soloClass = {
   aprobador: 'in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden',
   admin: 'in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden',
+  /** Aprobador y admin (lo que se revisa o aprueba) */
+  revisa: 'in-data-[rol=ejecutivo]:hidden',
 };
 
 const roles = [

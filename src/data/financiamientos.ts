@@ -37,6 +37,8 @@ export interface Financiamiento {
   destino?: { empresa: string; banco: string; clabe?: string };
   /** ISO */
   creado: string;
+  /** Quién lo pidió (en NORIA: "Solicitado por") */
+  solicitadoPor?: string;
   situacion: Situacion;
   /** Por qué se rechazó o canceló, y quién */
   cierre?: { fecha: string; por: string; motivo?: string };
@@ -84,6 +86,7 @@ const cambio = (orden: string, cliente: string, monto: number, sindicato: string
   sindicato,
   destino,
   creado,
+  solicitadoPor: 'Cesar Toro',
   situacion: 'autorizado',
   pagos: [],
 });
@@ -98,13 +101,14 @@ export const financiamientosEjemplo: Financiamiento[] = [
     grupo: 'GRUPO MTY',
     destino: { empresa: 'ALMACENES INDUSTRIALES VINAYAK, S.A. DE C.V.', banco: 'BANREGIO', clabe: '058580000152769732' },
     creado: '2026-12-16',
+    solicitadoPor: 'Cesar Toro',
     situacion: 'solicitado',
     pagos: [],
   },
   cambio('99.00.01', 'ACEROS TREGONZA', 86120.69, 'SINDICATO 0672', '2026-12-12'),
   cambio('10.00.15', 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.', 48491.38, 'SINDICATO 0672', '2026-10-17'),
   cambio('00.00.08', 'ABDEL HALIM GOMEZ SERRANO', 28406.9, 'SINDICATO 0672', '2026-12-15'),
-  cambio('00.00.07', 'AERIS CARGO', 14353.45, 'SINDICATO 0672', '2026-12-15', { empresa: 'MEREK COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', banco: 'BANORTE' }),
+  cambio('00.00.07', 'AERIS CARGO', 14353.45, 'SINDICATO 0672', '2026-10-22', { empresa: 'MEREK COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', banco: 'BANORTE' }),
   cambio('00.00.06', 'ABASTECEDORA DE PRODUCTOS RISE', 13577.59, 'SINDICATO 6511', '2026-12-14'),
   cambio('00.00.04', 'ADACA MEDICAL', 4818.32, 'SINDICATO 0672', '2026-12-11'),
   cambio('00.00.03', 'ALIMENTOS DEL VALLE NORTE', 9310.34, 'SINDICATO 0232', '2026-12-10'),
@@ -122,6 +126,7 @@ export const financiamientosEjemplo: Financiamiento[] = [
     grupo: 'GRUPO NORTE',
     destino: { empresa: 'CONSTRUCTORA LAS PALMAS', banco: 'BANAMEX', clabe: '002580700112233445' },
     creado: '2026-10-08',
+    solicitadoPor: 'Frank Aldape',
     situacion: 'rechazado',
     cierre: { fecha: '2026-10-09T12:45:00', por: 'Paola Felix', motivo: 'Sin sindicato con saldo para financiar.' },
     pagos: [],

@@ -70,6 +70,8 @@ export interface Efectivo {
   bancarizado?: number;
   /** Manual: cuentas a las que se puede dispersar */
   cuentas?: number;
+  /** Comprobante de entrega (obligatorio al registrar un efectivo nuevo, en NORIA "Nuevo Efectivo") */
+  comprobante?: { nombre: string; fecha: string; por: string };
   /** Auditoría del registro. Los datos históricos pueden no traer responsable. */
   registro?: { fecha: string; por?: string };
   /** Movimientos del paso 3 (ver OrigenEfectivo) */

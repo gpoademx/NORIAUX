@@ -209,6 +209,37 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     </dialog>
 
 
+    <!-- Importar clientes: el botón abre el selector de archivos (como NORIA); aquí se revisa antes de dar de alta -->
+    <dialog data-imp-dlg aria-labelledby="imp-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
+      <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
+          <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-ok/10 text-ok-fg"><Icon name="upload" size={18} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="imp-titulo" class="m-0 text-base font-semibold">Importar clientes</h2>
+            <p data-imp-archivo class="m-0 truncate text-xs text-muted"></p>
+          </div>
+          <button type="button" data-imp-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 py-4">
+          <div data-imp-error hidden class="rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-3 text-[0.8125rem] text-fg-2"></div>
+          <div data-imp-resumen class="flex flex-wrap items-center gap-2 text-xs"></div>
+          <p data-imp-columnas class="m-0 text-[0.6875rem] text-muted"></p>
+          <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
+            <table class="w-full min-w-[44rem] border-collapse text-[0.8125rem]">
+              <thead><tr class="*:sticky *:top-0 *:bg-panel-hi *:px-3 *:py-2 *:text-left *:text-[0.6875rem] *:font-semibold *:tracking-wide *:text-muted *:uppercase">
+                <th class="w-12">Fila</th><th>Nombre</th><th>RFC</th><th>Contacto</th><th>Cuenta</th><th class="w-56">Resultado</th>
+              </tr></thead>
+              <tbody data-imp-filas class="divide-y divide-line-soft"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 border-t border-line-soft px-5 py-3.5">
+          <button type="button" data-imp-plantilla class="mr-auto cursor-pointer rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Descargar plantilla</button>
+          <button type="button" data-imp-otro class={botonSecundario}>Elegir otro archivo</button>
+          <button type="button" data-imp-confirmar disabled class:list={[botonPrimario, 'disabled:cursor-not-allowed disabled:opacity-50']}>Importar</button>
+        </div>
+      </div>
+    </dialog>
     <Aviso />
   </AppShell>
 </Layout>
@@ -219,6 +250,10 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   import { empezarOrden } from '../../lib/orden';
   import { avisar, copiar, coincide, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta, type Estatus } from '../../lib/directorio';
   import { clientesDirectorio, tiposSaldo, type Cliente, type TipoSaldo } from '../../data/clientes';
+  import { leerHoja, ErrorHoja } from '../../lib/hojaCalculo';
+  import { pedirArchivo } from '../../lib/listaTesoreria';
+  import { descargarCsv } from '../../lib/exportar';
+  import { RFC_VALIDO } from '../../lib/directorio';
   import { recientes, estiloEstado, mxn } from '../../data/inicio';
 
   // ---------- Datos (los cambios se guardan en este navegador) ----------
@@ -476,7 +511,143 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   q('[data-nuevo]').addEventListener('click', () => irAForm());
   q('[data-crear-desde-busqueda]').addEventListener('click', () => irAForm(`?sugerido=${encodeURIComponent(buscar.value.trim())}`));
   for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => irAForm(`?codigo=${encodeURIComponent(actual)}`));
-  q('[data-importar]').addEventListener('click', () => avisar('Importar clientes desde Excel: próximamente'));
+  // ---------- Importar clientes (Excel o CSV) ----------
+  // Las columnas se reconocen por su encabezado, en cualquier orden. Se dan de alta sólo los nuevos;
+  // los que ya existen (mismo RFC o mismo nombre) y los que tienen errores se saltan.
+  const columnasImp: { clave: string; nombre: string; alias: string[] }[] = [
+    { clave: 'nombre', nombre: 'Nombre', alias: ['nombre', 'razon social', 'cliente', 'nombre o razon social', 'nombre del cliente'] },
+    { clave: 'rfc', nombre: 'RFC', alias: ['rfc'] },
+    { clave: 'telefono', nombre: 'Teléfono', alias: ['telefono', 'tel', 'celular'] },
+    { clave: 'email', nombre: 'Correo', alias: ['correo', 'email', 'e-mail', 'correo electronico'] },
+    { clave: 'direccion', nombre: 'Dirección', alias: ['direccion', 'domicilio', 'calle'] },
+    { clave: 'ciudad', nombre: 'Ciudad', alias: ['ciudad', 'municipio'] },
+    { clave: 'estado', nombre: 'Estado', alias: ['estado', 'entidad'] },
+    { clave: 'cp', nombre: 'C.P.', alias: ['cp', 'c.p.', 'codigo postal'] },
+    { clave: 'contacto', nombre: 'Contacto', alias: ['contacto', 'nombre contacto', 'nombre del contacto'] },
+    { clave: 'contactoEmail', nombre: 'Correo del contacto', alias: ['correo contacto', 'correo del contacto', 'email contacto'] },
+    { clave: 'contactoTel', nombre: 'Teléfono del contacto', alias: ['telefono contacto', 'telefono del contacto'] },
+    { clave: 'banco', nombre: 'Banco', alias: ['banco'] },
+    { clave: 'clabe', nombre: 'CLABE', alias: ['clabe', 'cuenta clabe'] },
+  ];
+  type FilaImp = { n: number; datos: Record<string, string>; estado: 'nuevo' | 'existe' | 'error'; motivo: string };
+  const impDlg = q<HTMLDialogElement>('[data-imp-dlg]');
+  cerrables(impDlg);
+  let filasImp: FilaImp[] = [];
+  const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const escImp = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  async function elegirArchivo() {
+    const f = await pedirArchivo('.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv');
+    if (!f) return;
+    q('[data-imp-archivo]').textContent = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+    q('[data-imp-error]').hidden = true;
+    filasImp = [];
+    try {
+      revisar(await leerHoja(f));
+    } catch (e) {
+      mostrarError(e instanceof ErrorHoja ? e.message : 'No pudimos leer el archivo. Revisa que sea un Excel (.xlsx) o .csv.');
+    }
+    pintarImp();
+    if (!impDlg.open) impDlg.showModal();
+  }
+  function mostrarError(m: string) {
+    q('[data-imp-error]').hidden = false;
+    q('[data-imp-error]').innerHTML = `<p class="m-0 font-semibold text-danger">No se puede importar</p><p class="m-0 mt-0.5">${escImp(m)}</p><p class="m-0 mt-1 text-xs text-muted">Usa la plantilla para ver cómo deben ir las columnas.</p>`;
+  }
+  function revisar(hoja: string[][]) {
+    // El encabezado es la primera fila que trae una columna de nombre
+    const iEnc = hoja.findIndex((f) => f.some((c) => columnasImp[0].alias.includes(normal(c))));
+    if (iEnc < 0) return mostrarError('No encontramos la columna «Nombre» (o «Razón social») en el encabezado.');
+    const mapa = new Map<string, number>();
+    hoja[iEnc].forEach((c, i) => {
+      const col = columnasImp.find((x) => x.alias.includes(normal(c)));
+      if (col && !mapa.has(col.clave)) mapa.set(col.clave, i);
+    });
+    q('[data-imp-columnas]').textContent = `Columnas reconocidas: ${columnasImp.filter((c) => mapa.has(c.clave)).map((c) => c.nombre).join(', ')}.`;
+    const rfcs = new Set(clientes.map((c) => c.rfc).filter(Boolean));
+    const nombres = new Set(clientes.map((c) => normal(c.nombre)));
+    const vistos = new Set<string>();
+    filasImp = hoja.slice(iEnc + 1).map((f, i) => {
+      const datos: Record<string, string> = {};
+      for (const [k, idx] of mapa) datos[k] = (f[idx] ?? '').trim();
+      datos.rfc = (datos.rfc ?? '').toUpperCase().replace(/\s/g, '');
+      if (datos.clabe) datos.clabe = datos.clabe.replace(/\D/g, '');
+      const n = iEnc + i + 2;
+      const clave = datos.rfc || normal(datos.nombre ?? '');
+      let estado: FilaImp['estado'] = 'nuevo';
+      let motivo = 'Se dará de alta';
+      if (!datos.nombre) (estado = 'error'), (motivo = 'Falta el nombre');
+      else if (datos.rfc && !RFC_VALIDO.test(datos.rfc)) (estado = 'error'), (motivo = 'RFC con formato inválido');
+      else if (datos.clabe && datos.clabe.length !== 18) (estado = 'error'), (motivo = 'La CLABE debe tener 18 dígitos');
+      else if (datos.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.email)) (estado = 'error'), (motivo = 'Correo inválido');
+      else if ((datos.rfc && rfcs.has(datos.rfc)) || nombres.has(normal(datos.nombre))) (estado = 'existe'), (motivo = 'Ya existe en el Directorio');
+      else if (vistos.has(clave)) (estado = 'existe'), (motivo = 'Repetido en el archivo');
+      if (estado === 'nuevo') vistos.add(clave);
+      return { n, datos, estado, motivo };
+    });
+    if (!filasImp.length) mostrarError('El archivo tiene encabezado pero ningún cliente.');
+  }
+  function pintarImp() {
+    const c = { nuevo: 0, existe: 0, error: 0 };
+    for (const f of filasImp) c[f.estado]++;
+    const chipImp = (n: number, t: string, cls: string) => `<span class="rounded-full px-2.5 py-0.5 font-semibold ${cls}">${n} ${t}</span>`;
+    q('[data-imp-resumen]').innerHTML = filasImp.length
+      ? `${chipImp(c.nuevo, c.nuevo === 1 ? 'nuevo' : 'nuevos', 'bg-ok/10 text-ok-fg')}${chipImp(c.existe, c.existe === 1 ? 'ya existe' : 'ya existen', 'bg-white/[0.06] text-fg-2')}${chipImp(c.error, c.error === 1 ? 'con error' : 'con errores', c.error ? 'bg-danger/10 text-danger' : 'bg-white/[0.06] text-muted')}<span class="text-muted">Sólo se dan de alta los nuevos.</span>`
+      : '';
+    const tono = { nuevo: 'text-ok-fg', existe: 'text-muted', error: 'text-danger' };
+    const orden = { error: 0, nuevo: 1, existe: 2 };
+    q('[data-imp-filas]').innerHTML = [...filasImp]
+      .sort((a, b) => orden[a.estado] - orden[b.estado] || a.n - b.n)
+      .map(
+        (f) => `<tr class="${f.estado === 'existe' ? 'opacity-60' : ''}">
+          <td class="px-3 py-1.5 text-xs text-muted tabular-nums">${f.n}</td>
+          <td class="max-w-64 truncate px-3 py-1.5 font-medium text-fg">${escImp(f.datos.nombre || '—')}</td>
+          <td class="px-3 py-1.5 font-mono text-xs text-fg-2">${escImp(f.datos.rfc || '—')}</td>
+          <td class="max-w-48 truncate px-3 py-1.5 text-xs text-fg-2">${escImp(f.datos.contacto || f.datos.email || f.datos.telefono || '—')}</td>
+          <td class="px-3 py-1.5 font-mono text-xs text-fg-2">${f.datos.clabe ? `${escImp(f.datos.banco || '')} ···${f.datos.clabe.slice(-4)}` : '—'}</td>
+          <td class="px-3 py-1.5 text-xs font-medium ${tono[f.estado]}">${f.motivo}</td>
+        </tr>`,
+      )
+      .join('');
+    const b = q<HTMLButtonElement>('[data-imp-confirmar]');
+    b.disabled = !c.nuevo;
+    b.textContent = c.nuevo ? `Importar ${c.nuevo} ${c.nuevo === 1 ? 'cliente' : 'clientes'}` : 'Importar';
+  }
+  q('[data-importar]').addEventListener('click', () => puedeAdministrar() && elegirArchivo());
+  q('[data-imp-otro]').addEventListener('click', elegirArchivo);
+  q('[data-imp-cerrar]').addEventListener('click', () => impDlg.close());
+  q('[data-imp-plantilla]').addEventListener('click', () =>
+    descargarCsv(
+      'plantilla-clientes.csv',
+      columnasImp.map((c) => c.nombre),
+      [['EJEMPLO COMERCIAL S.A. DE C.V.', 'ECO200101AB1', '8112345678', 'contacto@ejemplo.mx', 'Av. Constitución 100', 'Monterrey', 'Nuevo León', '64000', 'Ana López', 'ana@ejemplo.mx', '8187654321', 'BBVA', '012580001234567891']],
+    ),
+  );
+  q('[data-imp-confirmar]').addEventListener('click', () => {
+    const nuevos = filasImp.filter((f) => f.estado === 'nuevo');
+    let num = Math.max(0, ...clientes.map((c) => Number(c.codigo.replace(/\D/g, '')) || 0));
+    for (const { datos: d } of nuevos) {
+      clientes.push({
+        codigo: `CLI-${String(++num).padStart(5, '0')}`,
+        nombre: d.nombre,
+        rfc: d.rfc,
+        activo: true,
+        cuentas: d.clabe ? [{ banco: d.banco || '', clabe: d.clabe }] : [],
+        ...(d.telefono && { telefono: d.telefono }),
+        ...(d.email && { email: d.email }),
+        ...(d.direccion && { direccion: d.direccion }),
+        ...(d.ciudad && { ciudad: d.ciudad }),
+        ...(d.estado && { estado: d.estado }),
+        ...(d.cp && { cp: d.cp }),
+        ...((d.contacto || d.contactoEmail || d.contactoTel) && { contacto: { nombre: d.contacto || '', email: d.contactoEmail || '', telefono: d.contactoTel || '' } }),
+        saldos: {},
+      });
+    }
+    guardar();
+    impDlg.close();
+    render();
+    avisar(`${nuevos.length} ${nuevos.length === 1 ? 'cliente importado' : 'clientes importados'}.`);
+  });
 
   render();
 </script>

@@ -1,0 +1,237 @@
+---
+/**
+ * Historial de órdenes (en NORIA: Inicio → "Ver historial"): todas las órdenes en una pantalla aparte, con paginación.
+ * Regla: el ejecutivo sólo ve sus propias órdenes; aprobador y administrador ven las de todo el equipo.
+ * Cada orden abre su resumen. Además: búsqueda, estatus con conteo, rango de fechas, cuántas por página,
+ * y lista, cuadrícula o kanban (el kanban muestra todas, sin páginas).
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import VistaSelector from '../components/directorio/VistaSelector.astro';
+import { tarjeta, ancho, campoBusqueda, grupoSegmentos, segmento, conteo, botonBarra } from '../components/directorio/estilos';
+import { estatusReporte } from '../data/reportes';
+
+const enc = 'text-xs font-medium whitespace-nowrap text-muted';
+const fecha = 'h-8 w-[7.5rem] cursor-pointer rounded border-0 bg-transparent px-1 text-xs text-fg-2 scheme-dark outline-none focus-visible:outline-2 focus-visible:outline-brand-ring';
+---
+
+<Layout title="Historial de órdenes · NORIA" description="Todas las órdenes, con su estatus y su resumen.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
+        <a href="/" aria-label="Volver al inicio" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-muted no-underline transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+        </a>
+        <div class="min-w-0 flex-1">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Historial de órdenes</h1>
+          <p data-subtitulo class="m-0 text-xs text-muted"></p>
+        </div>
+        <VistaSelector />
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_14rem]">
+            <span class="sr-only">Buscar orden</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="# orden, cliente, empresa o ejecutivo" class={campoBusqueda} />
+          </label>
+          <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0">
+            <legend class="sr-only">Estatus</legend>
+            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+              <label class={segmento}><input type="radio" name="estatus" value="" checked class="sr-only" />Todas<span data-cuenta="" class={conteo}></span></label>
+              {
+                Object.entries(estatusReporte).map(([k, e]) => (
+                  <label class={segmento}>
+                    <input type="radio" name="estatus" value={k} class="sr-only" />
+                    {e.plural}
+                    <span data-cuenta={k} class={conteo} />
+                  </label>
+                ))
+              }
+            </span>
+          </fieldset>
+          <fieldset class="m-0 flex h-10 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs text-muted">
+            <legend class="sr-only">Fecha</legend>
+            <Icon name="calendar" size={14} />
+            <label><span class="sr-only">Desde</span><input type="date" data-desde title="Desde" class={fecha} /></label>
+            <span aria-hidden="true">–</span>
+            <label><span class="sr-only">Hasta</span><input type="date" data-hasta title="Hasta" class={fecha} /></label>
+          </fieldset>
+          <button type="button" data-limpiar hidden class={botonBarra}>Quitar filtros</button>
+        </div>
+
+        <section data-lista aria-label="Órdenes" class:list={[tarjeta, '@container flex min-h-96 flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div data-vista-lista>
+              <div aria-hidden="true" class="sticky top-0 z-10 hidden grid-cols-(--cols) items-center gap-3 border-b border-line bg-panel-hi px-4 py-2.5 @4xl:grid">
+                <span class={enc}>Orden</span><span class={enc}>Fecha</span><span class={enc}>Cliente</span><span class={enc}>Empresa destino</span>
+                <span data-col-ejecutivo class={enc}>Ejecutivo</span><span class={enc}>Estrategias</span>
+                <span class:list={[enc, 'text-right']}>Total</span><span class={enc}>Estatus</span><span></span>
+              </div>
+              <ul data-filas class="m-0 list-none divide-y divide-line-soft p-0"></ul>
+            </div>
+            <div data-vistas hidden class="escritorio:h-full"></div>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+          <nav data-paginacion aria-label="Páginas" class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft bg-panel-hi px-4 py-2 text-xs text-muted">
+            <p data-mostrando class="m-0"></p>
+            <label class="flex items-center gap-1.5">Por página
+              <select data-por-pagina class="h-7 cursor-pointer rounded-md border border-line bg-panel px-1.5 text-xs text-fg-2 scheme-dark">
+                <option>10</option><option selected>25</option><option>50</option><option>100</option>
+              </select>
+            </label>
+            <span class="flex-1"></span>
+            <div data-paginas class="flex items-center gap-1"></div>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </AppShell>
+</Layout>
+
+
+<script>
+  import { q, qa } from '../lib/ui';
+  import { coincide, selectorVista } from '../lib/directorio';
+  import { esc, chip } from '../lib/listaTesoreria';
+  import { pintarVista } from '../lib/vistas';
+  import { rutaOrden } from '../lib/rutas';
+  import { fechaCorta } from '../data/tesoreria';
+  import { colorEstrategia } from '../data/inicio';
+  import { estatusReporte, excluida, type OrdenReporte, type EstatusReporte } from '../data/reportes';
+  import { visiblesPara, USUARIO_ACTUAL } from '../data/ordenesInicio';
+
+  const dinero = (n: number, m = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency: m }).format(n);
+  const rol = () => document.documentElement.dataset.rol ?? 'ejecutivo';
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const desde = q<HTMLInputElement>('[data-desde]');
+  const hasta = q<HTMLInputElement>('[data-hasta]');
+  const porPagina = q<HTMLSelectElement>('[data-por-pagina]');
+  const vistaActual = selectorVista(() => render(), 'flujo:vista:historial-ordenes');
+  let pagina = 1;
+
+  const estrategias = (o: OrdenReporte) =>
+    o.estrategias.length
+      ? o.estrategias
+          .map((e) => {
+            const c = colorEstrategia[e];
+            return `<span class="inline-flex items-center gap-1 rounded-full border border-line px-1.5 py-px text-[0.625rem] whitespace-nowrap text-fg-2"><span aria-hidden="true" class="size-1.5 rounded-full bg-current ${c?.texto ?? 'text-muted'}"></span>${esc(c?.corto ?? e)}</span>`;
+          })
+          .join('')
+      : '<span class="text-xs text-muted">—</span>';
+  const total = (o: OrdenReporte) => `<span class="font-semibold tabular-nums ${excluida(o) ? 'text-muted line-through decoration-muted/60' : 'text-fg'}">${dinero(o.total, o.moneda)}</span>`;
+
+  const fila = (o: OrdenReporte) => `<li><a href="${rutaOrden(o.orden)}" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[0.8125rem] no-underline transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-(--cols)">
+      <span class="font-mono text-xs font-semibold text-fg">${esc(o.orden)}<span class="font-sans font-normal text-muted @4xl:hidden"> · ${fechaCorta(o.fecha)}</span></span>
+      <span class="hidden text-xs text-muted @4xl:block">${fechaCorta(o.fecha)}</span>
+      <span class="col-span-2 min-w-0 truncate text-fg @4xl:col-span-1" title="${esc(o.origen)}">${esc(o.origen)}</span>
+      <span class="col-span-2 min-w-0 truncate text-xs text-fg-2 @4xl:col-span-1" title="${esc(o.destino)}"><span class="@4xl:hidden">→ </span>${esc(o.destino)}</span>
+      ${rol() === 'ejecutivo' ? '' : `<span class="hidden truncate text-xs text-fg-2 @4xl:block">${esc(o.ejecutivo)}</span>`}
+      <span class="hidden flex-wrap gap-1 @4xl:flex">${estrategias(o)}</span>
+      <span class="row-start-1 text-right @4xl:row-start-auto">${total(o)}</span>
+      <span class="justify-self-end @4xl:justify-self-start">${chip(estatusReporte[o.estatus])}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hidden size-4 text-muted @4xl:block"><path d="M9 6l6 6-6 6"/></svg>
+    </a></li>`;
+  const tarjetaOrden = (o: OrdenReporte) => `<span class="flex items-center gap-2"><span class="font-mono text-xs font-semibold text-fg">${esc(o.orden)}</span><span class="ml-auto">${chip(estatusReporte[o.estatus])}</span></span>
+      <span class="min-w-0"><span class="block truncate text-[0.8125rem] font-medium text-fg">${esc(o.origen)}</span><span class="block truncate text-xs text-muted">→ ${esc(o.destino)}</span></span>
+      <span class="text-base">${total(o)}</span>
+      <span class="flex flex-wrap gap-1">${estrategias(o)}</span>
+      <span class="mt-auto truncate text-[0.6875rem] text-muted">${fechaCorta(o.fecha)}${rol() === 'ejecutivo' ? '' : ` · ${esc(o.ejecutivo)}`}</span>`;
+  const miniOrden = (o: OrdenReporte) => `<span class="flex items-center justify-between gap-2"><span class="font-mono text-xs font-semibold text-fg">${esc(o.orden)}</span><span class="text-xs">${total(o)}</span></span>
+      <span class="truncate text-xs text-fg-2">${esc(o.origen)}</span>
+      <span class="text-[0.6875rem] text-muted">${fechaCorta(o.fecha)}${rol() === 'ejecutivo' ? '' : ` · ${esc(o.ejecutivo)}`}</span>`;
+
+  function paginas(actual: number, totalPag: number) {
+    const ns = new Set([1, totalPag, actual - 1, actual, actual + 1].filter((n) => n >= 1 && n <= totalPag));
+    const orden = [...ns].sort((a, b) => a - b);
+    const btn = (n: number | string, ir: number, desactivado = false, activo = false, etiqueta = '') =>
+      `<button type="button" data-ir="${ir}" ${desactivado ? 'disabled' : ''} ${activo ? 'aria-current="page"' : ''} ${etiqueta ? `aria-label="${etiqueta}"` : ''} class="grid h-7 min-w-7 cursor-pointer place-items-center rounded-md px-1.5 text-xs tabular-nums transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40 aria-[current=page]:bg-brand aria-[current=page]:font-semibold aria-[current=page]:text-white">${n}</button>`;
+    let html = btn('‹', actual - 1, actual === 1, false, 'Página anterior');
+    orden.forEach((n, i) => {
+      if (i && n - orden[i - 1] > 1) html += '<span class="px-1 text-muted">…</span>';
+      html += btn(n, n, false, n === actual, `Página ${n}`);
+    });
+    return html + btn('›', actual + 1, actual === totalPag, false, 'Página siguiente');
+  }
+
+  function render() {
+    const vista = vistaActual();
+    const t = buscar.value.trim();
+    const mias = rol() === 'ejecutivo';
+    // El ejecutivo no ve la columna Ejecutivo (todas son suyas)
+    q('[data-lista]').style.setProperty('--cols', `5.5rem 5.5rem minmax(0,1.3fr) minmax(0,1fr) ${mias ? '' : '8rem '}minmax(0,0.9fr) 7.5rem 6.5rem 1rem`);
+    q('[data-col-ejecutivo]').hidden = mias;
+    q('[data-subtitulo]').textContent = mias ? `Tus órdenes, ${USUARIO_ACTUAL}. Sólo ves las que tú registraste.` : 'Todas las órdenes del equipo.';
+    const base = visiblesPara(rol()).filter(
+      (o) => (!t || coincide(t, [o.orden, o.origen, o.destino, o.ejecutivo, o.grupo])) && (!desde.value || o.fecha >= desde.value) && (!hasta.value || o.fecha <= hasta.value),
+    );
+    for (const el of qa('[data-cuenta]')) el.textContent = String(el.dataset.cuenta ? base.filter((o) => o.estatus === el.dataset.cuenta).length : base.length);
+    const est = q<HTMLInputElement>('input[name="estatus"]:checked').value as EstatusReporte | '';
+    q('[data-filtro-estado]').hidden = vista === 'kanban';
+    const lista = base.filter((o) => vista === 'kanban' || !est || o.estatus === est);
+
+    const n = Number(porPagina.value);
+    const totalPag = Math.max(1, Math.ceil(lista.length / n));
+    pagina = Math.min(pagina, totalPag);
+    const ini = (pagina - 1) * n;
+    const pag = vista === 'kanban' ? lista : lista.slice(ini, ini + n);
+
+    q('[data-filas]').innerHTML = vista === 'lista' ? pag.map(fila).join('') : '';
+    q('[data-vista-lista]').hidden = vista !== 'lista' || !lista.length;
+    pintarVista({
+      caja: q('[data-vistas]'),
+      vista,
+      items: pag,
+      id: (o) => o.orden,
+      etiqueta: (o) => `Ver resumen de la orden ${o.orden}`,
+      tarjeta: tarjetaOrden,
+      mini: miniOrden,
+      columnas: (Object.keys(estatusReporte) as EstatusReporte[]).map((k) => ({ titulo: estatusReporte[k].plural, punto: estatusReporte[k].punto, es: (o: OrdenReporte) => o.estatus === k })),
+    });
+    q('[data-vacio]').hidden = !!lista.length;
+    q('[data-vacio-texto]').textContent = t ? `Ninguna orden coincide con “${t}”.` : mias ? 'Todavía no tienes órdenes con estos filtros.' : 'No hay órdenes con estos filtros.';
+
+    q('[data-mostrando]').innerHTML =
+      vista === 'kanban'
+        ? `<b class="text-fg-2">${lista.length}</b> órdenes · en kanban se ven todas`
+        : lista.length
+          ? `Mostrando <b class="text-fg-2">${ini + 1}–${ini + pag.length}</b> de <b class="text-fg-2">${lista.length}</b>`
+          : 'Sin resultados';
+    q('[data-paginas]').innerHTML = vista === 'kanban' || totalPag === 1 ? '' : paginas(pagina, totalPag);
+    q('[data-por-pagina]').parentElement!.hidden = vista === 'kanban';
+    q('[data-limpiar]').hidden = !(t || desde.value || hasta.value || est);
+  }
+
+  const reiniciar = () => {
+    pagina = 1;
+    render();
+  };
+  buscar.addEventListener('input', reiniciar);
+  for (const el of [desde, hasta, porPagina]) el.addEventListener('change', reiniciar);
+  for (const r of qa('input[name="estatus"]')) r.addEventListener('change', reiniciar);
+  q('[data-limpiar]').addEventListener('click', () => {
+    buscar.value = desde.value = hasta.value = '';
+    q<HTMLInputElement>('input[name="estatus"][value=""]').checked = true;
+    reiniciar();
+  });
+  q('[data-paginas]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ir]');
+    if (!b || b.disabled) return;
+    pagina = Number(b.dataset.ir);
+    render();
+    q('[data-lista] > div').scrollTop = 0;
+  });
+  q('[data-vistas]').addEventListener('click', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    if (li) location.href = rutaOrden(li.dataset.id!);
+  });
+  document.addEventListener('flujo:rol', reiniciar);
+  render();
+</script>

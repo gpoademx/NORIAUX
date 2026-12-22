@@ -13,14 +13,21 @@ import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/reportes/Pestanas.astro';
+import VistaSelector from '../../components/directorio/VistaSelector.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import { tarjeta, ancho, campoBusqueda, botonBarra, botonPrimario, cerrar, drawer, drawerCaja, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja, subtitulo } from '../../components/directorio/estilos';
-import { indicadores, estatusReporte, ordenesReporte } from '../../data/reportes';
-import { colorEstrategia } from '../../data/inicio';
+import { indicadores, estatusReporte } from '../../data/reportes';
 
-const grupos = [...new Set(ordenesReporte.map((o) => o.grupo))].sort();
-const ejecutivos = [...new Set(ordenesReporte.map((o) => o.ejecutivo))].sort();
-const usadas = [...new Set(ordenesReporte.flatMap((o) => o.estrategias))];
+const multi = [
+  { clave: 'clientes', nombre: 'Clientes', icono: 'user' },
+  { clave: 'empresas', nombre: 'Empresas', icono: 'building' },
+  { clave: 'sindicatos', nombre: 'Sindicatos', icono: 'handshake' },
+  { clave: 'grupos', nombre: 'Grupos', icono: 'grid' },
+  { clave: 'comisionistas', nombre: 'Comisionistas', icono: 'percent' },
+  { clave: 'ejecutivos', nombre: 'Ejecutivos', icono: 'briefcase' },
+  { clave: 'estrategias', nombre: 'Estrategias', icono: 'branch' },
+  { clave: 'entrega', nombre: 'Entrega', icono: 'wallet' },
+] as const;
 const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const sel = [fieldClass, 'h-9 text-[0.8125rem]'];
 const selChico = 'h-8 cursor-pointer rounded-md border border-line bg-panel px-2 text-xs text-fg-2 scheme-dark outline-none transition hover:border-line-strong focus-visible:border-brand-ring';
@@ -48,24 +55,47 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
               <option>MXN</option><option>USD</option>
             </select>
           </label>
-          <details data-filtros class="group/f sm:relative">
-            <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
-              <Icon name="sliders" size={15} />
-              Filtros avanzados
-              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
-            </summary>
-            <div class="absolute top-full right-0 z-30 mt-2 grid gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-[30rem] sm:grid-cols-2">
-              <label class={labelClass}><span>Estatus</span><select data-f="estatus" class:list={sel}><option value="">Todos</option>{Object.entries(estatusReporte).map(([k, e]) => <option value={k}>{e.plural}</option>)}</select></label>
-              <label class={labelClass}><span>Grupo</span><select data-f="grupo" class:list={sel}><option value="">Todos</option>{grupos.map((g) => <option>{g}</option>)}</select></label>
-              <label class={labelClass}><span>Estrategia</span><select data-f="estrategia" class:list={sel}><option value="">Todas</option>{usadas.map((e) => <option value={e}>{colorEstrategia[e]?.nombre ?? e}</option>)}</select></label>
-              <label class={labelClass}><span>Ejecutivo</span><select data-f="ejecutivo" class:list={sel}><option value="">Todos</option>{ejecutivos.map((e) => <option>{e}</option>)}</select></label>
-              <label class={labelClass}><span>Desde</span><input type="date" data-f="desde" class:list={[sel, 'scheme-dark']} /></label>
-              <label class={labelClass}><span>Hasta</span><input type="date" data-f="hasta" class:list={[sel, 'scheme-dark']} /></label>
-              <button type="button" data-quitar-filtros class="cursor-pointer justify-self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar filtros</button>
-            </div>
-          </details>
+          <button type="button" data-filtros-btn aria-expanded="false" aria-controls="filtros-panel" class:list={[botonBarra, 'aria-expanded:border-brand/60 aria-expanded:text-fg']}>
+            <Icon name="sliders" size={15} />
+            Filtros avanzados
+            <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+          </button>
         </div>
 
+        <!-- Filtros avanzados (los de NORIA): cada lista deja elegir uno o varios -->
+        <section id="filtros-panel" data-filtros-panel hidden aria-label="Filtros avanzados" class:list={[tarjeta, 'relative z-30 shrink-0 p-3']}>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-4 2xl:grid-cols-8">
+            {
+              multi.map((m) => (
+                <div data-ms={m.clave} class="relative flex min-w-0 flex-col gap-1">
+                  <span id={`ms-${m.clave}`} class="text-xs font-medium text-fg-2">{m.nombre}</span>
+                  <button type="button" data-ms-btn aria-haspopup="true" aria-expanded="false" aria-labelledby={`ms-${m.clave} ms-${m.clave}-v`} class="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-line bg-field px-2.5 text-left text-[0.8125rem] text-fg transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-brand-ring aria-expanded:border-brand-ring data-[activo=true]:border-brand/60 data-[activo=true]:bg-brand-tint">
+                    <Icon name={m.icono} size={14} class="shrink-0 text-muted" />
+                    <span id={`ms-${m.clave}-v`} data-ms-valor class="min-w-0 flex-1 truncate">Todos</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted"><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
+                  <div data-ms-pop hidden class="absolute top-full left-0 z-40 mt-1 flex max-h-80 w-72 flex-col overflow-hidden rounded-xl border border-line-strong bg-panel shadow-2xl shadow-black/60">
+                    <div class="shrink-0 border-b border-line-soft p-2">
+                      <input type="search" data-ms-buscar autocomplete="off" placeholder={`Buscar ${m.nombre.toLowerCase()}…`} aria-label={`Buscar ${m.nombre.toLowerCase()}`} class="h-8 w-full rounded-md border border-line bg-field px-2.5 text-xs text-fg outline-none focus:border-brand-ring" />
+                    </div>
+                    <ul data-ms-lista class="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-1"></ul>
+                    <div class="flex shrink-0 items-center justify-between border-t border-line-soft px-3 py-2 text-xs">
+                      <span data-ms-cuenta class="text-muted"></span>
+                      <button type="button" data-ms-limpiar class="cursor-pointer font-semibold text-brand-soft hover:underline">Todos</button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            }
+            <label class:list={[labelClass, 'col-span-1 lg:col-span-1']}><span>Fecha desde</span><input type="date" data-f="desde" class:list={[sel, 'scheme-dark']} /></label>
+            <label class:list={[labelClass, 'col-span-1 lg:col-span-1']}><span>Fecha hasta</span><input type="date" data-f="hasta" class:list={[sel, 'scheme-dark']} /></label>
+            <label class:list={[labelClass, 'col-span-1 lg:col-span-1']}><span>Estatus</span><select data-f="estatus" class:list={sel}><option value="">Todos los estatus</option>{Object.entries(estatusReporte).map(([k, e]) => <option value={k}>{e.plural}</option>)}</select></label>
+            <div class="flex items-end gap-3 col-span-1">
+              <p data-filtros-resumen class="m-0 flex-1 pb-2 text-[0.6875rem] text-muted"></p>
+              <button type="button" data-quitar-filtros class="cursor-pointer pb-2 text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar filtros</button>
+            </div>
+          </div>
+        </section>
         <!-- Los 8 totales de NORIA, en una franja -->
         <ul aria-label="Totales" class:list={[tarjeta, 'm-0 grid shrink-0 list-none grid-cols-2 divide-line-soft p-0 sm:grid-cols-4 xl:grid-cols-8 xl:divide-x']}>
           {
@@ -114,13 +144,15 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
         </section>
 
         <!-- Tabla -->
-        <section aria-labelledby="tabla-titulo" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
-          <div class="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft px-4 py-2">
+        <section data-lista aria-labelledby="tabla-titulo" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft px-4 py-1.5">
             <h2 id="tabla-titulo" data-t-cuenta class="m-0 text-[0.8125rem] font-semibold"></h2>
-            <p data-t-nota class="m-0 text-[0.6875rem] text-muted"></p>
+            <p data-t-nota class="m-0 min-w-0 flex-1 text-[0.6875rem] text-muted"></p>
+            <VistaSelector />
           </div>
           <div class="overflow-auto escritorio:min-h-0 escritorio:flex-1">
-            <table class="w-full min-w-[68rem] border-collapse text-[0.8125rem]">
+            <div data-vistas hidden class="escritorio:h-full"></div>
+            <table data-vista-lista class="w-full min-w-[68rem] border-collapse text-[0.8125rem]">
               <thead>
                 <tr>
                   <th class={enc}>#</th>
@@ -160,20 +192,35 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
         </div>
         <div class={drawerCuerpo}>
           <div class={drawerResumen}>
-            <section aria-label="Total" class="rounded-xl border border-line bg-well p-4">
-              <p class="m-0 text-[0.6875rem] text-muted">Total ingresado</p>
-              <p data-f-total class="m-0 text-2xl font-semibold tracking-tight tabular-nums"></p>
-              <p data-f-excluida hidden class="m-0 mt-1 text-[0.6875rem] text-muted">No cuenta en los totales ni en la gráfica.</p>
+            <section aria-label="Totales de la orden">
+              <h3 class={subtitulo}><span data-f-moneda></span></h3>
+              <dl data-f-totales class="m-0 grid grid-cols-2 gap-2"></dl>
+              <p data-f-excluida hidden class="m-0 mt-2 text-[0.6875rem] text-muted">Orden cancelada o rechazada: no cuenta en los totales ni en la gráfica.</p>
             </section>
-            <section aria-labelledby="f-datos">
-              <h3 id="f-datos" class={subtitulo}><Icon name="doc" size={14} />Orden</h3>
-              <dl data-f-datos class={datosCaja}></dl>
+            <section aria-labelledby="f-entrada">
+              <h3 id="f-entrada" class={subtitulo}><Icon name="arrows" size={14} />Entrada</h3>
+              <div data-f-entrada class="rounded-lg border border-line bg-well px-3 py-2.5 text-xs"></div>
+            </section>
+            <section aria-labelledby="f-recorrido">
+              <h3 id="f-recorrido" class={subtitulo}><Icon name="branch" size={14} />Recorrido</h3>
+              <ol data-f-recorrido class="m-0 flex list-none flex-col gap-1.5 p-0"></ol>
             </section>
           </div>
           <div class={drawerLista}>
-            <div class="flex min-h-11 shrink-0 items-center border-b border-line-soft px-5"><h3 class:list={[subtitulo, 'mb-0']}><Icon name="percent" size={14} />Comisiones y dispersión</h3></div>
-            <div class:list={[drawerPanel, 'flex flex-col gap-3']}>
-              <dl data-f-montos class={datosCaja}></dl>
+            <div class:list={[drawerPanel, 'flex flex-col gap-4']}>
+              <section aria-labelledby="f-estrategias">
+                <h3 id="f-estrategias" class={subtitulo}><Icon name="grid" size={14} />Estrategias</h3>
+                <div data-f-estrategias class="flex flex-col divide-y divide-line-soft rounded-lg border border-line bg-well px-3 text-xs"></div>
+              </section>
+              <section aria-labelledby="f-salidas">
+                <h3 id="f-salidas" class={subtitulo}><Icon name="upload" size={14} />Salidas</h3>
+                <dl data-f-salidas class={datosCaja}></dl>
+              </section>
+              <section aria-labelledby="f-reparto">
+                <h3 id="f-reparto" class={subtitulo}><Icon name="scale" size={14} />Reparto del dinero <span data-f-cuadra></span></h3>
+                <p class="m-0 mb-2 text-[0.6875rem] text-muted">A quién corresponde el dinero. Los pagos confirmados y pendientes se consultan en cada beneficiario.</p>
+                <dl data-f-reparto class={datosCaja}></dl>
+              </section>
               <a data-f-ver href="/orden" class:list={[botonPrimario, 'mt-auto self-end no-underline']}><Icon name="arrow-up-right" size={16} />Ver orden</a>
             </div>
           </div>
@@ -186,8 +233,11 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
 </Layout>
 
 <script>
-  import { q } from '../../lib/ui';
-  import { avisar, cerrables, coincide } from '../../lib/directorio';
+  import { q, qa } from '../../lib/ui';
+  import { rutaOrden } from '../../lib/rutas';
+  import { avisar, cerrables, coincide, formatoClabe, selectorVista } from '../../lib/directorio';
+  import { pintarVista } from '../../lib/vistas';
+  import { contrapartesDirectorio, gruposDirectorio } from '../../data/contrapartes';
   import { esc, chip, dato } from '../../lib/listaTesoreria';
   import { fechaCorta } from '../../data/tesoreria';
   import { colorEstrategia } from '../../data/inicio';
@@ -205,20 +255,112 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
   const buscar = q<HTMLInputElement>('[data-buscar]');
   const moneda = q<HTMLSelectElement>('[data-moneda]');
   const f = (k: string) => q<HTMLSelectElement | HTMLInputElement>(`[data-f="${k}"]`);
-  const filtros = ['estatus', 'grupo', 'estrategia', 'ejecutivo', 'desde', 'hasta'].map(f);
-  function filtradas() {
+  const filtros = ['estatus', 'desde', 'hasta'].map(f);
+  // Listas de elección múltiple: de qué sale cada valor de una orden
+  const valores: Record<string, (o: OrdenReporte) => (string | undefined)[]> = {
+    clientes: (o) => [o.origen],
+    empresas: (o) => [o.destino, ...(o.tramos ?? []).map((t) => t.empresa)],
+    sindicatos: (o) => [o.sindicato],
+    grupos: (o) => [o.grupo],
+    comisionistas: (o) => (o.comisionistas ?? []).map((c) => c.nombre),
+    ejecutivos: (o) => [o.ejecutivo],
+    estrategias: (o) => o.estrategias,
+    entrega: (o) => [o.entrega],
+  };
+  const etiqueta = (clave: string, v: string) => (clave === 'estrategias' ? (colorEstrategia[v]?.nombre ?? v) : v);
+  const elegidos: Record<string, Set<string>> = Object.fromEntries(Object.keys(valores).map((k) => [k, new Set<string>()]));
+  const pasaMulti = (o: OrdenReporte, salvo = '') => Object.entries(elegidos).every(([k, set]) => k === salvo || !set.size || valores[k](o).some((v) => v && set.has(v)));
+  const pasaResto = (o: OrdenReporte) => {
     const t = buscar.value.trim();
-    return ordenes.filter(
-      (o) =>
-        o.moneda === moneda.value &&
-        (!t || coincide(t, [o.orden, o.origen, o.ejecutivo])) &&
-        (!f('estatus').value || o.estatus === f('estatus').value) &&
-        (!f('grupo').value || o.grupo === f('grupo').value) &&
-        (!f('estrategia').value || o.estrategias.includes(f('estrategia').value)) &&
-        (!f('ejecutivo').value || o.ejecutivo === f('ejecutivo').value) &&
-        (!f('desde').value || o.fecha >= f('desde').value) &&
-        (!f('hasta').value || o.fecha <= f('hasta').value),
+    return (
+      o.moneda === moneda.value &&
+      (!t || coincide(t, [o.orden, o.origen, o.ejecutivo])) &&
+      (!f('estatus').value || o.estatus === f('estatus').value) &&
+      (!f('desde').value || o.fecha >= f('desde').value) &&
+      (!f('hasta').value || o.fecha <= f('hasta').value)
     );
+  };
+  function filtradas() {
+    return ordenes.filter((o) => pasaResto(o) && pasaMulti(o));
+  }
+
+  // ---------- Panel de filtros avanzados ----------
+  const btnFiltros = q('[data-filtros-btn]');
+  const panel = q('[data-filtros-panel]');
+  btnFiltros.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    btnFiltros.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  const cerrarPops = (salvo?: Element) => {
+    for (const ms of qa<HTMLElement>('[data-ms]')) {
+      if (ms === salvo) continue;
+      q('[data-ms-pop]', ms).hidden = true;
+      q('[data-ms-btn]', ms).setAttribute('aria-expanded', 'false');
+    }
+  };
+  function pintarOpciones(ms: HTMLElement) {
+    const clave = ms.dataset.ms!;
+    const t = q<HTMLInputElement>('[data-ms-buscar]', ms).value.trim();
+    // Cuántas órdenes tendría cada opción con los demás filtros puestos
+    const base = ordenes.filter((o) => pasaResto(o) && pasaMulti(o, clave));
+    const cuenta = new Map<string, number>();
+    for (const o of ordenes) for (const v of valores[clave](o)) if (v && !cuenta.has(v)) cuenta.set(v, 0);
+    for (const o of base) for (const v of new Set(valores[clave](o))) if (v) cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
+    const set = elegidos[clave];
+    const lista = [...cuenta.entries()]
+      .filter(([v]) => !t || coincide(t, [etiqueta(clave, v)]))
+      .sort((a, b) => Number(set.has(b[0])) - Number(set.has(a[0])) || b[1] - a[1] || etiqueta(clave, a[0]).localeCompare(etiqueta(clave, b[0]), 'es'));
+    q('[data-ms-lista]', ms).innerHTML = lista.length
+      ? lista
+          .map(
+            ([v, n]) =>
+              `<li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-white/[0.04] ${n || set.has(v) ? 'text-fg' : 'text-muted'}"><input type="checkbox" value="${esc(v)}" ${set.has(v) ? 'checked' : ''} class="size-3.5 accent-brand" /><span class="min-w-0 flex-1 truncate">${esc(etiqueta(clave, v))}</span><span class="text-[0.6875rem] text-muted tabular-nums">${n}</span></label></li>`,
+          )
+          .join('')
+      : `<li class="px-3 py-6 text-center text-xs text-muted">Sin coincidencias.</li>`;
+    q('[data-ms-cuenta]', ms).textContent = set.size ? `${set.size} ${set.size === 1 ? 'elegido' : 'elegidos'}` : 'Todos';
+  }
+  function pintarBoton(ms: HTMLElement) {
+    const clave = ms.dataset.ms!;
+    const set = elegidos[clave];
+    const btn = q('[data-ms-btn]', ms);
+    btn.dataset.activo = String(set.size > 0);
+    q('[data-ms-valor]', ms).textContent = !set.size ? 'Todos' : set.size === 1 ? etiqueta(clave, [...set][0]) : `${set.size} elegidos`;
+  }
+  for (const ms of qa<HTMLElement>('[data-ms]')) {
+    const pop = q('[data-ms-pop]', ms);
+    const btn = q('[data-ms-btn]', ms);
+    btn.addEventListener('click', () => {
+      const abrir = pop.hidden;
+      cerrarPops();
+      if (!abrir) return;
+      pop.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      // Que no se salga por la derecha
+      pop.style.left = '';
+      pop.style.right = '';
+      if (ms.getBoundingClientRect().left + 288 > innerWidth - 8) pop.style.right = '0';
+      else pop.style.left = '0';
+      q<HTMLInputElement>('[data-ms-buscar]', ms).value = '';
+      pintarOpciones(ms);
+      q<HTMLInputElement>('[data-ms-buscar]', ms).focus();
+    });
+    q('[data-ms-buscar]', ms).addEventListener('input', () => pintarOpciones(ms));
+    q('[data-ms-lista]', ms).addEventListener('change', (e) => {
+      const cb = e.target as HTMLInputElement;
+      const set = elegidos[ms.dataset.ms!];
+      if (cb.checked) set.add(cb.value);
+      else set.delete(cb.value);
+      pintarBoton(ms);
+      q('[data-ms-cuenta]', ms).textContent = set.size ? `${set.size} ${set.size === 1 ? 'elegido' : 'elegidos'}` : 'Todos';
+      render();
+    });
+    q('[data-ms-limpiar]', ms).addEventListener('click', () => {
+      elegidos[ms.dataset.ms!].clear();
+      pintarBoton(ms);
+      pintarOpciones(ms);
+      render();
+    });
   }
 
   // ---------- Totales ----------
@@ -238,6 +380,20 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     const c = colorEstrategia[e];
     return `<span class="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[0.6875rem] whitespace-nowrap text-fg-2"><span aria-hidden="true" class="size-1.5 rounded-full bg-current ${c?.texto ?? 'text-muted'}"></span>${esc(c?.nombre ?? e)}</span>`;
   };
+  const vistaActual = selectorVista(() => render(), 'flujo:vista:reporte-ordenes');
+  const tarjetaOrden = (o: OrdenReporte) => {
+    const fuera = excluida(o);
+    return `<span class="flex items-center gap-2"><span class="font-mono text-xs font-semibold text-fg">${esc(o.orden)}</span><span class="ml-auto">${chip(estatusReporte[o.estatus])}</span></span>
+      <span class="min-w-0"><span class="block truncate text-[0.8125rem] font-medium text-fg" title="${esc(o.origen)}">${esc(o.origen)}</span><span class="block truncate text-xs text-muted" title="${esc(o.destino)}">→ ${esc(o.destino)}</span></span>
+      <span class="flex items-baseline justify-between gap-2"><span class="text-base font-semibold tabular-nums ${fuera ? 'text-muted line-through decoration-muted/60' : 'text-fg'}">${dinero(o.total)}</span><span class="text-[0.6875rem] text-muted tabular-nums">Com. ${dinero(o.comGlobal)}</span></span>
+      <span class="flex flex-wrap gap-1">${o.estrategias.map(estrategiaChip).join('')}</span>
+      <span class="mt-auto truncate text-[0.6875rem] text-muted">${fechaCorta(o.fecha)} · ${esc(o.grupo)} · ${esc(o.ejecutivo)}</span>`;
+  };
+  const miniOrden = (o: OrdenReporte) =>
+    `<span class="flex items-center justify-between gap-2"><span class="font-mono text-xs font-semibold text-fg">${esc(o.orden)}</span><span class="text-xs font-semibold tabular-nums ${excluida(o) ? 'text-muted line-through' : 'text-fg'}">${dinero(o.total)}</span></span>
+     <span class="truncate text-xs text-fg-2">${esc(o.origen)}</span>
+     <span class="truncate text-[0.6875rem] text-muted">${fechaCorta(o.fecha)} · ${esc(o.ejecutivo)}</span>`;
+
   function tabla(lista: OrdenReporte[]) {
     const fuera = lista.filter(excluida).length;
     q('[data-t-cuenta]').textContent = `${lista.length} ${lista.length === 1 ? 'orden' : 'órdenes'}`;
@@ -262,14 +418,26 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
         </tr>`;
       })
       .join('');
+    const vista = vistaActual();
+    q('[data-vista-lista]').hidden = vista !== 'lista' || !lista.length;
+    pintarVista({
+      caja: q('[data-vistas]'),
+      vista,
+      items: lista,
+      id: (o) => o.orden,
+      etiqueta: (o) => `Ver detalle de la orden ${o.orden}`,
+      tarjeta: tarjetaOrden,
+      mini: miniOrden,
+      columnas: (Object.keys(estatusReporte) as (keyof typeof estatusReporte)[]).map((k) => ({ titulo: estatusReporte[k].plural, punto: estatusReporte[k].punto, es: (o: OrdenReporte) => o.estatus === k })),
+    });
     q('[data-vacio]').hidden = lista.length > 0;
     q('[data-vacio-texto]').textContent = buscar.value.trim()
       ? `No hay órdenes que coincidan con “${buscar.value.trim()}”.`
       : `No hay órdenes en ${moneda.value} con estos filtros.`;
   }
-  filas.addEventListener('click', (e) => {
-    const tr = (e.target as HTMLElement).closest<HTMLElement>('[data-orden]');
-    if (tr) abrir(tr.dataset.orden!);
+  q('[data-lista]').addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-orden], [data-vistas] [data-id]');
+    if (el) abrir(el.dataset.orden ?? el.dataset.id!);
   });
 
   // ---------- Gráfica ----------
@@ -400,7 +568,8 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     totales(lista);
     tabla(lista);
     dibujar(lista);
-    const n = filtros.filter((x) => x.value).length;
+    const n = filtros.filter((x) => x.value).length + Object.values(elegidos).filter((x) => x.size).length;
+    q('[data-filtros-resumen]').textContent = n ? `${lista.length} ${lista.length === 1 ? 'orden' : 'órdenes'} con ${n} ${n === 1 ? 'filtro' : 'filtros'}` : '';
     const marca = q('[data-filtros-n]');
     marca.hidden = !n;
     marca.textContent = String(n);
@@ -410,6 +579,8 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
   for (const el of [gIndicador, gAnio, gMes]) el.addEventListener('change', () => dibujar(filtradas()));
   const limpiar = () => {
     for (const x of filtros) x.value = '';
+    for (const set of Object.values(elegidos)) set.clear();
+    for (const ms of qa<HTMLElement>('[data-ms]')) pintarBoton(ms);
     buscar.value = '';
     render();
   };
@@ -421,34 +592,105 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
       e.preventDefault();
       buscar.focus();
     }
-    if (e.key === 'Escape') q<HTMLDetailsElement>('[data-filtros]').open = false;
+    if (e.key === 'Escape') cerrarPops();
   });
   document.addEventListener('click', (e) => {
-    const d = q<HTMLDetailsElement>('[data-filtros]');
-    if (d.open && !d.contains(e.target as Node)) d.open = false;
+    const dentro = (e.target as Element).closest('[data-ms]');
+    cerrarPops(dentro ?? undefined);
   });
 
   // ---------- Detalle ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
   cerrables(ficha);
+  const grupoPct = (g: string) => gruposDirectorio.find((x) => x.nombre.toLowerCase() === g.toLowerCase())?.comision ?? 1.5;
+  const cuentaDe = (empresa: string) => contrapartesDirectorio.find((c) => c.nombre === empresa)?.cuentas.find((x) => x.activa !== false);
+  const cent = (n: number) => Math.round(n * 100) / 100;
+  /** El desglose que NORIA muestra al abrir la flechita del renglón */
+  function desglose(o: OrdenReporte) {
+    const subtotal = cent(o.total / 1.16);
+    const retorno = cent(o.total - o.comGlobal);
+    const cadena = Math.min(o.comEmpresa, cent((subtotal * grupoPct(o.grupo)) / 100));
+    const factura = Math.min(o.comEmpresa, cent(subtotal * 0.02));
+    const n = o.estrategias.length || 1;
+    const porEstrategia = o.estrategias.map((e) => ({ e, monto: cent(retorno / n), empresa: cent((o.comEmpresa - factura) / n), comisionista: cent(o.comComisionistas / n) }));
+    const efectivo = o.estrategias.includes('efectivo') ? cent((o.comEmpresa - factura) / n) : 0;
+    const repartido = cent(retorno + o.comGlobal);
+    return { subtotal, retorno, cadena, factura, porEstrategia, efectivo, repartido, utilidad: cent(o.comEmpresa - cadena), diferencia: cent(o.total - repartido) };
+  }
+
   function abrir(num: string) {
     const o = ordenes.find((x) => x.orden === num)!;
+    const d = desglose(o);
+    const m = (n: number) => `${dinero(n)} ${o.moneda}`;
     q('[data-f-orden]').textContent = o.orden;
     q('[data-f-estatus]').innerHTML = chip(estatusReporte[o.estatus]);
-    q('[data-f-sub]').textContent = `${fechaCorta(o.fecha)} · ${o.ejecutivo}`;
-    q('[data-f-total]').textContent = `${dinero(o.total)} ${o.moneda}`;
+    q('[data-f-sub]').textContent = `${fechaCorta(o.fecha)} · ${o.origen} · ${o.ejecutivo}`;
+    q('[data-f-moneda]').textContent = o.moneda;
     q('[data-f-excluida]').hidden = !excluida(o);
-    const d = q('[data-f-datos]');
-    d.replaceChildren();
-    dato(d, 'Origen', o.origen);
-    dato(d, 'Destino', o.destino);
-    dato(d, 'Grupo', o.grupo);
-    dato(d, 'Ejecutivo', o.ejecutivo);
-    dato(d, 'Estrategias', o.estrategias.map((e) => colorEstrategia[e]?.nombre ?? e).join(', ') || '—');
-    const m = q('[data-f-montos]');
-    m.replaceChildren();
-    for (const { clave, nombre } of indicadores.slice(1)) dato(m, nombre, dinero(o[clave]));
-    q<HTMLAnchorElement>('[data-f-ver]').href = `/orden?orden=${encodeURIComponent(o.orden)}`;
+    const tarjetaMonto = (t: string, v: number, clase = 'text-fg', nota = '', borde = 'border-line') =>
+      `<div class="rounded-lg border ${borde} bg-well px-3 py-2"><dt class="text-[0.6875rem] text-muted uppercase">${t}</dt><dd class="m-0 text-sm font-semibold tabular-nums ${clase}">${m(v)}</dd>${nota ? `<dd class="m-0 text-[0.6875rem] text-muted">${nota}</dd>` : ''}</div>`;
+    q('[data-f-totales]').innerHTML = [
+      tarjetaMonto('Total ingresado', o.total),
+      tarjetaMonto('Subtotal', d.subtotal, 'text-fg', 'Sin IVA'),
+      tarjetaMonto('Com. global', o.comGlobal, 'text-brand-soft', `${((o.comGlobal / (o.total || 1)) * 100).toFixed(2)}% del total`, 'border-brand/50'),
+      tarjetaMonto('Com. empresa', o.comEmpresa, 'text-ok-fg', o.comComisionistas ? `+ ${m(o.comComisionistas)} comisionistas` : 'Total', 'border-ok/40'),
+      `<div class="col-span-2">${tarjetaMonto('Retorno al cliente', d.retorno, 'text-sky-fg text-base', '', 'border-sky/50')}</div>`,
+    ].join('');
+
+    const cta = cuentaDe(o.destino);
+    q('[data-f-entrada]').innerHTML = `
+      <div class="flex items-start justify-between gap-3"><span class="text-fg-2">Recibido en <strong class="font-semibold text-fg">${esc(o.destino)}</strong>${cta ? ` · ${esc(cta.banco)} · CLABE ${formatoClabe(cta.clabe)} (${cta.moneda ?? o.moneda})` : ' · <span class="text-muted">cuenta no registrada</span>'}</span><span class="shrink-0 font-semibold tabular-nums text-fg">${m(o.total)}</span></div>
+      <div class="mt-2 flex justify-between gap-3 border-t border-line-soft pt-2"><span class="text-fg-2">${o.entrega === 'Efectivo' ? 'Depósito en efectivo' : 'Transferencia SPEI'}</span><span class="tabular-nums text-fg-2">${m(o.total)}</span></div>`;
+
+    let de = o.destino;
+    q('[data-f-recorrido]').innerHTML = o.tramos?.length
+      ? o.tramos
+          .map((t) => {
+            const li = `<li class="rounded-lg border border-line bg-well px-3 py-2 text-xs"><p class="m-0 text-fg">${esc(de)} <span class="text-muted">→</span> <strong class="font-semibold">${esc(t.empresa)}</strong></p><p class="m-0 mt-0.5 text-[0.6875rem] text-muted">Comisión de paso ${m(t.comision)} · neto ${m(t.volumen)}</p></li>`;
+            de = t.empresa;
+            return li;
+          })
+          .join('')
+      : '<li class="rounded-lg border border-dashed border-line-strong px-3 py-3 text-xs text-muted">Sin traslados: el dinero se queda en la empresa destino.</li>';
+
+    q('[data-f-estrategias]').innerHTML =
+      `<div class="flex justify-between gap-3 py-2"><span class="text-fg-2">Factura inicial <span class="text-muted">· base subtotal</span></span><span class="font-semibold text-ok-fg tabular-nums">${m(d.factura)}</span></div>` +
+      (d.porEstrategia.length
+        ? d.porEstrategia
+            .map(
+              (x) =>
+                `<div class="py-2"><div class="flex items-center justify-between gap-3"><span class="flex items-center gap-2 text-fg">${esc(colorEstrategia[x.e]?.nombre ?? x.e)} ${estrategiaChip(x.e)}</span><span class="font-semibold tabular-nums text-fg">${m(x.monto)}</span></div><p class="m-0 mt-0.5 text-[0.6875rem] text-muted">Empresa ${m(x.empresa)} · Comisionista ${m(x.comisionista)}</p></div>`,
+            )
+            .join('')
+        : '<p class="m-0 py-2 text-muted">Sin estrategias registradas.</p>');
+
+    const sal = q('[data-f-salidas]');
+    sal.replaceChildren();
+    if (o.dispersado) dato(sal, 'Dispersado al cliente', m(o.dispersado));
+    dato(sal, 'Resguardo', m(Math.max(0, cent(d.retorno - o.dispersado))));
+    dato(sal, 'Utilidad restante', m(Math.max(0, d.utilidad)));
+
+    const rep = q('[data-f-reparto]');
+    rep.replaceChildren();
+    for (const [t, v] of [
+      ['Total de la orden', o.total],
+      ['Retorno calculado al cliente', d.retorno],
+      ['Comisión grupo / cadena', d.cadena],
+      ['ADEMEX disponible después de cadena', Math.max(0, d.utilidad)],
+      ['Neto de todos los comisionistas', o.comComisionistas],
+      ['Kuspit', 0],
+      ['Comisión efectivo', d.efectivo],
+      ['Costos adicionales', o.comAdicionales],
+      ['Costos de canal', 0],
+      ['Compra de tarjetas', 0],
+      ['Total repartido', d.repartido],
+      ['Diferencia depósito − reparto', d.diferencia],
+    ] as [string, number][])
+      dato(rep, t, m(v));
+    const cuadra = Math.abs(d.diferencia) < 0.01;
+    q('[data-f-cuadra]').innerHTML = `<span class="ml-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold normal-case ${cuadra ? 'bg-ok/10 text-ok-fg' : 'bg-danger/10 text-danger-fg'}">${cuadra ? 'Cuadra' : 'No cuadra'}</span>`;
+
+    q<HTMLAnchorElement>('[data-f-ver]').href = rutaOrden(o.orden);
     if (!ficha.open) ficha.showModal();
     q<HTMLElement>('[data-cerrar]', ficha).focus();
   }

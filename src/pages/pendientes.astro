@@ -1,0 +1,520 @@
+---
+/**
+ * Pendientes de aprobación (en NORIA: menú "Pendientes").
+ * Igual que NORIA:
+ * - "Por aprobar": Total pendientes, Monto total y Prioridad; Órdenes en revisión ("Revisar" abre el resumen
+ *   de la orden), Solicitudes de financiamiento y Depósitos de efectivo ("Aprobar").
+ * - "Solicitudes de autorización": Pendientes e Historial; "Eliminar orden" con firma del coordinador y
+ *   después del administrador, Aprobar o Rechazar.
+ * Cambia la forma: se ve en lista, cuadrícula o kanban (el mismo selector que Tesorería; se recuerda), búsqueda, filtro por tipo, orden,
+ * cuántos días lleva esperando cada cosa, y la orden de cada solicitud abre su resumen.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import Aviso from '../components/directorio/Aviso.astro';
+import VistaSelector from '../components/directorio/VistaSelector.astro';
+import { tarjeta, ancho, campoBusqueda, grupoSegmentos, segmento, conteo } from '../components/directorio/estilos';
+
+const kpis = [
+  { clave: 'total', titulo: 'Total pendientes', nota: 'Elementos por revisar', icono: 'clock', texto: 'text-violet-fg', fondo: 'bg-violet-bg' },
+  { clave: 'monto', titulo: 'Monto total', nota: 'En aprobaciones', icono: 'dollar', texto: 'text-ok-fg', fondo: 'bg-ok/10' },
+  { clave: 'prioridad', titulo: 'Prioridad', nota: 'Órdenes en revisión y financiamientos', icono: 'trending', texto: 'text-warn-fg', fondo: 'bg-warn/10' },
+] as const;
+const tipos = [
+  { valor: '', nombre: 'Todo' },
+  { valor: 'orden', nombre: 'Órdenes' },
+  { valor: 'fin', nombre: 'Financiamientos' },
+  { valor: 'dep', nombre: 'Depósitos' },
+] as const;
+const pestana =
+  '-mb-px inline-flex cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 py-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-selected:border-brand aria-selected:text-fg';
+const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
+---
+
+<Layout title="Pendientes de aprobación · NORIA" description="Vista consolidada de elementos pendientes.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex min-w-0 items-center gap-3']}>
+        <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-bg text-violet-fg"><Icon name="clock" size={18} /></span>
+        <div class="min-w-0">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Pendientes de aprobación</h1>
+          <p class="m-0 text-xs text-muted">Vista consolidada de elementos pendientes.</p>
+        </div>
+      </div>
+      <div class:list={[ancho, 'mt-3 flex flex-wrap items-end gap-x-3 border-b border-line-soft']}>
+        <div role="tablist" aria-label="Pendientes" class="flex gap-1">
+          <button type="button" role="tab" data-tab="aprobar" aria-selected="true" class={pestana}><Icon name="check-square" size={15} />Por aprobar <span data-n-aprobar class={conteo}></span></button>
+          <button type="button" role="tab" data-tab="autorizacion" aria-selected="false" class={pestana}><Icon name="shield" size={15} />Solicitudes de autorización <span data-n-autorizacion class="rounded-full bg-warn/15 px-1.5 text-[0.6875rem] font-semibold text-warn-fg tabular-nums"></span></button>
+        </div>
+        <span class="flex-1"></span>
+        <div class="mb-1.5"><VistaSelector /></div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <!-- Por aprobar -->
+      <div data-panel="aprobar" class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <ul class="m-0 grid shrink-0 list-none gap-3 p-0 sm:grid-cols-3">
+          {
+            kpis.map((k) => (
+              <li class:list={[tarjeta, 'flex items-center gap-3 px-4 py-3']}>
+                <div class="min-w-0 flex-1">
+                  <p class="m-0 text-xs text-muted">{k.titulo}</p>
+                  <p data-kpi={k.clave} class:list={['m-0 truncate text-2xl font-bold tracking-tight tabular-nums', k.texto]} />
+                  <p class="m-0 truncate text-[0.6875rem] text-muted">{k.nota}</p>
+                </div>
+                <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg', k.fondo, k.texto]}><Icon name={k.icono} size={18} /></span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative w-full sm:w-72">
+            <span class="sr-only">Buscar</span>
+            <Icon name="search" size={15} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar="aprobar" autocomplete="off" placeholder="# orden, cliente o referencia" class:list={[campoBusqueda, 'h-9 text-xs']} />
+          </label>
+          <fieldset class="m-0 border-0 p-0">
+            <legend class="sr-only">Tipo</legend>
+            <span class:list={[grupoSegmentos, 'h-9']}>
+              {
+                tipos.map((t) => (
+                  <label class={segmento}>
+                    <input type="radio" name="tipo" value={t.valor} checked={t.valor === ''} class="sr-only" />
+                    {t.nombre}
+                    <span data-n-tipo={t.valor} class={conteo} />
+                  </label>
+                ))
+              }
+            </span>
+          </fieldset>
+          <span class="flex-1"></span>
+          <label class="flex items-center gap-1.5 text-xs text-muted">Orden
+            <select data-orden class="h-9 cursor-pointer rounded-md border border-line bg-panel px-2 text-xs text-fg-2 scheme-dark">
+              <option value="antiguas">Más antiguas primero</option>
+              <option value="recientes">Más recientes primero</option>
+              <option value="monto">Mayor monto</option>
+            </select>
+          </label>
+        </div>
+        <div data-contenido="aprobar" class={contenido}></div>
+      </div>
+
+      <!-- Solicitudes de autorización -->
+      <div data-panel="autorizacion" hidden class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <fieldset data-subtabs class="m-0 border-0 p-0">
+            <legend class="sr-only">Mostrar</legend>
+            <span class:list={[grupoSegmentos, 'h-9']}>
+              <label class:list={[segmento, 'gap-1.5']}><input type="radio" name="sub" value="pendientes" checked class="sr-only" /><Icon name="clock" size={14} />Pendientes<span data-n-sub="pendientes" class={conteo}></span></label>
+              <label class:list={[segmento, 'gap-1.5']}><input type="radio" name="sub" value="historial" class="sr-only" /><Icon name="file" size={14} />Historial<span data-n-sub="historial" class={conteo}></span></label>
+            </span>
+          </fieldset>
+          <label class="relative w-full sm:w-72">
+            <span class="sr-only">Buscar</span>
+            <Icon name="search" size={15} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar="autorizacion" autocomplete="off" placeholder="# orden o persona" class:list={[campoBusqueda, 'h-9 text-xs']} />
+          </label>
+          <span class="flex-1"></span>
+          <p class="m-0 text-[0.6875rem] text-muted">Cada solicitud la firma primero el coordinador y después el administrador.</p>
+        </div>
+        <div data-contenido="autorizacion" class={contenido}></div>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../lib/ui';
+  import { coincide, avisar } from '../lib/directorio';
+  import { confirmar } from '../lib/confirmar';
+  import { esc } from '../lib/listaTesoreria';
+  import { rutaOrden } from '../lib/rutas';
+  import { leerFinanciamientos } from '../lib/almacen';
+  import {
+    ordenesEnRevision,
+    depositosEfectivo,
+    autorizacionesEjemplo,
+    estadosAutorizacion,
+    DIAS_PRIORIDAD,
+    CLAVE_AUTORIZACIONES,
+    CLAVE_DEPOSITOS_APROBADOS,
+    CLAVE_VISTA,
+    type SolicitudAutorizacion,
+    type EstadoAutorizacion,
+  } from '../data/pendientesAprobacion';
+
+  type Vista = 'lista' | 'tarjetas' | 'kanban';
+  type Tipo = 'orden' | 'fin' | 'dep';
+  /** Quien usa la pantalla (el del menú lateral) */
+  const YO = 'Paola Felix';
+  const hoy = new Date('2026-12-21T12:00:00');
+
+  // ---------- Formato ----------
+  const dinero = (n: number, m = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency: m }).format(n);
+  const fecha = (f: string) => f.slice(0, 10).split('-').reverse().join('/');
+  const fechaHora = (f: string) =>
+    new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(f)).replace('.', '');
+  const dias = (f: string) => Math.max(0, Math.floor((hoy.getTime() - new Date(`${f.slice(0, 10)}T12:00:00`).getTime()) / 864e5));
+  const chipDias = (f: string) => {
+    const d = dias(f);
+    return `<span class="shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap ${d > DIAS_PRIORIDAD ? 'bg-warn/10 text-warn-fg' : 'bg-white/[0.05] text-muted'}" title="Lleva ${d} ${d === 1 ? 'día' : 'días'} esperando">${d === 0 ? 'Hoy' : `Hace ${d} ${d === 1 ? 'día' : 'días'}`}</span>`;
+  };
+  const svg = (d: string, t = 14) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICONOS = {
+    ojo: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    escudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    dolar: '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+    billete: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    paloma: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    tache: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+  };
+  const boton = 'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold no-underline transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-50';
+  const btnAzul = `${boton} bg-brand text-white hover:bg-brand-soft`;
+  const btnVerde = `${boton} bg-green-600 text-white hover:bg-green-500`;
+  const btnRojo = `${boton} bg-danger/10 text-danger hover:bg-danger/20`;
+
+  // ---------- Estado guardado ----------
+  function leerJson<T>(clave: string, base: T): T {
+    try {
+      const s = localStorage.getItem(clave);
+      if (s) return JSON.parse(s) as T;
+    } catch {}
+    return structuredClone(base);
+  }
+  let autorizaciones = leerJson<SolicitudAutorizacion[]>(CLAVE_AUTORIZACIONES, autorizacionesEjemplo);
+  const depAprobados = new Set(leerJson<string[]>(CLAVE_DEPOSITOS_APROBADOS, []));
+  const guardarAut = () => localStorage.setItem(CLAVE_AUTORIZACIONES, JSON.stringify(autorizaciones));
+  let vista = (localStorage.getItem(CLAVE_VISTA) as Vista | null) ?? 'lista';
+
+  // ---------- Por aprobar: todo en un mismo formato ----------
+  interface Item {
+    tipo: Tipo;
+    clave: string;
+    buscar: string[];
+    monto: number;
+    fecha: string;
+    /** Renglón de arriba y de abajo (lista) */
+    linea1: string;
+    linea2: string;
+    /** Tarjeta: código, cliente y datos */
+    codigo: string;
+    cliente: string;
+    moneda: string;
+    datos: string;
+    accion: string;
+  }
+  const secciones: { tipo: Tipo; titulo: string; icono: string; cabeza: string; insignia: string; punto: string; vacio: string }[] = [
+    { tipo: 'orden', titulo: 'Órdenes en revisión', icono: ICONOS.doc, cabeza: 'bg-sky/5 text-sky-fg', insignia: 'bg-sky/15', punto: 'bg-sky', vacio: 'No hay órdenes en revisión.' },
+    { tipo: 'fin', titulo: 'Solicitudes de financiamiento', icono: ICONOS.dolar, cabeza: 'bg-warn/5 text-warn-fg', insignia: 'bg-warn/15', punto: 'bg-warn', vacio: 'No hay solicitudes de financiamiento.' },
+    { tipo: 'dep', titulo: 'Depósitos de efectivo', icono: ICONOS.billete, cabeza: 'bg-ok/5 text-ok-fg', insignia: 'bg-ok/15', punto: 'bg-ok', vacio: 'No hay depósitos por aprobar.' },
+  ];
+  const oc = (o: string) => `<span class="font-mono font-semibold text-fg">OC #${esc(o)}</span>`;
+  const sep = '<span class="text-muted/60"> · </span>';
+  const fuerte = (s: string) => `<span class="font-semibold text-fg-2 tabular-nums">${s}</span>`;
+
+  function itemsPorAprobar(): Item[] {
+    const eliminadas = new Set(autorizaciones.filter((a) => a.estado === 'ejecutado').map((a) => a.orden));
+    const ordenes: Item[] = ordenesEnRevision
+      .filter((o) => !eliminadas.has(o.orden))
+      .map((o) => ({
+        tipo: 'orden',
+        clave: o.orden,
+        buscar: [o.orden, o.cliente, o.ejecutivo],
+        monto: o.monto,
+        fecha: o.enviado,
+        linea1: `${oc(o.orden)}${sep}<span class="text-fg-2">${esc(o.cliente)}</span>`,
+        linea2: `Monto: ${fuerte(dinero(o.monto, o.moneda))}${sep}Enviado: ${fecha(o.enviado)}${sep}${esc(o.ejecutivo)}`,
+        codigo: oc(o.orden),
+        cliente: o.cliente,
+        moneda: o.moneda,
+        datos: `Enviado ${fecha(o.enviado)} por ${esc(o.ejecutivo)}`,
+        accion: `<a href="${rutaOrden(o.orden)}" class="${btnAzul}">${svg(ICONOS.ojo)}Revisar</a>`,
+      }));
+    const fins: Item[] = leerFinanciamientos()
+      .filter((f) => f.situacion === 'solicitado')
+      .map((f) => ({
+        tipo: 'fin',
+        clave: f.orden,
+        buscar: [f.orden, f.cliente, f.solicitadoPor ?? '', f.grupo],
+        monto: f.monto,
+        fecha: f.creado,
+        linea1: `${oc(f.orden)}${sep}<span class="text-fg-2">${esc(f.cliente)}</span>`,
+        linea2: `Monto: ${fuerte(`${dinero(f.monto, f.moneda)} ${f.moneda}`)}${sep}Solicitado: ${fecha(f.creado)}${f.solicitadoPor ? `${sep}${esc(f.solicitadoPor)}` : ''}${sep}${esc(f.grupo)}`,
+        codigo: oc(f.orden),
+        cliente: f.cliente,
+        moneda: f.moneda,
+        datos: `Solicitado ${fecha(f.creado)}${f.solicitadoPor ? ` por ${esc(f.solicitadoPor)}` : ''} · ${esc(f.grupo)}`,
+        accion: `<a href="/tesoreria/financiamientos?orden=${encodeURIComponent(f.orden)}" class="${btnAzul}" title="Abre la solicitud para aprobarla y asignar el sindicato">${svg(ICONOS.escudo)}Aprobar</a>`,
+      }));
+    const deps: Item[] = depositosEfectivo
+      .filter((d) => !depAprobados.has(d.id))
+      .map((d) => ({
+        tipo: 'dep',
+        clave: d.id,
+        buscar: [d.referencia, d.cliente, d.proceso ?? ''],
+        monto: d.monto,
+        fecha: d.fecha,
+        linea1: `<span class="font-semibold text-fg tabular-nums">${dinero(d.monto, d.moneda)} ${d.moneda}</span>${sep}<span class="text-fg-2">Ref: <span class="font-mono">${esc(d.referencia)}</span></span>`,
+        linea2: `Proceso: ${d.proceso ? `OC #${esc(d.proceso)}` : 'sin orden'}${sep}Cliente: ${esc(d.cliente)}${sep}Fecha: ${fecha(d.fecha)}`,
+        codigo: `<span class="font-mono text-fg-2" title="${esc(d.referencia)}">Ref ${esc(d.referencia)}</span>`,
+        cliente: d.cliente,
+        moneda: d.moneda,
+        datos: `${d.proceso ? `OC #${esc(d.proceso)}` : 'Sin orden'} · ${fecha(d.fecha)}`,
+        accion: `<button type="button" data-aprobar-dep="${d.id}" class="${btnAzul}">${svg(ICONOS.escudo)}Aprobar</button>`,
+      }));
+    return [...ordenes, ...fins, ...deps];
+  }
+
+  const renglon = (i: Item) => `<li class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 transition hover:bg-white/[0.02]">
+      <div class="min-w-0 flex-1">
+        <p class="m-0 truncate text-[0.8125rem]">${i.linea1}</p>
+        <p class="m-0 truncate text-[0.6875rem] text-muted">${i.linea2}</p>
+      </div>
+      ${chipDias(i.fecha)}${i.accion}
+    </li>`;
+  const tarjetaItem = (i: Item, punto: string) => `<li class="flex flex-col gap-2 rounded-xl border border-line-soft bg-panel-hi/40 p-3.5 transition hover:border-line">
+      <div class="flex min-w-0 items-center gap-2 text-[0.8125rem]"><span aria-hidden="true" class="size-1.5 shrink-0 rounded-full ${punto}"></span><span class="min-w-0 flex-1 truncate">${i.codigo}</span>${chipDias(i.fecha)}</div>
+      <p class="m-0 truncate text-xs text-fg-2" title="${esc(i.cliente)}">${esc(i.cliente)}</p>
+      <p class="m-0 text-lg font-bold tracking-tight text-fg tabular-nums">${dinero(i.monto, i.moneda)} <span class="text-[0.6875rem] font-medium text-muted">${i.moneda}</span></p>
+      <p class="m-0 truncate text-[0.6875rem] text-muted">${i.datos}</p>
+      <div class="mt-auto flex pt-1 [&>*]:flex-1">${i.accion}</div>
+    </li>`;
+  const cabeza = (titulo: string, icono: string, n: number, clases: string, insignia: string) =>
+    `<h2 class="m-0 flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] font-semibold ${clases}">${svg(icono, 15)}${titulo}<span class="rounded-full ${insignia} px-1.5 text-[0.6875rem] tabular-nums">${n}</span></h2>`;
+  const vacio = (t: string) => `<p class="m-0 px-4 py-8 text-center text-xs text-muted">${t}</p>`;
+
+  function renderAprobar() {
+    const t = q<HTMLInputElement>('[data-buscar="aprobar"]').value.trim();
+    const tipo = q<HTMLInputElement>('input[name="tipo"]:checked').value as Tipo | '';
+    const orden = q<HTMLSelectElement>('[data-orden]').value;
+    const todos = itemsPorAprobar();
+
+    // Indicadores y conteos (de todo lo pendiente, sin filtros)
+    q('[data-kpi="total"]').textContent = String(todos.length);
+    q('[data-kpi="monto"]').textContent = dinero(todos.reduce((a, i) => a + i.monto, 0));
+    q('[data-kpi="prioridad"]').textContent = String(todos.filter((i) => i.tipo !== 'dep').length);
+    q('[data-n-aprobar]').textContent = String(todos.length);
+    q('[data-n-tipo=""]').textContent = String(todos.length);
+    for (const s of secciones) q(`[data-n-tipo="${s.tipo}"]`).textContent = String(todos.filter((i) => i.tipo === s.tipo).length);
+
+    const l = todos
+      .filter((i) => !t || coincide(t, i.buscar))
+      .sort((a, b) => (orden === 'monto' ? b.monto - a.monto : orden === 'recientes' ? b.fecha.localeCompare(a.fecha) : a.fecha.localeCompare(b.fecha)));
+    const visibles = secciones.filter((s) => !tipo || s.tipo === tipo);
+    const caja = q('[data-contenido="aprobar"]');
+    const de = (s: (typeof secciones)[number]) => l.filter((i) => i.tipo === s.tipo);
+    const sinCoincidencias = t && !visibles.some((s) => de(s).length);
+
+    if (sinCoincidencias) {
+      caja.innerHTML = `<div class="grid h-full place-items-center rounded-xl border border-dashed border-line-strong px-4 py-12 text-center text-sm text-fg-2">Nada coincide con “${esc(t)}”.</div>`;
+      return;
+    }
+    if (vista === 'kanban') {
+      caja.innerHTML = `<div class="flex h-full snap-x gap-3 overflow-x-auto">${visibles
+        .map((s) => {
+          const xs = de(s);
+          return `<section class="flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-line bg-panel escritorio:w-auto escritorio:min-w-0 escritorio:flex-1">${cabeza(s.titulo, s.icono, xs.length, s.cabeza, s.insignia)}
+            ${xs.length ? `<ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5">${xs.map((i) => tarjetaItem(i, s.punto)).join('')}</ul>` : vacio(s.vacio)}</section>`;
+        })
+        .join('')}</div>`;
+      return;
+    }
+    const cuerpo = (s: (typeof secciones)[number], xs: Item[]) =>
+      !xs.length
+        ? vacio(s.vacio)
+        : vista === 'tarjetas'
+          ? `<ul class="m-0 grid list-none gap-2.5 p-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">${xs.map((i) => tarjetaItem(i, s.punto)).join('')}</ul>`
+          : `<ul class="m-0 list-none divide-y divide-line-soft p-0">${xs.map(renglon).join('')}</ul>`;
+    caja.innerHTML = `<div class="flex h-full flex-col gap-3 overflow-y-auto overscroll-contain">${visibles
+      .filter((s) => !t || de(s).length)
+      .map((s) => `<section class="shrink-0 overflow-hidden rounded-xl border border-line bg-panel">${cabeza(s.titulo, s.icono, de(s).length, s.cabeza, s.insignia)}${cuerpo(s, de(s))}</section>`)
+      .join('')}</div>`;
+  }
+
+  // ---------- Solicitudes de autorización ----------
+  const pendiente = (a: SolicitudAutorizacion) => a.estado === 'coordinador' || a.estado === 'administrador';
+  const firma = (rol: string, f?: { por: string; fecha: string }) =>
+    f ? `<span>${rol}: <span class="text-fg-2">${esc(f.por)}</span> (${fechaHora(f.fecha)})</span>` : '';
+
+  function datosAut(a: SolicitudAutorizacion) {
+    const e = estadosAutorizacion[a.estado];
+    const filas = [
+      `<span>Solicitado por: <span class="text-fg-2">${esc(a.solicitadoPor)}</span></span>`,
+      `<span>Fecha: <span class="text-fg-2">${fechaHora(a.fecha)}</span></span>`,
+      firma('Coordinador', a.coordinador),
+      firma('Administrador', a.administrador),
+      a.rechazo ? `<span>Rechazó: <span class="text-fg-2">${esc(a.rechazo.por)}</span> (${fechaHora(a.rechazo.fecha)})</span>` : '',
+    ].filter(Boolean);
+    const acciones = pendiente(a)
+      ? `<button type="button" data-aut-aprobar="${a.id}" class="${btnVerde}" title="Firmar como ${a.estado === 'coordinador' ? 'coordinador' : 'administrador'}">${svg(ICONOS.paloma)}Aprobar</button><button type="button" data-aut-rechazar="${a.id}" class="${btnRojo}">${svg(ICONOS.tache)}Rechazar</button>`
+      : '';
+    const encabezado = `<p class="m-0 flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold text-fg">${esc(a.tipo)}<span class="rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${e.chip}">${e.nombre}</span></p>
+      <a href="${rutaOrden(a.orden)}" class="w-fit font-mono text-sm text-fg no-underline hover:text-brand-soft hover:underline">«OC #${esc(a.orden)}»</a>`;
+    return { filas, acciones, encabezado };
+  }
+  const renglonAut = (a: SolicitudAutorizacion) => {
+    const { filas, acciones, encabezado } = datosAut(a);
+    return `<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-white/[0.02]">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">${encabezado}
+        <p class="m-0 flex flex-wrap gap-x-6 gap-y-0.5 text-[0.6875rem] text-muted">${filas.join('')}</p>
+      </div>
+      ${acciones ? `<div class="flex gap-2">${acciones}</div>` : ''}
+    </li>`;
+  };
+  const tarjetaAut = (a: SolicitudAutorizacion) => {
+    const { filas, acciones, encabezado } = datosAut(a);
+    return `<li class="flex flex-col gap-1.5 rounded-xl border border-line-soft bg-panel-hi/40 p-3.5 transition hover:border-line">${encabezado}
+      <div class="flex flex-col gap-0.5 text-[0.6875rem] text-muted">${filas.join('')}</div>
+      ${acciones ? `<div class="mt-auto flex gap-2 pt-1.5 [&>*]:flex-1">${acciones}</div>` : ''}
+    </li>`;
+  };
+
+  function renderAutorizacion() {
+    const t = q<HTMLInputElement>('[data-buscar="autorizacion"]').value.trim();
+    const sub = q<HTMLInputElement>('input[name="sub"]:checked').value;
+    const pend = autorizaciones.filter(pendiente);
+    q('[data-n-autorizacion]').textContent = String(pend.length);
+    q('[data-n-autorizacion]').hidden = !pend.length;
+    q('[data-n-sub="pendientes"]').textContent = String(pend.length);
+    q('[data-n-sub="historial"]').textContent = String(autorizaciones.length - pend.length);
+    q('[data-subtabs]').hidden = vista === 'kanban';
+
+    const l = autorizaciones
+      .filter((a) => !t || coincide(t, [a.orden, a.solicitadoPor, a.coordinador?.por ?? '', a.administrador?.por ?? '']))
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const caja = q('[data-contenido="autorizacion"]');
+
+    if (vista === 'kanban') {
+      const cols: { estado: EstadoAutorizacion; cabeza: string; insignia: string }[] = [
+        { estado: 'coordinador', cabeza: 'text-warn-fg', insignia: 'bg-warn/15' },
+        { estado: 'administrador', cabeza: 'text-violet-fg', insignia: 'bg-violet-bg' },
+        { estado: 'ejecutado', cabeza: 'text-ok-fg', insignia: 'bg-ok/15' },
+        { estado: 'rechazado', cabeza: 'text-danger', insignia: 'bg-danger/15' },
+      ];
+      caja.innerHTML = `<div class="flex h-full snap-x gap-3 overflow-x-auto">${cols
+        .map((c) => {
+          const xs = l.filter((a) => a.estado === c.estado);
+          return `<section class="flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-line bg-panel escritorio:w-auto escritorio:min-w-0 escritorio:flex-1">
+            <h2 class="m-0 flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] font-semibold ${c.cabeza}">${estadosAutorizacion[c.estado].columna}<span class="rounded-full ${c.insignia} px-1.5 text-[0.6875rem] tabular-nums">${xs.length}</span></h2>
+            ${xs.length ? `<ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5">${xs.map(tarjetaAut).join('')}</ul>` : vacio('Nada aquí.')}</section>`;
+        })
+        .join('')}</div>`;
+      return;
+    }
+    const xs = l.filter((a) => (sub === 'pendientes' ? pendiente(a) : !pendiente(a)));
+    const nada = t ? `Nada coincide con “${esc(t)}”.` : sub === 'pendientes' ? 'No hay solicitudes por autorizar.' : 'Todavía no hay solicitudes resueltas.';
+    caja.innerHTML = `<div class="h-full overflow-y-auto overscroll-contain ${vista === 'lista' ? 'rounded-xl border border-line bg-panel' : ''}">${
+      !xs.length
+        ? vacio(nada)
+        : vista === 'tarjetas'
+          ? `<ul class="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2 xl:grid-cols-3">${xs.map(tarjetaAut).join('')}</ul>`
+          : `<ul class="m-0 list-none divide-y divide-line-soft p-0">${xs.map(renglonAut).join('')}</ul>`
+    }</div>`;
+  }
+
+  const render = () => {
+    renderAprobar();
+    renderAutorizacion();
+  };
+
+  // ---------- Acciones ----------
+  document.addEventListener('click', async (ev) => {
+    const el = ev.target as HTMLElement;
+    const dep = el.closest<HTMLElement>('[data-aprobar-dep]');
+    if (dep) {
+      const d = depositosEfectivo.find((x) => x.id === dep.dataset.aprobarDep)!;
+      const ok = await confirmar({
+        titulo: 'Aprobar depósito de efectivo',
+        mensaje: 'El depósito queda aprobado y sale de pendientes.',
+        aceptar: 'Aprobar',
+        tono: 'normal',
+        detalle: [
+          ['Monto', `${dinero(d.monto, d.moneda)} ${d.moneda}`],
+          ['Referencia', d.referencia],
+          ['Cliente', d.cliente],
+          ['Fecha', fecha(d.fecha)],
+        ],
+      });
+      if (!ok) return;
+      depAprobados.add(d.id);
+      localStorage.setItem(CLAVE_DEPOSITOS_APROBADOS, JSON.stringify([...depAprobados]));
+      render();
+      avisar('Depósito aprobado.');
+      return;
+    }
+    const ap = el.closest<HTMLElement>('[data-aut-aprobar]');
+    const re = el.closest<HTMLElement>('[data-aut-rechazar]');
+    if (!ap && !re) return;
+    const id = ap ? ap.dataset.autAprobar : re!.dataset.autRechazar;
+    const a = autorizaciones.find((x) => x.id === id)!;
+    const detalle: [string, string][] = [
+      ['Orden', `OC #${a.orden}`],
+      ['Solicitado por', a.solicitadoPor],
+      ['Fecha', fechaHora(a.fecha)],
+    ];
+    if (a.coordinador) detalle.push(['Coordinador', a.coordinador.por]);
+    const ahora = { por: YO, fecha: new Date().toISOString() };
+    if (ap) {
+      const comoCoord = a.estado === 'coordinador';
+      const ok = await confirmar({
+        titulo: `Aprobar: eliminar la OC #${a.orden}`,
+        mensaje: comoCoord
+          ? 'Firmas como coordinador. Después falta la firma del administrador para que se elimine.'
+          : 'Firmas como administrador. Con esta firma la orden se elimina.',
+        aceptar: comoCoord ? 'Aprobar como coordinador' : 'Aprobar y eliminar',
+        tono: comoCoord ? 'normal' : 'peligro',
+        detalle,
+      });
+      if (!ok) return;
+      if (comoCoord) {
+        a.coordinador = ahora;
+        a.estado = 'administrador';
+      } else {
+        a.administrador = ahora;
+        a.estado = 'ejecutado';
+      }
+      avisar(comoCoord ? 'Aprobada como coordinador; falta el administrador.' : `La OC #${a.orden} se eliminó.`);
+    } else {
+      const ok = await confirmar({
+        titulo: `Rechazar: eliminar la OC #${a.orden}`,
+        mensaje: 'La solicitud se cierra y la orden no se elimina.',
+        aceptar: 'Rechazar solicitud',
+        tono: 'peligro',
+        detalle,
+      });
+      if (!ok) return;
+      a.rechazo = ahora;
+      a.estado = 'rechazado';
+      avisar('Solicitud rechazada.');
+    }
+    guardarAut();
+    render();
+  });
+
+  // ---------- Controles ----------
+  for (const b of qa<HTMLElement>('[data-tab]'))
+    b.addEventListener('click', () => {
+      for (const x of qa<HTMLElement>('[data-tab]')) x.setAttribute('aria-selected', String(x === b));
+      for (const p of qa<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== b.dataset.tab;
+    });
+  for (const r of qa<HTMLInputElement>('input[name="vista"]')) {
+    r.checked = r.value === vista;
+    r.addEventListener('change', () => {
+      vista = r.value as Vista;
+      localStorage.setItem(CLAVE_VISTA, vista);
+      render();
+    });
+  }
+  for (const r of qa('input[name="tipo"], input[name="sub"]')) r.addEventListener('change', render);
+  for (const i of qa('[data-buscar]')) i.addEventListener('input', render);
+  q('[data-orden]').addEventListener('change', render);
+  addEventListener('storage', () => {
+    autorizaciones = leerJson<SolicitudAutorizacion[]>(CLAVE_AUTORIZACIONES, autorizacionesEjemplo);
+    render();
+  });
+  render();
+</script>

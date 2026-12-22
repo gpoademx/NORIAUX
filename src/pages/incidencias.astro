@@ -1,0 +1,750 @@
+---
+/**
+ * Incidencias (en NORIA: menú "Incidencias"): fallas del sistema reportadas por todo el equipo.
+ * Igual que NORIA: búsqueda por folio, módulo u orden; Activas, Abiertas, En revisión, Resueltas, Cerradas y
+ * Todas con su conteo; cada incidencia con folio, estado, tipo, prioridad, módulo · qué no se puede hacer,
+ * descripción, responsable, órdenes, quién la reportó y cuándo. "Reportar incidencia" con los mismos campos y
+ * el documento base (pegar, arrastrar o elegir). El detalle: responsable de Tecnología, Pasar a revisión /
+ * Marcar resuelta, incidencias parecidas, sugerencia del asistente, órdenes vinculadas, evidencias, pruebas de
+ * resolución, personas enteradas y seguimiento con comentarios.
+ * Cambia la forma: lista, cuadrícula o kanban por estado; el detalle en dos columnas (la incidencia a la
+ * izquierda, la conversación a la derecha); la lista se desplaza dentro de su caja en lugar de paginar.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import Aviso from '../components/directorio/Aviso.astro';
+import VistaSelector from '../components/directorio/VistaSelector.astro';
+import { fieldClass, labelClass } from '../components/field';
+import { tarjeta, ancho, campoBusqueda, grupoSegmentos, segmento, conteo, botonPrimario, botonSecundario, cerrar, drawer, drawerCaja, drawerAncho, subtitulo } from '../components/directorio/estilos';
+import { estadosInc, tiposInc, prioridadesInc, modulosInc } from '../data/incidencias';
+
+const filtros = [
+  { valor: 'activas', nombre: 'Activas' },
+  ...Object.entries(estadosInc).map(([k, e]) => ({ valor: k, nombre: e.plural })),
+  { valor: 'todas', nombre: 'Todas' },
+];
+const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
+---
+
+<Layout title="Incidencias · NORIA" description="Fallas del sistema reportadas por todo el equipo.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
+        <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-danger/10 text-danger"><Icon name="lifebuoy" size={18} /></span>
+        <div class="min-w-0 flex-1">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Incidencias</h1>
+          <p class="m-0 text-xs text-muted">Fallas del sistema reportadas por todo el equipo.</p>
+        </div>
+        <button type="button" data-reportar class={botonPrimario}><Icon name="plus" size={16} />Reportar incidencia</button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <label class="relative min-w-0 flex-[1_1_18rem]">
+            <span class="sr-only">Buscar incidencia</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar autocomplete="off" placeholder="Buscar por folio, módulo u orden" class={campoBusqueda} />
+          </label>
+          <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0">
+            <legend class="sr-only">Estado</legend>
+            <span class:list={[grupoSegmentos, 'max-w-full overflow-x-auto']}>
+              {
+                filtros.map((f) => (
+                  <label class={segmento}>
+                    <input type="radio" name="estado" value={f.valor} checked={f.valor === 'activas'} class="sr-only" />
+                    {f.nombre}
+                    <span data-cuenta={f.valor} class={conteo} />
+                  </label>
+                ))
+              }
+            </span>
+          </fieldset>
+          <span class="ml-auto"></span>
+          <VistaSelector />
+        </div>
+
+        <section data-lista aria-label="Incidencias" class:list={[tarjeta, 'flex min-h-96 flex-col overflow-hidden escritorio:min-h-0 escritorio:flex-1']}>
+          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <ul data-filas class="m-0 list-none divide-y divide-line-soft p-0"></ul>
+            <div data-vistas hidden class="escritorio:h-full"></div>
+            <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+              <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="lifebuoy" size={20} /></span>
+              <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
+            </div>
+          </div>
+          <p data-pie class="m-0 shrink-0 border-t border-line-soft bg-panel-hi px-4 py-2 text-xs text-muted"></p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Reportar incidencia -->
+    <dialog data-nueva aria-labelledby="nueva-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
+      <form data-form-nueva method="dialog" class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="nueva-titulo" class="m-0 text-base font-semibold">Reportar incidencia</h2>
+            <p class="m-0 text-xs text-muted">Describe la falla del sistema para darle seguimiento.</p>
+          </div>
+          <button type="button" data-cerrar-nueva aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
+        </div>
+        <div class="grid min-h-0 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2">
+          <label class={labelClass}><span>Módulo <span class="text-danger">*</span></span>
+            <select data-n="modulo" required class={fieldClass}><option value="">Selecciona…</option>{Object.keys(modulosInc).map((m) => <option>{m}</option>)}</select>
+          </label>
+          <label class={labelClass}><span>¿Qué no puedes hacer? <span class="text-danger">*</span></span>
+            <select data-n="accion" required disabled class:list={[fieldClass, 'disabled:opacity-60']}><option value="">Selecciona primero un módulo…</option></select>
+          </label>
+          <label class={labelClass}><span>Tipo de incidencia <span class="text-danger">*</span></span>
+            <select data-n="tipo" class={fieldClass}>{tiposInc.map((t) => <option>{t}</option>)}</select>
+          </label>
+          <label class={labelClass}><span>Prioridad <span class="text-danger">*</span></span>
+            <select data-n="prioridad" class={fieldClass}>{Object.keys(prioridadesInc).map((p) => <option selected={p === 'Media'}>{p}</option>)}</select>
+          </label>
+          <label class:list={[labelClass, 'sm:col-span-2']}><span>Descripción del problema <span class="text-danger">*</span></span>
+            <textarea data-n="descripcion" rows="4" required placeholder="Qué intentabas hacer, qué pasó y el mensaje que apareció." class:list={[fieldClass, 'h-auto resize-y py-2']}></textarea>
+            <span class="text-[0.6875rem] font-normal text-muted">El sistema registra automáticamente tu usuario, correo y la fecha y hora del reporte.</span>
+          </label>
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <span class="text-xs font-medium text-fg-2">Órdenes con el problema</span>
+            <div data-ordenes-de="nueva"></div>
+          </div>
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <span class="text-xs font-medium text-fg-2">Documento base (capturas o PDF)</span>
+            <div data-zona="nueva"></div>
+            <span class="text-[0.6875rem] text-muted">Puedes agregar más archivos después, desde el detalle de la incidencia.</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-line-soft px-5 py-3.5">
+          <span data-falta class="mr-auto text-xs text-muted"></span>
+          <button type="button" data-cerrar-nueva class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-enviar-nueva disabled class:list={[botonPrimario, 'disabled:cursor-not-allowed disabled:opacity-50']}>Reportar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Detalle -->
+    <dialog data-ficha aria-labelledby="ficha-titulo" class:list={[drawer, drawerAncho]}>
+      <div class={drawerCaja}>
+        <div class="flex items-start gap-3 px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="ficha-titulo" class="m-0 truncate text-base font-semibold"></h2>
+            <p data-f-accion class="m-0 text-xs text-muted"></p>
+          </div>
+          <button type="button" data-cerrar-ficha aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
+        </div>
+        <div class="grid min-h-0 flex-1 border-t border-line-soft max-md:overflow-y-auto md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <!-- La incidencia -->
+          <div class="flex flex-col gap-4 border-line-soft p-5 max-md:border-b md:min-h-0 md:overflow-y-auto md:border-r">
+            <div data-f-chips class="flex flex-wrap items-center gap-1.5 text-xs text-muted"></div>
+            <p data-f-descripcion class="m-0 text-[0.8125rem] leading-relaxed whitespace-pre-line text-fg"></p>
+            <div data-f-acciones class="flex flex-wrap gap-2"></div>
+
+            <div class={caja}>
+              <p class="m-0 flex items-center gap-2 text-[0.8125rem]"><Icon name="user" size={15} class="text-muted" />Responsable de Tecnología: <span data-f-responsable class="font-semibold"></span></p>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                <label class="min-w-0 flex-1"><span class="sr-only">Asignar o reasignar a</span><select data-f-asignar class:list={[fieldClass, 'h-9 text-[0.8125rem]']}></select></label>
+                <button type="button" data-f-guardar-resp disabled class:list={[botonSecundario, 'h-9 disabled:cursor-not-allowed disabled:opacity-50']}>Guardar responsable</button>
+              </div>
+              <p data-f-resp-nota class="m-0 mt-1.5 text-[0.6875rem] text-muted"></p>
+            </div>
+
+            <div>
+              <h3 class={subtitulo}><Icon name="link" size={14} />Órdenes vinculadas</h3>
+              <div data-ordenes-de="ficha"></div>
+            </div>
+
+            <div>
+              <h3 class={subtitulo}><Icon name="file" size={14} />Evidencias</h3>
+              <div class="flex flex-col gap-3">
+                <div class={caja}>
+                  <p class="m-0 mb-2 text-[0.8125rem] font-semibold">Evidencia del problema</p>
+                  <div data-zona="evidencias"></div>
+                </div>
+                <div class={caja}>
+                  <p class="m-0 mb-2 text-[0.8125rem] font-semibold">Pruebas de resolución</p>
+                  <div data-zona="pruebas"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class={caja}>
+              <p class="m-0 flex items-center gap-2 text-[0.8125rem] font-semibold"><Icon name="search" size={14} class="text-muted" />Incidencias parecidas</p>
+              <ul data-f-parecidas class="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-xs"></ul>
+            </div>
+            <div class="rounded-xl border border-violet-line/40 bg-violet-bg/30 p-3.5">
+              <div class="flex items-center gap-2">
+                <p class="m-0 flex flex-1 items-center gap-2 text-[0.8125rem] font-semibold text-violet-fg"><Icon name="star" size={14} />Sugerencia del asistente</p>
+                <button type="button" data-f-sugerir class="cursor-pointer rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-brand-ring">Sugerir resolución</button>
+              </div>
+              <p data-f-sugerencia hidden class="m-0 mt-2 text-xs text-fg-2"></p>
+            </div>
+          </div>
+
+          <!-- Conversación -->
+          <div class="flex flex-col md:min-h-0">
+            <div class="flex flex-col gap-4 p-5 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+              <div>
+                <h3 class={subtitulo}><Icon name="user" size={14} />Personas enteradas</h3>
+                <p class="m-0 mb-2 text-[0.6875rem] text-muted">Reciben correo al ser agregadas y ante comentarios, cambios de estado y reasignaciones. Pueden consultar y comentar la incidencia, sin adjuntar archivos ni cambiar su estado.</p>
+                <div data-f-enteradas class="mb-2 flex flex-wrap gap-1.5"></div>
+                <div class="relative">
+                  <Icon name="search" size={15} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                  <input type="search" data-f-buscar-persona autocomplete="off" placeholder="Buscar persona con cuenta…" class:list={[campoBusqueda, 'h-9 text-[0.8125rem]']} />
+                  <ul data-f-personas hidden class="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-56 list-none overflow-y-auto rounded-lg border border-line bg-panel-hi p-1 shadow-xl shadow-black/50"></ul>
+                </div>
+                <div class="mt-2 flex items-center justify-end gap-2">
+                  <span data-f-enteradas-estado class="text-[0.6875rem] text-muted">Sin cambios</span>
+                  <button type="button" data-f-guardar-enteradas disabled class:list={[botonSecundario, 'h-8 text-xs disabled:cursor-not-allowed disabled:opacity-50']}>Guardar personas enteradas</button>
+                </div>
+              </div>
+              <div>
+                <h3 class={subtitulo}><Icon name="message" size={14} />Seguimiento</h3>
+                <ol data-f-seguimiento class="m-0 flex list-none flex-col gap-2.5 border-l border-line-soft p-0 pl-3.5"></ol>
+              </div>
+            </div>
+            <form data-f-comentar class="flex shrink-0 items-end gap-2 border-t border-line-soft p-3.5">
+              <label class="min-w-0 flex-1"><span class="sr-only">Agregar comentario</span>
+                <textarea data-f-comentario rows="2" placeholder="Agregar comentario…" class:list={[fieldClass, 'h-auto resize-none py-2 text-[0.8125rem]']}></textarea>
+              </label>
+              <button type="submit" data-f-enviar disabled class:list={[botonPrimario, 'disabled:cursor-not-allowed disabled:opacity-50']}>Enviar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../lib/ui';
+  import { avisar, coincide, cerrables, selectorVista } from '../lib/directorio';
+  import { confirmar } from '../lib/confirmar';
+  import { esc, pedirArchivo } from '../lib/listaTesoreria';
+  import { pintarVista } from '../lib/vistas';
+  import { rutaOrden } from '../lib/rutas';
+  import { leerUsuarios } from '../lib/permisosDatos';
+  import { ordenesReporte } from '../data/reportes';
+  import {
+    estadosInc,
+    prioridadesInc,
+    modulosInc,
+    activa,
+    incidenciasEjemplo,
+    OTRA_ACCION,
+    DEPARTAMENTOS_TECNOLOGIA,
+    CLAVE_INCIDENCIAS,
+    type Incidencia,
+    type EstadoInc,
+    type ArchivoInc,
+    type PrioridadInc,
+  } from '../data/incidencias';
+
+  /** Quien usa la pantalla (el del menú lateral) */
+  const YO = 'Paola Felix';
+  const usuarios = leerUsuarios().filter((u) => u.activo);
+  const yo = usuarios.find((u) => u.nombre === YO);
+  const tecnologia = usuarios.filter((u) => DEPARTAMENTOS_TECNOLOGIA.includes(u.departamento));
+
+  // ---------- Datos ----------
+  function leer(): Incidencia[] {
+    try {
+      const s = localStorage.getItem(CLAVE_INCIDENCIAS);
+      if (s) return JSON.parse(s);
+    } catch {}
+    return structuredClone(incidenciasEjemplo);
+  }
+  let incidencias = leer();
+  function guardar() {
+    try {
+      localStorage.setItem(CLAVE_INCIDENCIAS, JSON.stringify(incidencias));
+    } catch {
+      // Sin espacio: se guardan sin las vistas previas de las imágenes
+      for (const i of incidencias) for (const a of [...i.evidencias, ...i.pruebas]) delete a.url;
+      localStorage.setItem(CLAVE_INCIDENCIAS, JSON.stringify(incidencias));
+    }
+  }
+  const ahora = () => new Date().toISOString();
+  const evento = (i: Incidencia, texto: string, comentario = false) => i.seguimiento.push({ fecha: ahora(), por: YO, texto, comentario });
+
+  // ---------- Formato ----------
+  const fechaHora = (f: string) =>
+    new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(f)).replace('.', '');
+  const tamano = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+  const chipBorde = (texto: string, clases: string) => `<span class="inline-flex shrink-0 items-center rounded-full border px-2 py-px text-[0.6875rem] font-medium whitespace-nowrap ${clases}">${esc(texto)}</span>`;
+  const chipEstado = (e: EstadoInc) => chipBorde(estadosInc[e].nombre, estadosInc[e].chip);
+  const chipTipo = (t: string) => chipBorde(t, 'border-line-strong text-fg-2');
+  const chipPrioridad = (p: PrioridadInc) => chipBorde(p, prioridadesInc[p]);
+  const chipOrden = (o: string) => `<span class="rounded bg-brand-tint px-1.5 py-px font-mono text-[0.6875rem] text-brand-soft">${esc(o)}</span>`;
+  const responsableTxt = (i: Incidencia) => (i.responsable ? esc(i.responsable) : 'Sin asignar');
+
+  // ---------- Lista ----------
+  const buscar = q<HTMLInputElement>('[data-buscar]');
+  const vistaActual = selectorVista(() => render(), 'flujo:vista:incidencias');
+  const filtro = () => q<HTMLInputElement>('input[name="estado"]:checked').value;
+  const pasa = (i: Incidencia, f: string) => f === 'todas' || (f === 'activas' ? activa(i.estado) : i.estado === f);
+
+  const renglon = (i: Incidencia) => `<li data-id="${i.folio}"><button type="button" data-ver aria-label="Ver incidencia ${i.folio}" class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring">
+      <span class="flex min-w-0 flex-wrap items-center gap-1.5"><span class="font-mono text-[0.6875rem] text-muted">${i.folio}</span>${chipEstado(i.estado)}${chipTipo(i.tipo)}${chipPrioridad(i.prioridad)}<span class="text-[0.8125rem] font-semibold text-fg">${esc(i.modulo)}</span><span class="truncate text-xs text-fg-2">· ${esc(i.accion)}</span></span>
+      <span class="row-span-2 self-center text-right text-[0.6875rem] text-muted"><span class="block text-fg-2">${esc(i.reporto)}</span>${fechaHora(i.fecha)}</span>
+      <span class="truncate text-xs text-fg-2">${esc(i.descripcion)}</span>
+      <span class="col-span-2 flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-muted">Responsable: <span class="${i.responsable ? 'text-fg-2' : ''}">${responsableTxt(i)}</span>${i.ordenes.map(chipOrden).join('')}${i.evidencias.length ? `<span>· ${i.evidencias.length} ${i.evidencias.length === 1 ? 'archivo' : 'archivos'}</span>` : ''}</span>
+    </button></li>`;
+  const tarjetaInc = (i: Incidencia) => `<span class="flex items-center gap-2"><span class="font-mono text-[0.6875rem] text-muted">${i.folio}</span><span class="ml-auto flex gap-1">${chipPrioridad(i.prioridad)}${chipEstado(i.estado)}</span></span>
+      <span class="text-[0.8125rem] font-semibold text-fg">${esc(i.modulo)} <span class="font-normal text-fg-2">· ${esc(i.accion)}</span></span>
+      <span class="line-clamp-3 text-xs text-fg-2">${esc(i.descripcion)}</span>
+      <span class="flex flex-wrap gap-1">${chipTipo(i.tipo)}${i.ordenes.map(chipOrden).join('')}</span>
+      <span class="mt-auto border-t border-line-soft pt-2 text-[0.6875rem] text-muted">${esc(i.reporto)} · ${fechaHora(i.fecha)}<span class="block">Responsable: ${responsableTxt(i)}</span></span>`;
+  const miniInc = (i: Incidencia) => `<span class="flex items-center gap-2"><span class="font-mono text-[0.6875rem] text-muted">${i.folio}</span><span class="ml-auto">${chipPrioridad(i.prioridad)}</span></span>
+      <span class="text-xs font-semibold text-fg">${esc(i.modulo)} <span class="font-normal text-fg-2">· ${esc(i.accion)}</span></span>
+      <span class="text-[0.6875rem] text-muted">${esc(i.reporto)} · ${fechaHora(i.fecha)}</span>`;
+
+  function render() {
+    const t = buscar.value.trim();
+    const vista = vistaActual();
+    const base = incidencias.filter((i) => !t || coincide(t, [i.folio, i.modulo, i.accion, i.descripcion, i.reporto, i.responsable ?? '', ...i.ordenes]));
+    for (const el of qa('[data-cuenta]')) {
+      const n = base.filter((i) => pasa(i, el.dataset.cuenta!)).length;
+      el.textContent = n ? String(n) : '';
+    }
+    q('[data-filtro-estado]').hidden = vista === 'kanban';
+    const lista = base.filter((i) => vista === 'kanban' || pasa(i, filtro())).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    q('[data-filas]').innerHTML = vista === 'lista' ? lista.map(renglon).join('') : '';
+    q('[data-filas]').hidden = vista !== 'lista';
+    pintarVista({
+      caja: q('[data-vistas]'),
+      vista,
+      items: lista,
+      id: (i) => i.folio,
+      etiqueta: (i) => `Ver incidencia ${i.folio}`,
+      tarjeta: tarjetaInc,
+      mini: miniInc,
+      columnas: (Object.keys(estadosInc) as EstadoInc[]).map((e) => ({ titulo: estadosInc[e].plural, punto: estadosInc[e].punto, es: (i: Incidencia) => i.estado === e })),
+    });
+    q('[data-vacio]').hidden = !!lista.length;
+    q('[data-vacio-texto]').textContent = t ? `Ninguna incidencia coincide con “${t}”.` : filtro() === 'activas' ? 'No hay incidencias activas. ¡Todo funciona!' : 'No hay incidencias en este estado.';
+    q('[data-pie]').innerHTML = `Mostrando <b class="text-fg-2">${lista.length}</b> de <b class="text-fg-2">${incidencias.length}</b> ${incidencias.length === 1 ? 'incidencia' : 'incidencias'}`;
+  }
+  buscar.addEventListener('input', render);
+  for (const r of qa('input[name="estado"]')) r.addEventListener('change', render);
+  q('[data-lista]').addEventListener('click', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    if (li) abrir(li.dataset.id!);
+  });
+
+  // ---------- Archivos (pegar, arrastrar o elegir) ----------
+  const ACEPTA = 'image/jpeg,image/png,application/pdf';
+  const valido = (f: File) => ['image/jpeg', 'image/png', 'application/pdf'].includes(f.type);
+  const leerArchivo = (f: File): Promise<ArchivoInc> =>
+    new Promise((resolve) => {
+      const base: ArchivoInc = { nombre: f.name || `captura-${Date.now()}.png`, tipo: f.type, tamano: f.size, fecha: ahora(), por: YO };
+      if (!f.type.startsWith('image/') || f.size > 400_000) return resolve(base);
+      const r = new FileReader();
+      r.onload = () => resolve({ ...base, url: String(r.result) });
+      r.onerror = () => resolve(base);
+      r.readAsDataURL(f);
+    });
+  const zonaHtml = (vacio: string) => `<p data-zona-vacio class="m-0 mb-2 text-[0.6875rem] text-muted">${vacio}</p>
+    <ul data-zona-lista class="m-0 mb-2 grid list-none grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 p-0"></ul>
+    <div data-soltar class="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-xs text-fg-2 transition data-[encima]:border-brand data-[encima]:bg-brand-tint">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" class="text-muted"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+      <span>Pega con <kbd class="rounded border border-line-strong px-1 font-sans text-[0.625rem]">Ctrl</kbd> / <kbd class="rounded border border-line-strong px-1 font-sans text-[0.625rem]">⌘</kbd> + <kbd class="rounded border border-line-strong px-1 font-sans text-[0.625rem]">V</kbd> o arrastra aquí</span>
+      <span class="text-muted">o <button type="button" data-elegir class="cursor-pointer text-brand-soft underline">elige desde una carpeta</button></span>
+      <span class="text-[0.6875rem] text-muted">Capturas JPG o PNG, o documentos PDF.</span>
+    </div>`;
+  const archivoHtml = (a: ArchivoInc, idx: number, quitar: boolean) => {
+    const vista = a.url
+      ? `<img src="${a.url}" alt="" class="h-16 w-full rounded object-cover" />`
+      : `<span class="grid h-16 place-items-center rounded bg-chip text-[0.6875rem] font-semibold text-muted">${a.tipo === 'application/pdf' ? 'PDF' : 'Imagen'}</span>`;
+    const abrirA = a.url ? `<a href="${a.url}" target="_blank" rel="noopener" class="block">${vista}</a>` : vista;
+    return `<li class="relative flex min-w-0 flex-col gap-1 rounded-lg border border-line-soft bg-panel p-1.5">${abrirA}
+      <span class="truncate text-[0.6875rem] text-fg-2" title="${esc(a.nombre)}">${esc(a.nombre)}</span>
+      <span class="text-[0.625rem] text-muted">${tamano(a.tamano)} · ${esc(a.por)}</span>
+      ${quitar ? `<button type="button" data-quitar="${idx}" aria-label="Quitar ${esc(a.nombre)}" class="absolute top-1 right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-black/70 text-white hover:bg-danger">×</button>` : ''}</li>`;
+  };
+  /** Monta una zona de archivos; `alAgregar` recibe los archivos ya leídos */
+  function montarZona(nombre: string, vacio: string, alAgregar: (as: ArchivoInc[]) => void, alQuitar?: (i: number) => void) {
+    const z = q(`[data-zona="${nombre}"]`);
+    z.innerHTML = zonaHtml(vacio);
+    const soltar = q('[data-soltar]', z);
+    const agregar = async (fs: File[]) => {
+      const buenos = fs.filter(valido);
+      if (buenos.length < fs.length) avisar('Sólo capturas JPG o PNG, o documentos PDF.');
+      if (buenos.length) alAgregar(await Promise.all(buenos.map(leerArchivo)));
+    };
+    q('[data-elegir]', z).addEventListener('click', async () => {
+      const f = await pedirArchivo(ACEPTA);
+      if (f) agregar([f]);
+    });
+    soltar.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      soltar.dataset.encima = '';
+    });
+    soltar.addEventListener('dragleave', () => delete soltar.dataset.encima);
+    soltar.addEventListener('drop', (e) => {
+      e.preventDefault();
+      delete soltar.dataset.encima;
+      agregar([...(e.dataTransfer?.files ?? [])]);
+    });
+    z.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]');
+      if (b && alQuitar) alQuitar(Number(b.dataset.quitar));
+    });
+    return {
+      pintar(as: ArchivoInc[], editable = false, conZona = true) {
+        q('[data-zona-vacio]', z).hidden = !!as.length;
+        q('[data-zona-lista]', z).innerHTML = as.map((a, i) => archivoHtml(a, i, editable)).join('');
+        q('[data-zona-lista]', z).hidden = !as.length;
+        soltar.hidden = !conZona;
+      },
+      agregar,
+    };
+  }
+
+  // ---------- Buscador de órdenes ----------
+  function montarOrdenes(nombre: string, alAgregar: (o: string) => void, alQuitar?: (o: string) => void) {
+    const c = q(`[data-ordenes-de="${nombre}"]`);
+    c.innerHTML = `<div data-o-chips class="mb-2 flex flex-wrap gap-1.5"></div>
+      <div class="relative"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" data-o-buscar autocomplete="off" placeholder="Buscar orden por folio, cliente o ejecutivo…" class="${q<HTMLInputElement>('[data-buscar]').className} h-9 text-[0.8125rem]" />
+      <ul data-o-res hidden class="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-56 list-none overflow-y-auto rounded-lg border border-line bg-panel-hi p-1 shadow-xl shadow-black/50"></ul></div>`;
+    const input = q<HTMLInputElement>('[data-o-buscar]', c);
+    const res = q('[data-o-res]', c);
+    let actuales: string[] = [];
+    input.addEventListener('input', () => {
+      const t = input.value.trim();
+      const xs = t ? ordenesReporte.filter((o) => !actuales.includes(o.orden) && coincide(t, [o.orden, o.origen, o.ejecutivo])).slice(0, 8) : [];
+      res.hidden = !t;
+      res.innerHTML = xs.length
+        ? xs.map((o) => `<li><button type="button" data-o="${esc(o.orden)}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-white/[0.05]"><span class="font-mono font-semibold text-fg">${esc(o.orden)}</span><span class="min-w-0 flex-1 truncate text-fg-2">${esc(o.origen)}</span><span class="text-muted">${esc(o.ejecutivo)}</span></button></li>`).join('')
+        : '<li class="px-2.5 py-2 text-xs text-muted">Ninguna orden coincide.</li>';
+    });
+    res.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-o]');
+      if (!b) return;
+      input.value = '';
+      res.hidden = true;
+      alAgregar(b.dataset.o!);
+    });
+    input.addEventListener('blur', () => setTimeout(() => (res.hidden = true), 150));
+    c.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-o-quitar]');
+      if (b && alQuitar) alQuitar(b.dataset.oQuitar!);
+    });
+    return {
+      pintar(os: string[], quitar = false) {
+        actuales = os;
+        q('[data-o-chips]', c).innerHTML = os
+          .map(
+            (o) => `<span class="inline-flex items-center gap-1 rounded-md bg-brand-tint px-2 py-0.5 font-mono text-xs text-brand-soft"><a href="${rutaOrden(o)}" class="text-inherit no-underline hover:underline">${esc(o)}</a>${
+              quitar ? `<button type="button" data-o-quitar="${esc(o)}" aria-label="Quitar ${esc(o)}" class="cursor-pointer px-0.5 text-muted hover:text-fg">×</button>` : '<svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>'
+            }</span>`,
+          )
+          .join('');
+        q('[data-o-chips]', c).hidden = !os.length;
+      },
+    };
+  }
+
+  // ---------- Reportar incidencia ----------
+  const nueva = q<HTMLDialogElement>('[data-nueva]');
+  const n = (k: string) => q<HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement>(`[data-n="${k}"]`);
+  let borrador = { ordenes: [] as string[], archivos: [] as ArchivoInc[] };
+  const zonaNueva = montarZona(
+    'nueva',
+    '',
+    (as) => {
+      borrador.archivos.push(...as);
+      zonaNueva.pintar(borrador.archivos, true);
+    },
+    (i) => {
+      borrador.archivos.splice(i, 1);
+      zonaNueva.pintar(borrador.archivos, true);
+    },
+  );
+  const ordenesNueva = montarOrdenes(
+    'nueva',
+    (o) => {
+      borrador.ordenes.push(o);
+      ordenesNueva.pintar(borrador.ordenes, true);
+    },
+    (o) => {
+      borrador.ordenes = borrador.ordenes.filter((x) => x !== o);
+      ordenesNueva.pintar(borrador.ordenes, true);
+    },
+  );
+  function validarNueva() {
+    const falta = [!n('modulo').value && 'módulo', !n('accion').value && 'qué no puedes hacer', !n('descripcion').value.trim() && 'descripción'].filter(Boolean);
+    q<HTMLButtonElement>('[data-enviar-nueva]').disabled = !!falta.length;
+    q('[data-falta]').textContent = falta.length ? `Falta: ${falta.join(', ')}` : '';
+  }
+  n('modulo').addEventListener('change', () => {
+    const acc = n('accion');
+    const m = n('modulo').value;
+    acc.disabled = !m;
+    acc.innerHTML = m ? `<option value="">Selecciona…</option>${[...modulosInc[m], OTRA_ACCION].map((a) => `<option>${esc(a)}</option>`).join('')}` : '<option value="">Selecciona primero un módulo…</option>';
+    validarNueva();
+  });
+  for (const k of ['accion', 'descripcion']) n(k).addEventListener('input', validarNueva);
+  n('accion').addEventListener('change', validarNueva);
+  q('[data-reportar]').addEventListener('click', () => {
+    q<HTMLFormElement>('[data-form-nueva]').reset();
+    n('modulo').dispatchEvent(new Event('change'));
+    borrador = { ordenes: [], archivos: [] };
+    zonaNueva.pintar([], true);
+    ordenesNueva.pintar([], true);
+    validarNueva();
+    nueva.showModal();
+  });
+  for (const b of qa('[data-cerrar-nueva]')) b.addEventListener('click', () => nueva.close());
+  q('[data-form-nueva]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const num = Math.max(0, ...incidencias.map((i) => Number(i.folio.slice(4)))) + 1;
+    const i: Incidencia = {
+      folio: `INC-${String(num).padStart(4, '0')}`,
+      modulo: n('modulo').value,
+      accion: n('accion').value,
+      tipo: n('tipo').value as Incidencia['tipo'],
+      prioridad: n('prioridad').value as PrioridadInc,
+      descripcion: n('descripcion').value.trim(),
+      estado: 'abierta',
+      reporto: YO,
+      correo: yo?.email,
+      fecha: ahora(),
+      ordenes: borrador.ordenes,
+      evidencias: borrador.archivos,
+      pruebas: [],
+      enteradas: [],
+      seguimiento: [],
+    };
+    evento(i, 'reportó la incidencia');
+    incidencias.push(i);
+    guardar();
+    nueva.close();
+    q<HTMLInputElement>('input[name="estado"][value="activas"]').checked = true;
+    render();
+    avisar(`${i.folio} reportada. Tecnología le dará seguimiento.`);
+  });
+
+  // ---------- Detalle ----------
+  const ficha = q<HTMLDialogElement>('[data-ficha]');
+  cerrables(ficha);
+  q('[data-cerrar-ficha]').addEventListener('click', () => ficha.close());
+  let actual: Incidencia | null = null;
+  let enteradas: string[] = [];
+  const cambiar = (fn: (i: Incidencia) => void) => {
+    fn(actual!);
+    guardar();
+    pintarFicha();
+    render();
+  };
+
+  const zonaEvid = montarZona('evidencias', 'Sin evidencia adjunta al reporte.', (as) =>
+    cambiar((i) => {
+      i.evidencias.push(...as);
+      evento(i, `agregó ${as.length === 1 ? 'una evidencia' : `${as.length} evidencias`}`);
+    }),
+  );
+  const zonaPruebas = montarZona('pruebas', 'Todavía no hay pruebas de resolución.', (as) =>
+    cambiar((i) => {
+      i.pruebas.push(...as);
+      evento(i, `agregó ${as.length === 1 ? 'una prueba de resolución' : `${as.length} pruebas de resolución`}`);
+    }),
+  );
+  const ordenesFicha = montarOrdenes('ficha', (o) =>
+    cambiar((i) => {
+      i.ordenes.push(o);
+      evento(i, `vinculó la orden ${o}`);
+    }),
+  );
+
+  const acciones: Record<EstadoInc, { a: EstadoInc; texto: string; clases: string; evento: string }[]> = {
+    abierta: [
+      { a: 'revision', texto: 'Pasar a revisión', clases: 'bg-brand text-white hover:bg-brand-soft', evento: 'pasó la incidencia a revisión' },
+      { a: 'resuelta', texto: 'Marcar resuelta', clases: 'bg-green-600 text-white hover:bg-green-500', evento: 'marcó la incidencia como resuelta' },
+    ],
+    revision: [
+      { a: 'resuelta', texto: 'Marcar resuelta', clases: 'bg-green-600 text-white hover:bg-green-500', evento: 'marcó la incidencia como resuelta' },
+      { a: 'abierta', texto: 'Regresar a abierta', clases: 'border border-line text-fg-2 hover:bg-chip', evento: 'regresó la incidencia a abierta' },
+    ],
+    resuelta: [
+      { a: 'cerrada', texto: 'Cerrar incidencia', clases: 'bg-white/[0.08] text-fg hover:bg-white/[0.12]', evento: 'cerró la incidencia' },
+      { a: 'abierta', texto: 'Reabrir', clases: 'border border-line text-fg-2 hover:bg-chip', evento: 'reabrió la incidencia' },
+    ],
+    cerrada: [{ a: 'abierta', texto: 'Reabrir', clases: 'border border-line text-fg-2 hover:bg-chip', evento: 'reabrió la incidencia' }],
+  };
+
+  function pintarEnteradas() {
+    const i = actual!;
+    q('[data-f-enteradas]').innerHTML = enteradas.length
+      ? enteradas.map((p) => `<span class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-fg-2">${esc(p)}<button type="button" data-quitar-persona="${esc(p)}" aria-label="Quitar a ${esc(p)}" class="cursor-pointer px-0.5 text-muted hover:text-fg">×</button></span>`).join('')
+      : '<span class="text-xs text-muted">No hay personas etiquetadas.</span>';
+    const cambio = enteradas.join('|') !== i.enteradas.join('|');
+    q<HTMLButtonElement>('[data-f-guardar-enteradas]').disabled = !cambio;
+    q('[data-f-enteradas-estado]').textContent = cambio ? 'Hay cambios sin guardar' : 'Sin cambios';
+    q('[data-f-enteradas-estado]').classList.toggle('text-warn-fg', cambio);
+  }
+
+  function pintarFicha() {
+    const i = actual!;
+    q('#ficha-titulo').textContent = `${i.folio} · ${i.modulo}`;
+    q('[data-f-accion]').textContent = `No puede: ${i.accion}`;
+    q('[data-f-chips]').innerHTML = `${chipEstado(i.estado)}${chipTipo(i.tipo)}${chipPrioridad(i.prioridad)}<span class="ml-1">Reportó <b class="font-semibold text-fg-2">${esc(i.reporto)}</b> · ${fechaHora(i.fecha)}</span>`;
+    q('[data-f-descripcion]').textContent = i.descripcion;
+    q('[data-f-acciones]').innerHTML = acciones[i.estado]
+      .map((a) => `<button type="button" data-ir="${a.a}" class="inline-flex h-9 cursor-pointer items-center rounded-lg px-3.5 text-[0.8125rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring ${a.clases}">${a.texto}</button>`)
+      .join('');
+
+    // Responsable
+    q('[data-f-responsable]').textContent = i.responsable ?? 'Sin asignar';
+    q('[data-f-responsable]').className = `font-semibold ${i.responsable ? 'text-fg' : 'text-warn-fg'}`;
+    const sel = q<HTMLSelectElement>('[data-f-asignar]');
+    sel.innerHTML = `<option value="">Selecciona una persona de Tecnología</option>${tecnologia.map((u) => `<option ${u.nombre === i.responsable ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}`;
+    q<HTMLButtonElement>('[data-f-guardar-resp]').disabled = true;
+    q('[data-f-resp-nota]').textContent = i.responsable ? `${i.responsable} da seguimiento a esta incidencia.` : 'El equipo de Tecnología debe asignar a una persona para continuar el seguimiento.';
+
+    ordenesFicha.pintar(i.ordenes);
+    zonaEvid.pintar(i.evidencias);
+    zonaPruebas.pintar(i.pruebas, false, i.estado !== 'cerrada');
+
+    // Parecidas: mismo módulo y acción, o alguna orden en común
+    const parecidas = incidencias.filter((x) => x !== i && ((x.modulo === i.modulo && x.accion === i.accion) || x.ordenes.some((o) => i.ordenes.includes(o))));
+    q('[data-f-parecidas]').innerHTML = parecidas.length
+      ? parecidas
+          .map((x) => `<li><button type="button" data-ir-inc="${x.folio}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-white/[0.04]"><span class="font-mono text-muted">${x.folio}</span>${chipEstado(x.estado)}<span class="min-w-0 flex-1 truncate text-fg-2">${esc(x.descripcion)}</span></button></li>`)
+          .join('')
+      : '<li class="text-muted">Sin incidencias parecidas.</li>';
+    q('[data-f-sugerencia]').hidden = true;
+
+    pintarEnteradas();
+    q('[data-f-seguimiento]').innerHTML = i.seguimiento
+      .map((ev) =>
+        ev.comentario
+          ? `<li class="relative"><span aria-hidden="true" class="absolute top-2 -left-[1.15rem] size-2 rounded-full bg-brand"></span><p class="m-0 text-[0.6875rem] text-muted"><b class="font-semibold text-fg-2">${esc(ev.por)}</b> · ${fechaHora(ev.fecha)}</p><p class="m-0 mt-1 rounded-lg bg-white/[0.04] px-3 py-2 text-[0.8125rem] whitespace-pre-line text-fg">${esc(ev.texto)}</p></li>`
+          : `<li class="relative text-xs text-muted"><span aria-hidden="true" class="absolute top-1.5 -left-[1.1rem] size-1.5 rounded-full bg-line-strong"></span><b class="font-semibold text-fg-2">${esc(ev.por)}</b> ${esc(ev.texto)} · ${fechaHora(ev.fecha)}</li>`,
+      )
+      .join('');
+  }
+
+  function abrir(folio: string) {
+    actual = incidencias.find((i) => i.folio === folio) ?? null;
+    if (!actual) return;
+    enteradas = [...actual.enteradas];
+    q<HTMLTextAreaElement>('[data-f-comentario]').value = '';
+    q<HTMLButtonElement>('[data-f-enviar]').disabled = true;
+    pintarFicha();
+    if (!ficha.open) ficha.showModal();
+  }
+
+  ficha.addEventListener('click', async (e) => {
+    const el = e.target as HTMLElement;
+    const ir = el.closest<HTMLElement>('[data-ir]');
+    if (ir) {
+      const a = acciones[actual!.estado].find((x) => x.a === ir.dataset.ir)!;
+      if (a.a === 'cerrada') {
+        const ok = await confirmar({ titulo: `Cerrar ${actual!.folio}`, mensaje: 'La incidencia sale de las activas. Se puede reabrir después.', aceptar: 'Cerrar incidencia', tono: 'normal' });
+        if (!ok) return;
+      }
+      cambiar((i) => {
+        i.estado = a.a;
+        evento(i, a.evento);
+      });
+      avisar(`${actual!.folio}: ${estadosInc[a.a].nombre.toLowerCase()}.`);
+      return;
+    }
+    const otra = el.closest<HTMLElement>('[data-ir-inc]');
+    if (otra) return abrir(otra.dataset.irInc!);
+    const quitar = el.closest<HTMLElement>('[data-quitar-persona]');
+    if (quitar) {
+      enteradas = enteradas.filter((p) => p !== quitar.dataset.quitarPersona);
+      pintarEnteradas();
+    }
+  });
+
+  // Responsable
+  q('[data-f-asignar]').addEventListener('change', (e) => {
+    const v = (e.target as HTMLSelectElement).value;
+    q<HTMLButtonElement>('[data-f-guardar-resp]').disabled = !v || v === actual!.responsable;
+  });
+  q('[data-f-guardar-resp]').addEventListener('click', () => {
+    const v = q<HTMLSelectElement>('[data-f-asignar]').value;
+    const antes = actual!.responsable;
+    cambiar((i) => {
+      i.responsable = v;
+      evento(i, antes ? `reasignó la incidencia de ${antes} a ${v}` : `asignó la incidencia a ${v}`);
+    });
+    avisar(`Responsable: ${v}.`);
+  });
+
+  // Asistente (lo escribe el servidor)
+  q('[data-f-sugerir]').addEventListener('click', () => {
+    const p = q('[data-f-sugerencia]');
+    p.hidden = false;
+    p.textContent = 'El asistente escribe su sugerencia desde el servidor; aparecerá aquí cuando esté conectado.';
+  });
+
+  // Personas enteradas
+  const buscarPersona = q<HTMLInputElement>('[data-f-buscar-persona]');
+  const personas = q('[data-f-personas]');
+  buscarPersona.addEventListener('input', () => {
+    const t = buscarPersona.value.trim();
+    const xs = t ? usuarios.filter((u) => !enteradas.includes(u.nombre) && coincide(t, [u.nombre, u.email, u.departamento])).slice(0, 8) : [];
+    personas.hidden = !t;
+    personas.innerHTML = xs.length
+      ? xs.map((u) => `<li><button type="button" data-persona="${esc(u.nombre)}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-white/[0.05]"><span class="font-medium text-fg">${esc(u.nombre)}</span><span class="text-muted">${esc(u.departamento)}</span></button></li>`).join('')
+      : '<li class="px-2.5 py-2 text-xs text-muted">Nadie coincide.</li>';
+  });
+  buscarPersona.addEventListener('blur', () => setTimeout(() => (personas.hidden = true), 150));
+  personas.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-persona]');
+    if (!b) return;
+    enteradas.push(b.dataset.persona!);
+    buscarPersona.value = '';
+    personas.hidden = true;
+    pintarEnteradas();
+  });
+  q('[data-f-guardar-enteradas]').addEventListener('click', () => {
+    const nuevos = enteradas.filter((p) => !actual!.enteradas.includes(p));
+    const quitados = actual!.enteradas.filter((p) => !enteradas.includes(p));
+    cambiar((i) => {
+      i.enteradas = [...enteradas];
+      if (nuevos.length) evento(i, `agregó a ${nuevos.join(', ')} como ${nuevos.length === 1 ? 'persona enterada' : 'personas enteradas'}`);
+      if (quitados.length) evento(i, `quitó a ${quitados.join(', ')} de las personas enteradas`);
+    });
+    avisar('Personas enteradas guardadas.');
+  });
+
+  // Comentarios
+  const comentario = q<HTMLTextAreaElement>('[data-f-comentario]');
+  comentario.addEventListener('input', () => (q<HTMLButtonElement>('[data-f-enviar]').disabled = !comentario.value.trim()));
+  comentario.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) q<HTMLFormElement>('[data-f-comentar]').requestSubmit();
+  });
+  q('[data-f-comentar]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = comentario.value.trim();
+    if (!t) return;
+    cambiar((i) => evento(i, t, true));
+    comentario.value = '';
+    q<HTMLButtonElement>('[data-f-enviar]').disabled = true;
+    const lista = q('[data-f-seguimiento]').parentElement!.parentElement!;
+    lista.scrollTop = lista.scrollHeight;
+  });
+
+  // Pegar capturas: en el reporte nuevo o como evidencia de la incidencia abierta
+  document.addEventListener('paste', (e) => {
+    const fs = [...(e.clipboardData?.files ?? [])];
+    if (!fs.length) return;
+    if (nueva.open) zonaNueva.agregar(fs);
+    else if (ficha.open) zonaEvid.agregar(fs);
+    else return;
+    e.preventDefault();
+  });
+
+  render();
+  const pedido = new URLSearchParams(location.search).get('folio');
+  if (pedido) abrir(pedido);
+</script>

@@ -4,7 +4,7 @@
  * Se leen del Directorio guardado en este navegador, más los clientes que se ven en las capturas
  * de NORIA y aún no están en el Directorio.
  */
-import { cargarClientes, cargarContrapartes } from './directorioDatos';
+import { cargarClientes, cargarContrapartes, guardarClientes, guardarContrapartes } from './directorioDatos';
 import { infoTipo } from '../data/contrapartes';
 import { normalizar } from './directorio';
 
@@ -20,12 +20,13 @@ export interface Entidad {
   activo: boolean;
   /** CLABEs de sus cuentas */
   cuentas: string[];
+  direccion?: string;
   /** Si se unificó con otra: folio de la que se quedó */
   unificadaEn?: string;
 }
 
 /** Clientes que se ven en NORIA (Reportes → Entidades y Duplicados) */
-const deNoria: [string, string, string][] = [
+const deNoria: [string, string, string, string?][] = [
   ['CLI-00002', 'Alejandra Dely Alamillo Rodriguez', 'AARA880715D88'],
   ['CLI-00003', 'CERVECERIA MODELO DE MEXICO', 'AMH080702RMA'],
   ['CLI-00004', 'ACEROS INSA', 'AIN131129RD1'],
@@ -41,8 +42,8 @@ const deNoria: [string, string, string][] = [
   ['CLI-00014', 'AFFLUX CAPITAL', 'ACA22081557A'],
   ['CLI-00015', 'AUTOTRANSPORTES DE CARGA TRESGUERRAS', 'ACT6808066SA'],
   ['CLI-00016', 'KATYA AYALA CHAVARRIA', 'AACK811209UL6'],
-  ['CLI-03378', 'A-C POLLO', 'POL930520LE4'],
-  ['CLI-00277', 'AC POLLO DEL VALLE', 'APV011009J64'],
+  ['CLI-03378', 'A-C POLLO', 'POL930520LE4', 'Av. constitucion 411 Int. 1602, Col. Monterrey Centro'],
+  ['CLI-00277', 'AC POLLO DEL VALLE', 'APV011009J64', 'AV. CONSTITUCION 411 Int. 1602, Col. Monterrey Centro'],
   ['CLI-00231', 'A.C. POLLO OPERADORA', 'APO061223UV3'],
   ['CLI-00208', 'AC POLLO CUMBRES', 'APC040813SP0'],
   ['CLI-00300', 'AC POLLO ALIMENTOS', 'APA160309NH9'],
@@ -60,6 +61,46 @@ export interface Union {
   une: string[];
   fecha: string;
   por: string;
+  /** Los datos que se eligieron para el que se queda (cuando los registros traían valores distintos) */
+  datos?: Partial<Record<CampoUnion, string>>;
+}
+export type CampoUnion = 'nombre' | 'rfc' | 'direccion';
+export const camposUnion: Record<CampoUnion, string> = { nombre: 'Nombre', rfc: 'RFC', direccion: 'Dirección' };
+
+/** Grupos que alguien marcó como "no son duplicados" (Descartar) */
+const CLAVE_DESCARTADOS = 'flujo:duplicados-descartados:v1';
+export const leerDescartados = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_DESCARTADOS) ?? '[]');
+  } catch {
+    return [];
+  }
+};
+export const descartar = (id: string) => localStorage.setItem(CLAVE_DESCARTADOS, JSON.stringify([...new Set([...leerDescartados(), id])]));
+
+/** Aplica la unión al Directorio: el que se queda toma los datos elegidos y las cuentas de los demás; los demás se eliminan. */
+export function aplicarUnion(u: Union) {
+  const clientes = cargarClientes();
+  const qc = clientes.find((c) => c.codigo === u.queda);
+  if (qc) {
+    for (const f of u.une) {
+      const o = clientes.find((c) => c.codigo === f);
+      if (o) qc.cuentas.push(...o.cuentas.filter((x) => !qc.cuentas.some((y) => y.clabe === x.clabe)));
+    }
+    Object.assign(qc, Object.fromEntries(Object.entries(u.datos ?? {}).filter(([, v]) => v != null)));
+    guardarClientes(clientes.filter((c) => !u.une.includes(c.codigo)));
+  }
+  const cps = cargarContrapartes();
+  const qp = cps.find((c) => c.codigo === u.queda);
+  if (qp) {
+    for (const f of u.une) {
+      const o = cps.find((c) => c.codigo === f);
+      if (o) qp.cuentas.push(...o.cuentas.filter((x) => !qp.cuentas.some((y) => y.clabe === x.clabe)));
+    }
+    Object.assign(qp, Object.fromEntries(Object.entries(u.datos ?? {}).filter(([, v]) => v != null)));
+    guardarContrapartes(cps.filter((c) => !u.une.includes(c.codigo)));
+  }
+  guardarUniones([...leerUniones(), u]);
 }
 export const leerUniones = (): Union[] => {
   try {
@@ -72,7 +113,7 @@ export const guardarUniones = (u: Union[]) => localStorage.setItem(CLAVE_UNIONES
 
 export function leerEntidades(): Entidad[] {
   const lista: Entidad[] = [
-    ...cargarClientes().map((c) => ({ folio: c.codigo, nombre: c.nombre, tipo: 'Cliente' as const, rfc: c.rfc, activo: c.activo, cuentas: c.cuentas.map((x) => x.clabe) })),
+    ...cargarClientes().map((c) => ({ folio: c.codigo, nombre: c.nombre, tipo: 'Cliente' as const, rfc: c.rfc, activo: c.activo, cuentas: c.cuentas.map((x) => x.clabe), direccion: c.direccion })),
     ...cargarContrapartes().map((c) => ({
       folio: c.codigo,
       nombre: c.nombre,
@@ -81,15 +122,20 @@ export function leerEntidades(): Entidad[] {
       grupo: c.grupo,
       activo: c.activo,
       cuentas: (c.cuentas ?? []).map((x) => x.clabe).filter(Boolean),
+      direccion: c.direccion,
     })),
   ];
   const folios = new Set(lista.map((e) => e.folio));
-  for (const [folio, nombre, rfc] of deNoria) if (!folios.has(folio)) lista.push({ folio, nombre, tipo: 'Cliente', rfc, activo: true, cuentas: [] });
+  for (const [folio, nombre, rfc, direccion] of deNoria) if (!folios.has(folio)) lista.push({ folio, nombre, tipo: 'Cliente', rfc, activo: true, cuentas: [], direccion });
   for (const e of ejemplo) if (!folios.has(e.folio)) lista.push({ ...e });
   // Las unificadas quedan inactivas y apuntan a la que se quedó
-  for (const u of leerUniones()) for (const f of u.une) {
-    const e = lista.find((x) => x.folio === f);
-    if (e) Object.assign(e, { activo: false, unificadaEn: u.queda });
+  for (const u of leerUniones()) {
+    for (const f of u.une) {
+      const e = lista.find((x) => x.folio === f);
+      if (e) Object.assign(e, { activo: false, unificadaEn: u.queda });
+    }
+    const q = lista.find((x) => x.folio === u.queda);
+    if (q && u.datos) Object.assign(q, Object.fromEntries(Object.entries(u.datos).filter(([, v]) => v != null)));
   }
   return lista;
 }
@@ -116,6 +162,7 @@ const clave = (n: string) => normalizar(n).replace(/[^a-z0-9]/g, '');
 export function buscarDuplicados(todas: Entidad[]): GrupoDuplicado[] {
   const vivas = todas.filter((e) => !e.unificadaEn);
   const grupos: GrupoDuplicado[] = [];
+  const descartados = new Set(leerDescartados());
   // Nombre parecido: el nombre completo de uno es el inicio del otro, mismo tipo (por parejas, como NORIA)
   const conClave = vivas.map((e) => ({ e, k: clave(e.nombre) })).filter((x) => x.k.length >= 6);
   for (const a of conClave)
@@ -133,5 +180,5 @@ export function buscarDuplicados(todas: Entidad[]): GrupoDuplicado[] {
     const yaJuntos = grupos.some((g) => regs.every((r) => g.registros.includes(r)));
     if (!yaJuntos) grupos.push({ id: `cuenta:${clabe}`, por: 'cuenta', valor: clabe, registros: regs, unificable: false });
   }
-  return grupos;
+  return grupos.filter((g) => !descartados.has(g.id));
 }

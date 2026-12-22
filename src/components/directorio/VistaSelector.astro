@@ -1,11 +1,11 @@
 ---
-/** Selector de vista de la lista: lista, tarjetas o kanban (ver selectorVista en lib/directorio). */
+/** Selector de vista de la lista: lista, cuadrícula (tarjetas) o kanban (ver selectorVista en lib/directorio). */
 import Icon, { type IconName } from '../Icon.astro';
 import { grupoSegmentos } from './estilos';
 
 const vistas: { valor: string; nombre: string; icono: IconName }[] = [
   { valor: 'lista', nombre: 'Lista', icono: 'vista-lista' },
-  { valor: 'tarjetas', nombre: 'Tarjetas', icono: 'vista-tarjetas' },
+  { valor: 'tarjetas', nombre: 'Cuadrícula', icono: 'vista-tarjetas' },
   { valor: 'kanban', nombre: 'Kanban', icono: 'vista-kanban' },
 ];
 ---
