@@ -32,7 +32,7 @@ const pestanas = [
 ];
 const campo = (n: string, etiqueta: string, ph: string, extra: Record<string, string> = {}) => ({ n, etiqueta, ph, extra });
 const camposDatos = [
-  campo('rfc', 'RFC', 'PEGJ850315ABC', { maxlength: '13', class: 'font-mono uppercase' }),
+  campo('rfc', 'RFC', 'JABF850423GV8', { maxlength: '13', class: 'font-mono uppercase' }),
   campo('telefono', 'Teléfono', '+52 55 1234 5678', { type: 'tel' }),
   campo('email', 'Correo electrónico', 'correo@ejemplo.com', { type: 'email', full: '1' }),
   campo('direccion', 'Dirección', 'Calle, número, colonia', { full: '1' }),
@@ -380,7 +380,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
     if (!archivo) return;
     if (!/\.pdf$/i.test(archivo.name)) return avisar('La constancia debe ser un PDF del SAT.');
     // Lectura de ejemplo, con la forma de lo que trae una constancia
-    deCsf = { nombre: campo('nombre').value.trim().toUpperCase() || 'COMERCIALIZADORA DEL NORTE', rfc: campo('rfc').value.trim().toUpperCase() || 'CNO2104158K3', direccion: 'AV. CONSTITUCIÓN 1500, COL. CENTRO', ciudad: 'MONTERREY', estado: 'NUEVO LEÓN', cp: '64000' };
+    deCsf = { nombre: campo('nombre').value.trim().toUpperCase() || 'COMERCIALIZADORA DEL NORTE', rfc: campo('rfc').value.trim().toUpperCase() || 'VKP211114FL5', direccion: 'AV. REFORMA 820, COL. CENTRO', ciudad: 'MONTERREY', estado: 'NUEVO LEÓN', cp: '64000' };
     q('[data-csf-archivo]').textContent = archivo.name;
     q('[data-csf-filas]').innerHTML = Object.entries(deCsf)
       .map(([k, v]) => {
@@ -575,7 +575,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
       if (dup) errores.nombre = `Ya existe un cliente con ese nombre (${dup.codigo}).`;
     }
     if (d.rfc) {
-      if (!RFC_VALIDO.test(d.rfc)) errores.rfc = 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).';
+      if (!RFC_VALIDO.test(d.rfc)) errores.rfc = 'El RFC no tiene un formato válido (p. ej. NCK120915281).';
       else {
         const dup = clientes.find((c) => c.codigo !== cliente.codigo && c.rfc === d.rfc);
         if (dup) errores.rfc = `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`;

@@ -42,7 +42,7 @@ const regimenes = [
 const giros = ['Comercio', 'Servicios', 'Construcción', 'Manufactura', 'Logística y transporte', 'Consultoría', 'Inmobiliario', 'Tecnología', 'Otro'];
 const campo = (n: string, etiqueta: string, ph: string, extra: Record<string, string> = {}) => ({ n, etiqueta, ph, extra });
 const izquierda = [
-  campo('rfc', 'RFC', 'ABC123456XY9', { maxlength: '13', class: 'font-mono uppercase' }),
+  campo('rfc', 'RFC', 'NCK120915281', { maxlength: '13', class: 'font-mono uppercase' }),
   campo('telefono', 'Teléfono', '+52 55 5555 1234', { type: 'tel' }),
   campo('email', 'Correo electrónico', 'contacto@empresa.com', { type: 'email', full: '1' }),
 ];
@@ -457,7 +457,7 @@ const opcion =
     if (!archivo) return;
     if (!/\.pdf$/i.test(archivo.name)) return avisar('La constancia debe ser un PDF del SAT.');
     // Lectura de ejemplo, con la forma de lo que trae una constancia
-    deCsf = { nombre: campo('nombre').value.trim().toUpperCase() || 'COMERCIALIZADORA DEL NORTE, S.A. DE C.V.', rfc: campo('rfc').value.trim().toUpperCase() || 'CNO2104158K3', direccion: campo('direccion').value.trim() || 'AV. CONSTITUCIÓN 1500, COL. CENTRO', ciudad: 'MONTERREY', estado: 'NUEVO LEÓN', cp: '64010', regimen: '601 - General de Ley Personas Morales' };
+    deCsf = { nombre: campo('nombre').value.trim().toUpperCase() || 'COMERCIALIZADORA DEL NORTE, S.A. DE C.V.', rfc: campo('rfc').value.trim().toUpperCase() || 'VKP211114FL5', direccion: campo('direccion').value.trim() || 'AV. REFORMA 820, COL. CENTRO', ciudad: 'MONTERREY', estado: 'NUEVO LEÓN', cp: '64010', regimen: '601 - General de Ley Personas Morales' };
     q('[data-csf-archivo]').textContent = archivo.name;
     q('[data-csf-filas]').innerHTML = Object.entries(deCsf)
       .map(([k, v]) => {
@@ -880,7 +880,7 @@ const opcion =
       if (dup) errores.nombre = `Ya existe una empresa con esa razón social (${dup.codigo}).`;
     }
     if (rfc) {
-      if (!RFC_VALIDO.test(rfc)) errores.rfc = 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).';
+      if (!RFC_VALIDO.test(rfc)) errores.rfc = 'El RFC no tiene un formato válido (p. ej. NCK120915281).';
       else {
         const dup = todas.find((c) => c.tipo === 'empresa' && c.codigo !== emp.codigo && c.rfc === rfc);
         if (dup) errores.rfc = `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`;

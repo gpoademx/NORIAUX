@@ -27,32 +27,32 @@ export interface Entidad {
 
 /** Clientes que se ven en NORIA (Reportes → Entidades y Duplicados) */
 const deNoria: [string, string, string, string?][] = [
-  ['CLI-00002', 'Alejandra Dely Alamillo Rodriguez', 'AARA880715D88'],
-  ['CLI-00003', 'CERVECERIA MODELO DE MEXICO', 'AMH080702RMA'],
-  ['CLI-00004', 'ACEROS INSA', 'AIN131129RD1'],
-  ['CLI-00005', 'AFAROQUI, S.A. DE C.V.', 'AFA061110NE5'],
-  ['CLI-00006', 'AGROINDUSTRIAS CIENFUEGOS', 'ACI080219SI2'],
-  ['CLI-00007', 'BLANCA VERONICA AVALOS RIVERA', 'AARB791108H46'],
-  ['CLI-00008', 'AYRA CONSTRUCCIONES 71', 'ACS181122RD6'],
-  ['CLI-00009', 'AGUASI DE MEXICO', 'AME180903868'],
-  ['CLI-00010', 'AEROCENTER S DE RL DE CV', 'AER070629UG0'],
-  ['CLI-00011', 'ARTE DI PIATTO', 'ADP021022MM0'],
-  ['CLI-00012', 'ARUNA LOGISTICA', 'ALO191218I62'],
-  ['CLI-00013', 'ARMORING EQUIPMENT, S.A. DE C.V.', 'AEQ1303045Q5'],
-  ['CLI-00014', 'AFFLUX CAPITAL', 'ACA22081557A'],
-  ['CLI-00015', 'AUTOTRANSPORTES DE CARGA TRESGUERRAS', 'ACT6808066SA'],
-  ['CLI-00016', 'KATYA AYALA CHAVARRIA', 'AACK811209UL6'],
-  ['CLI-03378', 'A-C POLLO', 'POL930520LE4', 'Av. constitucion 411 Int. 1602, Col. Monterrey Centro'],
-  ['CLI-00277', 'AC POLLO DEL VALLE', 'APV011009J64', 'AV. CONSTITUCION 411 Int. 1602, Col. Monterrey Centro'],
-  ['CLI-00231', 'A.C. POLLO OPERADORA', 'APO061223UV3'],
-  ['CLI-00208', 'AC POLLO CUMBRES', 'APC040813SP0'],
-  ['CLI-00300', 'AC POLLO ALIMENTOS', 'APA160309NH9'],
+  ['CLI-00002', 'Valeria Mendoza Ortiz', 'GUGG880710WJ9'],
+  ['CLI-00003', 'CERVECERIA DEL VALLE', 'VCG080920CH5'],
+  ['CLI-00004', 'ACEROS ÍNDIGO', 'LZW130606J05'],
+  ['CLI-00005', 'FAROLA, S.A. DE C.V.', 'ELH061117J31'],
+  ['CLI-00006', 'AGROINDUSTRIAS LOS ÁLAMOS', 'AYF0807137D7'],
+  ['CLI-00007', 'LAURA PATRICIA RIOS NAVA', 'ZAFV791020DX1'],
+  ['CLI-00008', 'AURA CONSTRUCCIONES 71', 'JMP180516N61'],
+  ['CLI-00009', 'AGUAS CLARAS DE MEXICO', 'UUG180425ZW5'],
+  ['CLI-00010', 'AEROPUNTO S DE RL DE CV', 'AUD071011U97'],
+  ['CLI-00011', 'SAPORE DI CASA', 'CKG0212198M4'],
+  ['CLI-00012', 'LOGISTICA ARENA', 'ESB190304C01'],
+  ['CLI-00013', 'BLINDAJES DEL NORTE, S.A. DE C.V.', 'YUM130611SW5'],
+  ['CLI-00014', 'AFLUENTE CAPITAL', 'KFF221109J54'],
+  ['CLI-00015', 'AUTOTRANSPORTES DE CARGA LOS PINOS', 'BEP680424WS5'],
+  ['CLI-00016', 'PAOLA RUIZ CAMACHO', 'GYJC811214781'],
+  ['CLI-03378', 'A-C PLUMA', 'NRF930824FT9', 'Av. constitucion 411 Int. 1602, Col. Monterrey Centro'],
+  ['CLI-00277', 'AC PLUMA DEL VALLE', 'HXF011123MW9', 'AV. CONSTITUCION 411 Int. 1602, Col. Monterrey Centro'],
+  ['CLI-00231', 'A.C. PLUMA OPERADORA', 'SDU060906YF8'],
+  ['CLI-00208', 'AC PLUMA CUMBRES', 'AJM040128WE1'],
+  ['CLI-00300', 'AC PLUMA ALIMENTOS', 'ZSV160228B15'],
 ];
 /** De ejemplo: dos clientes que solo comparten cuenta bancaria */
-const cuentaCompartida = '072580011223344556';
+const cuentaCompartida = '072580833374271837';
 const ejemplo: Entidad[] = [
-  { folio: 'CLI-01204', nombre: 'SERVICIOS INTEGRALES DEL NORTE', tipo: 'Cliente', rfc: 'SIN170411AB3', activo: true, cuentas: [cuentaCompartida] },
-  { folio: 'CLI-02871', nombre: 'TALLERES UNIDOS DE APODACA', tipo: 'Cliente', rfc: 'TUA190302KL8', activo: true, cuentas: [cuentaCompartida] },
+  { folio: 'CLI-01204', nombre: 'SERVICIOS INTEGRALES DEL NORTE', tipo: 'Cliente', rfc: 'WBF1710046N1', activo: true, cuentas: [cuentaCompartida] },
+  { folio: 'CLI-02871', nombre: 'TALLERES UNIDOS DE APODACA', tipo: 'Cliente', rfc: 'CKU190204360', activo: true, cuentas: [cuentaCompartida] },
 ];
 
 const CLAVE_UNIONES = 'flujo:duplicados:v1';
@@ -156,7 +156,7 @@ export interface GrupoDuplicado {
   /** Los que solo comparten cuenta bancaria no se unifican */
   unificable: boolean;
 }
-/** Nombre sin acentos, espacios ni signos: "A.C. POLLO" → "acpollo" */
+/** Nombre sin acentos, espacios ni signos: "A.C. PLUMA" → "acpluma" */
 const clave = (n: string) => normalizar(n).replace(/[^a-z0-9]/g, '');
 
 export function buscarDuplicados(todas: Entidad[]): GrupoDuplicado[] {

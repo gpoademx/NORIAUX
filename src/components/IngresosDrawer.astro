@@ -32,7 +32,7 @@ import { tiposIngreso, bancos } from '../data/orden';
           <SelectField label="Tipo de ingreso" name="tipo" options={tiposIngreso.map((t) => t.value)} value={tiposIngreso[0].value} required />
           <TextField label="Monto" name="monto" inputmode="decimal" placeholder="$0.00" required monto />
           <SelectField label="Banco emisor" name="banco" options={bancos} placeholder="Seleccionar banco…" required class="sm:col-span-2" />
-          <TextField label="Clave de rastreo / Referencia" name="referencia" placeholder="SPEI123456789" class="sm:col-span-2" />
+          <TextField label="Clave de rastreo / Referencia" name="referencia" placeholder="TYLN121225SH0" class="sm:col-span-2" />
           <TextField label="Fecha" name="fecha" type="date" required />
           <div class={labelClass}>
             <span><span data-comprobante-label>{tiposIngreso[0].comprobante}</span><span class="text-danger"> *</span></span>

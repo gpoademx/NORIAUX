@@ -42,10 +42,10 @@ export const formatosEstadoCuenta = ['.csv', '.xlsx', '.ofx'];
 export const tamanoMaximo = 10 * 1024 * 1024;
 
 // ---------- Datos de ejemplo ----------
-// La cuenta AFIRME de ACEROS PERFILES MTY es la de NORIA; las demás salen del Directorio.
+// La cuenta AFIRME de ACEROS PERFILES ORIENTE es la de NORIA; las demás salen del Directorio.
 // En NORIA esa cuenta no tiene movimientos importados.
 export const cuentasBancarias: CuentaBancaria[] = [
-  { id: 'EMP-00056-AFIRME', empresa: 'ACEROS PERFILES MTY, S.A. DE C.V.', banco: 'AFIRME', alias: 'AFIRME MXN', moneda: 'MXN' },
+  { id: 'EMP-00056-AFIRME', empresa: 'ACEROS PERFILES ORIENTE, S.A. DE C.V.', banco: 'AFIRME', alias: 'AFIRME MXN', moneda: 'MXN' },
   ...contrapartesDirectorio
     .filter((c) => c.tipo === 'empresa' && c.activo)
     .flatMap((c) => c.cuentas.map((cta, i) => ({ id: `${c.codigo}-${i}`, empresa: c.nombre, banco: cta.banco, alias: cta.titular ?? `${cta.banco} ····${cta.clabe.slice(-4)}`, moneda: 'MXN' as const }))),

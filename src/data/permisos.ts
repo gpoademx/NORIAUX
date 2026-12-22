@@ -1,7 +1,7 @@
 /**
  * Permisos (en NORIA: Seguimiento y accesos → "Administración de Permisos").
  * De NORIA: pestañas Usuarios, Invitados (3), Departamentos y Auditoría (200); 18 usuarios, 18 activos,
- * 3 personalizados; Roberto Treviño (fe3@adegroup.mx, Operaciones, Ejecutivo) hereda de su departamento;
+ * 3 personalizados; Ricardo Navarro (rnavarro@noria-demo.mx, Operaciones, Ejecutivo) hereda de su departamento;
  * cada módulo tiene Ver, Crear, Editar y Eliminar; "Ver" habilita los demás; las casillas que no aplican
  * al módulo quedan deshabilitadas (Tesorería solo usa "Ver"); estado Ninguno / Parcial (y completo).
  * La lista completa de módulos, los demás usuarios y los permisos de cada departamento son de ejemplo.
@@ -109,27 +109,27 @@ export interface Usuario {
 }
 
 export const usuariosEjemplo: Usuario[] = [
-  { id: 'u01', nombre: 'Roberto Treviño', email: 'fe3@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u02', nombre: 'Paola Felix', email: 'pfelix@adegroup.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
-  { id: 'u03', nombre: 'Cesar Toro', email: 'ctoro@adegroup.mx', departamento: 'Operaciones', rol: 'Coordinador', activo: true },
-  { id: 'u04', nombre: 'Frank Aldape', email: 'faldape@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u05', nombre: 'Frank Operación', email: 'foperacion@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver', 'crear', 'editar', 'eliminar'], clientes: ['ver', 'crear', 'editar'], efectivos: ['ver'] } },
-  { id: 'u06', nombre: 'Mariana Cantú', email: 'mcantu@adegroup.mx', departamento: 'Tesorería', rol: 'Aprobador', activo: true },
-  { id: 'u07', nombre: 'Jorge Elizondo', email: 'jelizondo@adegroup.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
-  { id: 'u08', nombre: 'Lucía Garza', email: 'lgarza@adegroup.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true, personalizados: { tesoreria: ['ver'], pagos: ['ver', 'crear', 'editar'], ingresos: ['ver', 'editar'], conciliacion: ['ver', 'crear', 'editar'], reportes: ['ver'] } },
-  { id: 'u09', nombre: 'Héctor Villarreal', email: 'hvillarreal@adegroup.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
-  { id: 'u10', nombre: 'Marta Elizondo', email: 'melizondo@adegroup.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
-  { id: 'u11', nombre: 'Rodrigo Salinas', email: 'rsalinas@adegroup.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true },
-  { id: 'u12', nombre: 'Ana Irene Leal', email: 'aleal@adegroup.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver'], facturacion: ['ver', 'crear', 'editar', 'eliminar'], reportes: ['ver'] } },
-  { id: 'u13', nombre: 'Arturo Díaz', email: 'adiaz@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u14', nombre: 'Bari Lerma', email: 'blerma@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u15', nombre: 'Ángela Rodríguez', email: 'arodriguez@adegroup.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
-  { id: 'u16', nombre: 'Rubén Sepúlveda', email: 'rsepulveda@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u17', nombre: 'Adrián González', email: 'agonzalez@adegroup.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
-  { id: 'u18', nombre: 'Alan Coronado', email: 'acoronado@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u19', nombre: 'Raul Rodea', email: 'rrodea@adegroup.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u20', nombre: 'Sofía Montemayor', email: 'smontemayor@adegroup.mx', departamento: 'Comercial', rol: 'Coordinador', activo: true },
-  { id: 'u21', nombre: 'Daniel Garza', email: 'dgarza@adegroup.mx', departamento: 'Comercial', rol: 'Ejecutivo', activo: true },
+  { id: 'u01', nombre: 'Ricardo Navarro', email: 'rnavarro@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u02', nombre: 'Valentina Ortega', email: 'vortega@noria-demo.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
+  { id: 'u03', nombre: 'Emilio Paredes', email: 'eparedes@noria-demo.mx', departamento: 'Operaciones', rol: 'Coordinador', activo: true },
+  { id: 'u04', nombre: 'Leonel Rojas', email: 'lrojas@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u05', nombre: 'Leonel Operación', email: 'loperacion@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver', 'crear', 'editar', 'eliminar'], clientes: ['ver', 'crear', 'editar'], efectivos: ['ver'] } },
+  { id: 'u06', nombre: 'Camila Herrera', email: 'cherrera@noria-demo.mx', departamento: 'Tesorería', rol: 'Aprobador', activo: true },
+  { id: 'u07', nombre: 'Andrés Fuentes', email: 'afuentes@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
+  { id: 'u08', nombre: 'Regina Campos', email: 'rcampos@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true, personalizados: { tesoreria: ['ver'], pagos: ['ver', 'crear', 'editar'], ingresos: ['ver', 'editar'], conciliacion: ['ver', 'crear', 'editar'], reportes: ['ver'] } },
+  { id: 'u09', nombre: 'Gustavo Leyva', email: 'gleyva@noria-demo.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
+  { id: 'u10', nombre: 'Teresa Aguilar', email: 'taguilar@noria-demo.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
+  { id: 'u11', nombre: 'Fernando Ibarra', email: 'fibarra@noria-demo.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true },
+  { id: 'u12', nombre: 'Ana Sofía Lara', email: 'alara@noria-demo.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver'], facturacion: ['ver', 'crear', 'editar', 'eliminar'], reportes: ['ver'] } },
+  { id: 'u13', nombre: 'Hugo Medrano', email: 'hmedrano@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u14', nombre: 'Iván Robles', email: 'irobles@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u15', nombre: 'Fabiola Pacheco', email: 'fpacheco@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
+  { id: 'u16', nombre: 'Saúl Domínguez', email: 'sdominguez@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u17', nombre: 'Omar Castañeda', email: 'ocastaneda@noria-demo.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
+  { id: 'u18', nombre: 'Bruno Salazar', email: 'bsalazar@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u19', nombre: 'Joel Cárdenas', email: 'jcardenas@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u20', nombre: 'Renata Villalobos', email: 'rvillalobos@noria-demo.mx', departamento: 'Comercial', rol: 'Coordinador', activo: true },
+  { id: 'u21', nombre: 'Pablo Zúñiga', email: 'pzuniga@noria-demo.mx', departamento: 'Comercial', rol: 'Ejecutivo', activo: true },
 ];
 
 
@@ -145,7 +145,7 @@ export interface Invitacion {
   envios: number;
 }
 export const invitadosEjemplo: Invitacion[] = [
-  { id: 'i1', nombre: 'Cesar 2', email: 'dexebic811@flakeian.com', enviada: '2026-12-19T10:12:00', envios: 1 },
-  { id: 'i2', nombre: 'Cesar', email: 'ceivtoga@hotmail.com', enviada: '2026-12-18T17:40:00', envios: 1 },
-  { id: 'i3', nombre: 'Frank Aldape', email: 'soporte@grupoademex.com', enviada: '2026-12-16T09:05:00', envios: 2 },
+  { id: 'i1', nombre: 'Emilio 2', email: 'invitado1@ejemplo.mx', enviada: '2026-12-19T10:12:00', envios: 1 },
+  { id: 'i2', nombre: 'Emilio', email: 'invitado2@ejemplo.mx', enviada: '2026-12-18T17:40:00', envios: 1 },
+  { id: 'i3', nombre: 'Leonel Rojas', email: 'soporte@noria-demo.mx', enviada: '2026-12-16T09:05:00', envios: 2 },
 ];

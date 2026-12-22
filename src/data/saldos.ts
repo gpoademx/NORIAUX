@@ -81,16 +81,16 @@ export const custodios = activas.map((c) => ({
 // ---------- Datos de ejemplo ----------
 // NORIA tiene 184 cuentas, todas pendientes; aquí van las 10 que se ven en NORIA y las del Directorio.
 const deNoria: CuentaSaldo[] = [
-  { id: 'N-01', entidad: 'QA-DEV-20261022-93a6e120-8dbb-4550-ace7-714ebc956deb - Emisora pagadora', rol: 'Empresa', banco: 'QA-DEV-20261022-93a6e120-8dbb-4550-ace7-714ebc956deb - Emisora pagadora', cuenta: '072180390274459249' },
-  { id: 'N-02', entidad: 'SINDICATO 0766', rol: 'Sindicato', banco: 'BANORTE', cuenta: '072580013298620766' },
-  { id: 'N-03', entidad: 'SINDICATO 0850', rol: 'Sindicato', banco: 'BANORTE', cuenta: '072580013298620850' },
-  { id: 'N-04', entidad: 'SINDICATO 0232', rol: 'Sindicato', banco: 'AFIRME', cuenta: '062580001241220232' },
-  { id: 'N-05', entidad: 'Pagadora', rol: 'Empresa', banco: 'Afirme', cuenta: '434433245345345646' },
-  { id: 'N-06', entidad: 'Intermediaria', rol: 'Empresa', banco: 'BBASE', cuenta: '324325435234523412' },
-  { id: 'N-07', entidad: 'ALTA CULTURA PROFESIONAL DEL CENTRO DE LA CIUDAD DE MEXICO, S.A. DE C.V.', rol: 'Empresa', banco: 'KUSPIT MXN', cuenta: '653180003810038112' },
-  { id: 'N-08', entidad: 'DADO TREINTA, S.A. DE C.V.', rol: 'Empresa', banco: 'BANKAOOL MXN', cuenta: '147152023000058769' },
-  { id: 'N-09', entidad: 'DISTRIBUIDORA CONCREAZUL F2, S.A. DE C.V.', rol: 'Empresa', banco: 'KUSPIT MXN', cuenta: '653180003810038251' },
-  { id: 'N-10', entidad: 'REFACCIONES ESPECIALIZADOS LAS CHOAPAS, S.A. DE C.V.', rol: 'Empresa', banco: '', cuenta: '' },
+  { id: 'N-01', entidad: 'QA-DEV-20261022-93a6e120-8dbb-4550-ace7-714ebc956deb - Emisora pagadora', rol: 'Empresa', banco: 'QA-DEV-20261022-93a6e120-8dbb-4550-ace7-714ebc956deb - Emisora pagadora', cuenta: '072180602229504400' },
+  { id: 'N-02', entidad: 'SINDICATO 0766', rol: 'Sindicato', banco: 'BANORTE', cuenta: '072580299005489448' },
+  { id: 'N-03', entidad: 'SINDICATO 0850', rol: 'Sindicato', banco: 'BANORTE', cuenta: '072580175725970610' },
+  { id: 'N-04', entidad: 'SINDICATO 0232', rol: 'Sindicato', banco: 'AFIRME', cuenta: '062580194625932011' },
+  { id: 'N-05', entidad: 'Pagadora', rol: 'Empresa', banco: 'Afirme', cuenta: '434433270018683356' },
+  { id: 'N-06', entidad: 'Intermediaria', rol: 'Empresa', banco: 'BBASE', cuenta: '324325885260644455' },
+  { id: 'N-07', entidad: 'ALTA FORMACION PROFESIONAL DEL CENTRO, S.A. DE C.V.', rol: 'Empresa', banco: 'KUSPIT MXN', cuenta: '653180562192960465' },
+  { id: 'N-08', entidad: 'DADO CUARENTA, S.A. DE C.V.', rol: 'Empresa', banco: 'BANKAOOL MXN', cuenta: '147152160236978741' },
+  { id: 'N-09', entidad: 'DISTRIBUIDORA CONCRETO AZUL F2, S.A. DE C.V.', rol: 'Empresa', banco: 'KUSPIT MXN', cuenta: '653180051513332400' },
+  { id: 'N-10', entidad: 'REFACCIONES ESPECIALIZADOS LAS PALOMAS, S.A. DE C.V.', rol: 'Empresa', banco: '', cuenta: '' },
 ];
 export const cuentasSaldo: CuentaSaldo[] = [
   ...deNoria,
@@ -102,6 +102,6 @@ export const cargasEjemplo: CargaSaldo[] = [];
 
 /** Las 2 custodias de NORIA */
 export const custodiasEjemplo: Custodia[] = [
-  { id: 'CUS-0002', para: 'cliente', nombre: '360 CONFORT', custodio: 'ACEROS PERFILES MTY, S.A. DE C.V.', origen: 'resguardo', monto: 50000, nota: 'sin registro', fecha: '2026-12-17', por: 'Frank Aldape', estado: 'porConciliar' },
-  { id: 'CUS-0001', para: 'cliente', nombre: '360 CONFORT', custodio: 'ALMACENES INDUSTRIALES VINAYAK, S.A. DE C.V.', origen: 'resguardo', monto: 8000, nota: 'uuuu', fecha: '2026-12-17', por: 'Cesar Toro', estado: 'porConciliar' },
+  { id: 'CUS-0002', para: 'cliente', nombre: 'CONFORT TOTAL', custodio: 'ACEROS PERFILES ORIENTE, S.A. DE C.V.', origen: 'resguardo', monto: 50000, nota: 'sin registro', fecha: '2026-12-17', por: 'Leonel Rojas', estado: 'porConciliar' },
+  { id: 'CUS-0001', para: 'cliente', nombre: 'CONFORT TOTAL', custodio: 'ALMACENES INDUSTRIALES VEGA, S.A. DE C.V.', origen: 'resguardo', monto: 8000, nota: 'uuuu', fecha: '2026-12-17', por: 'Emilio Paredes', estado: 'porConciliar' },
 ];

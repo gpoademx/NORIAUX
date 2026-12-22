@@ -7,7 +7,7 @@ import { ordenesReporte, type OrdenReporte, type EstatusReporte } from './report
 import type { Estado, OrdenResumen } from './inicio';
 
 /** Quien usa la app en esta vista de ejemplo (el del menú lateral) */
-export const USUARIO_ACTUAL = 'Paola Felix';
+export const USUARIO_ACTUAL = 'Valentina Ortega';
 
 export const estadoOrden: Record<EstatusReporte, Estado> = {
   pendiente: 'Pendiente',

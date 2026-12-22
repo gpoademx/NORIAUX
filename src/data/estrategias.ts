@@ -7,7 +7,7 @@ import type { IconName } from '../components/Icon.astro';
  */
 export const GRUPO_PRINCIPAL = 'Grupo Río';
 export const gruposEmpresas: Record<string, string[]> = {
-  'Grupo Río': ['Merek Constructora', 'Grupo Río', 'Kuspit', 'Logística Sierra Alta', 'Comercializadora'],
+  'Grupo Río': ['Nereo Constructora', 'Grupo Río', 'Kuspit', 'Logística Sierra Alta', 'Comercializadora'],
   'Grupo Vértice': ['Grupo Industrial Vértice', 'Comercializadora Nébula'],
   'Grupo Altamar': ['Servicios Integrales Altamar', 'Consultores Pacífico'],
 };

@@ -112,7 +112,7 @@ export const IVA = 0.16;
 
 /** Comisionista de ejemplo (de la pantalla de Comisiones). */
 export const comisionistasEjemplo: Comisionista[] = [
-  { id: 1, nombre: 'ZHABDIEL CANTU', estrategia: 'Transferencia', base: 'Subtotal', pct: 1, canal: 'Transferencia' },
+  { id: 1, nombre: 'TOMAS ESQUIVEL', estrategia: 'Transferencia', base: 'Subtotal', pct: 1, canal: 'Transferencia' },
 ];
 
 export function loadOrden(): Orden | null {
@@ -143,17 +143,17 @@ export function saldoRestanteCliente(o: Orden): number {
 /** Orden de ejemplo para abrir un paso directamente sin pasar por el anterior. */
 export const ordenEjemplo: Orden = {
   orden: '20.20.20',
-  cliente: '360 CONFORT',
+  cliente: 'CONFORT TOTAL',
   tipo: 'Comisión',
   fecha: '2026-11-18',
   monto: '$2,300,000.00',
   moneda: 'MXN',
-  origenEmpresa: 'Merek Constructora',
+  origenEmpresa: 'Nereo Constructora',
   origenCuenta: '[BANCO] · [CUENTA 1]',
   datosDone: true,
   origenDone: true,
   estrategias: [
-    { id: 1, k: 'transferencia', label: 'Transferencia', base: 'Subtotal', empresa: 'Merek Constructora', pct: 1.5 },
+    { id: 1, k: 'transferencia', label: 'Transferencia', base: 'Subtotal', empresa: 'Nereo Constructora', pct: 1.5 },
     { id: 2, k: 'efectivo', label: 'Efectivo', base: 'Subtotal', empresa: 'Grupo Río', pct: 0.5 },
   ],
   ingresos: [
@@ -162,7 +162,7 @@ export const ordenEjemplo: Orden = {
       tipo: 'Transferencia bancaria (SPEI)',
       tipoCorto: 'Transferencia SPEI',
       banco: 'ACTINVER',
-      referencia: 'SPEI123456789',
+      referencia: 'TYLN121225SH0',
       fecha: '2026-11-17',
       monto: 300,
       comprobante: '01.png',

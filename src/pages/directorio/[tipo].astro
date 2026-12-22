@@ -756,7 +756,7 @@ const iconoOrden =
       if (dup) f.marcar('nombre', `Ya existe con ese nombre (${dup.codigo}).`, f.campo('nombre'));
     }
     if (!rfc && tipo === 'empresa') f.marcar('rfc', 'Escribe el RFC.', f.campo('rfc'));
-    else if (rfc && !RFC_VALIDO.test(rfc)) f.marcar('rfc', 'El RFC no tiene un formato válido (p. ej. ABC123456XY9).', f.campo('rfc'));
+    else if (rfc && !RFC_VALIDO.test(rfc)) f.marcar('rfc', 'El RFC no tiene un formato válido (p. ej. NCK120915281).', f.campo('rfc'));
     else if (rfc) {
       const dup = delTipo().find((c) => c.codigo !== editando && c.rfc === rfc);
       if (dup) f.marcar('rfc', `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`, f.campo('rfc'));

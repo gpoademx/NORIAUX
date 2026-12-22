@@ -61,7 +61,7 @@ export function registrar(categoria: Categoria, accion: string, objetivo: string
   const d = new Date();
   const dos = (n: number) => String(n).padStart(2, '0');
   const fecha = `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
-  l.unshift({ id: `r${Date.now()}${l.length}`, fecha, categoria, accion, objetivo, detalle, por: 'Paola Felix' });
+  l.unshift({ id: `r${Date.now()}${l.length}`, fecha, categoria, accion, objetivo, detalle, por: 'Valentina Ortega' });
   localStorage.setItem(AUDITORIA, JSON.stringify(l));
   document.dispatchEvent(new CustomEvent('flujo:auditoria-permisos'));
 }

@@ -53,16 +53,16 @@ export const paraFondeo: Record<ParaFondeo, { nombre: string; plural: string }> 
 
 // ---------- Datos de ejemplo ----------
 // Los 2 activos son los de NORIA. Los 3 anulados (NORIA dice que hay 3, pero no se ven) son de ejemplo.
-const sindicato4932: Cuenta = { nombre: 'SINDICATO 4932', banco: 'BANORTE', cuenta: '072580012367674932' };
+const sindicato4932: Cuenta = { nombre: 'SINDICATO 4932', banco: 'BANORTE', cuenta: '072580919608077731' };
 
 export const fondeosEjemplo: Fondeo[] = [
   {
     id: 'FON-0005',
     para: 'cliente',
-    nombre: '15TRECE LAW',
+    nombre: 'QUINCE LEGAL',
     tipo: 'Efectivo bancarizado',
     origen: sindicato4932,
-    destino: { nombre: 'ESPACIO INMOBILIARIO BRODY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0126500625' },
+    destino: { nombre: 'ESPACIO INMOBILIARIO BRISA, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0193847261' },
     fecha: '2026-10-27',
     monto: 29224.14,
     moneda: 'MXN',
@@ -74,7 +74,7 @@ export const fondeosEjemplo: Fondeo[] = [
     nombre: 'sistemasprueba1111111',
     tipo: 'Resguardo',
     origen: sindicato4932,
-    destino: { nombre: 'TECH INNOVATION MTY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '016213499' },
+    destino: { nombre: 'TECH INNOVATION ORIENTE, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '047392815' },
     fecha: '2026-09-11',
     monto: 29224.14,
     moneda: 'MXN',
@@ -83,41 +83,41 @@ export const fondeosEjemplo: Fondeo[] = [
   {
     id: 'FON-0003',
     para: 'cliente',
-    nombre: '28MAS',
+    nombre: 'VEINTIOCHO PLUS',
     tipo: 'Resguardo',
     origen: sindicato4932,
-    destino: { nombre: 'TECH INNOVATION MTY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '016213499' },
+    destino: { nombre: 'TECH INNOVATION ORIENTE, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '047392815' },
     fecha: '2026-09-02',
     monto: 9331.9,
     moneda: 'MXN',
     estado: 'anulado',
-    anulado: { fecha: '2026-09-03T10:15:00', por: 'Paola Felix' },
+    anulado: { fecha: '2026-09-03T10:15:00', por: 'Valentina Ortega' },
   },
   {
     id: 'FON-0002',
     para: 'comisionista',
-    nombre: 'ZHABDIEL CANTU',
+    nombre: 'TOMAS ESQUIVEL',
     tipo: 'Efectivo bancarizado',
-    origen: { nombre: 'SINDICATO 0232', banco: 'AFIRME', cuenta: '062580001700000232' },
-    destino: { nombre: 'ESPACIO INMOBILIARIO BRODY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0126500625' },
+    origen: { nombre: 'SINDICATO 0232', banco: 'AFIRME', cuenta: '062580600745880003' },
+    destino: { nombre: 'ESPACIO INMOBILIARIO BRISA, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0193847261' },
     fecha: '2026-08-20',
     monto: 862.07,
     moneda: 'MXN',
     estado: 'anulado',
-    anulado: { fecha: '2026-08-21T16:40:00', por: 'Cesar Toro' },
+    anulado: { fecha: '2026-08-21T16:40:00', por: 'Emilio Paredes' },
   },
   {
     id: 'FON-0001',
     para: 'cliente',
-    nombre: 'INMOBILIARIA TRES ISLAS',
+    nombre: 'INMOBILIARIA CUATRO VIENTOS',
     tipo: 'Efectivo bancarizado',
     origen: sindicato4932,
-    destino: { nombre: 'ESPACIO INMOBILIARIO BRODY, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0126500625' },
+    destino: { nombre: 'ESPACIO INMOBILIARIO BRISA, S.A. DE C.V.', banco: 'BANCOMER', cuenta: '0193847261' },
     fecha: '2026-08-12',
     monto: 15000,
     moneda: 'MXN',
     estado: 'anulado',
-    anulado: { fecha: '2026-08-12T18:05:00', por: 'Paola Felix' },
+    anulado: { fecha: '2026-08-12T18:05:00', por: 'Valentina Ortega' },
   },
 ];
 

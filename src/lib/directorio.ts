@@ -4,7 +4,7 @@ import { q, qa, animar } from './ui';
 export interface Cuenta {
   banco: string;
   clabe: string;
-  /** A nombre de quién está (p. ej. "EFEVOO PAY SAPI") */
+  /** A nombre de quién está (p. ej. "PAGOEFE SAPI") */
   titular?: string;
   /** Saldo de la cuenta según el sistema (no se edita a mano) */
   saldo?: number;

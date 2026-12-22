@@ -24,14 +24,14 @@ export interface EntradaAuditoria {
 }
 
 const noria: EntradaAuditoria[] = [
-  { id: 'a001', fecha: '2026-11-26T20:43:00', categoria: 'departamento', accion: 'Departamento creado', objetivo: 'Nóminas', detalle: 'Permisos copiados de Operaciones', por: 'Frank Aldape' },
-  { id: 'a002', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Firmar autorizaciones (administración) | Ver: false → true', por: 'Frank Aldape' },
-  { id: 'a003', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Eliminar pago de financiamiento | Ver: false → true', por: 'Frank Aldape' },
-  { id: 'a004', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Aprobar bancarización de efectivo | Ver: false → true', por: 'Frank Aldape' },
-  { id: 'a005', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Eliminar pago de financiamiento | Ver: false → true', por: 'Frank Aldape' },
-  { id: 'a006', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Aprobar solicitud de financiamiento | Ver: false → true', por: 'Frank Aldape' },
-  { id: 'a007', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Aprobar pago de financiamiento | Ver: false → true', por: 'Frank Aldape' },
-  { id: 'a008', fecha: '2026-11-13T11:32:00', categoria: 'usuario', accion: 'Cambiado a herencia de departamento', objetivo: 'Raul Rodea', detalle: 'Departamento: Operaciones', por: 'Frank Aldape' },
+  { id: 'a001', fecha: '2026-11-26T20:43:00', categoria: 'departamento', accion: 'Departamento creado', objetivo: 'Nóminas', detalle: 'Permisos copiados de Operaciones', por: 'Leonel Rojas' },
+  { id: 'a002', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Firmar autorizaciones (administración) | Ver: false → true', por: 'Leonel Rojas' },
+  { id: 'a003', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Eliminar pago de financiamiento | Ver: false → true', por: 'Leonel Rojas' },
+  { id: 'a004', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Aprobar bancarización de efectivo | Ver: false → true', por: 'Leonel Rojas' },
+  { id: 'a005', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Eliminar pago de financiamiento | Ver: false → true', por: 'Leonel Rojas' },
+  { id: 'a006', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Aprobar solicitud de financiamiento | Ver: false → true', por: 'Leonel Rojas' },
+  { id: 'a007', fecha: '2026-11-13T11:33:00', categoria: 'departamento', accion: 'Permiso "Ver" activado', objetivo: 'Operaciones · Coordinador', detalle: 'Módulo: Aprobar pago de financiamiento | Ver: false → true', por: 'Leonel Rojas' },
+  { id: 'a008', fecha: '2026-11-13T11:32:00', categoria: 'usuario', accion: 'Cambiado a herencia de departamento', objetivo: 'Joel Cárdenas', detalle: 'Departamento: Operaciones', por: 'Leonel Rojas' },
 ];
 
 // ---------- Ejemplos con la misma forma ----------
@@ -45,7 +45,7 @@ const modulosNoria = [
 const deptos = ['Operaciones · Coordinador', 'Operaciones · Ejecutivo', 'Tesorería', 'Administración', 'Dirección', 'Contabilidad'];
 const permisos = ['Ver', 'Crear', 'Editar', 'Eliminar'];
 const personas = usuariosEjemplo.map((u) => u.nombre);
-const quien = () => (azar() < 0.75 ? 'Frank Aldape' : 'Paola Felix');
+const quien = () => (azar() < 0.75 ? 'Leonel Rojas' : 'Valentina Ortega');
 
 function ejemplo(fecha: Date): Omit<EntradaAuditoria, 'id' | 'fecha'> {
   const r = azar();
@@ -69,7 +69,7 @@ function ejemplo(fecha: Date): Omit<EntradaAuditoria, 'id' | 'fecha'> {
     return { categoria: 'usuario', accion: 'Usuario activado', objetivo: u.nombre, detalle: 'Activo: false → true', por: quien() };
   }
   const nombre = uno(personas);
-  const correo = `${nombre.split(' ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}${fecha.getDate()}@adegroup.mx`;
+  const correo = `${nombre.split(' ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}${fecha.getDate()}@noria-demo.mx`;
   return azar() < 0.6
     ? { categoria: 'invitacion', accion: 'Invitación enviada', objetivo: correo, detalle: `Nombre: ${nombre}`, por: quien() }
     : { categoria: 'invitacion', accion: 'Invitación reenviada', objetivo: correo, detalle: `Nombre: ${nombre}`, por: quien() };

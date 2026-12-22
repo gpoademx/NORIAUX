@@ -91,15 +91,15 @@ export const incidenciasEjemplo: Incidencia[] = [
     tipo: 'Error',
     prioridad: 'Media',
     descripcion:
-      '[PRUEBA ASISTENTE - SFF-201, se puede cerrar] Al enviar a revisión la orden 18.12.12 el botón muestra "Ver pendientes (4)" y no la deja pasar. Las dispersiones "Sindicato — Monto sindicato" ($24,982.45) y la comisión de ZHABDIEL CANTU ($749.47) siguen sin cuenta destino y sin cuenta de origen, aunque la intermediaria NITROVOOL tiene $25,731.91 disponibles.',
+      '[PRUEBA ASISTENTE - SFF-201, se puede cerrar] Al enviar a revisión la orden 18.12.12 el botón muestra "Ver pendientes (4)" y no la deja pasar. Las dispersiones "Sindicato — Monto sindicato" ($24,982.45) y la comisión de TOMAS ESQUIVEL ($749.47) siguen sin cuenta destino y sin cuenta de origen, aunque la intermediaria NITROVOOL tiene $25,731.91 disponibles.',
     estado: 'abierta',
-    reporto: 'Frank Aldape',
+    reporto: 'Leonel Rojas',
     fecha: '2026-12-20T12:24:00',
     ordenes: ['18.12.12'],
     evidencias: [],
     pruebas: [],
     enteradas: [],
-    seguimiento: [{ fecha: '2026-12-20T12:24:00', por: 'Frank Aldape', texto: 'reportó la incidencia' }],
+    seguimiento: [{ fecha: '2026-12-20T12:24:00', por: 'Leonel Rojas', texto: 'reportó la incidencia' }],
   },
 ];
 

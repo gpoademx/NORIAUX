@@ -37,18 +37,18 @@ export const estrategias: Estrategia[] = [
 ];
 
 /** Quién registra la orden. Datos de ejemplo hasta que haya inicio de sesión. */
-export const sesion = { ejecutivo: 'Frank Operación', registradoPor: 'Paola Felix' };
+export const sesion = { ejecutivo: 'Leonel Operación', registradoPor: 'Valentina Ortega' };
 
-export const clientes = ['360 CONFORT', 'A.C. POLLO NORESTE', '2C SINERGIA EN DESARROLLOS', 'COMERCIAL NORTEÑA', '[OTRO CLIENTE]'];
+export const clientes = ['CONFORT TOTAL', 'A.C. PLUMA NORESTE', 'DOBLE C DESARROLLOS', 'COMERCIAL NORTEÑA', '[OTRO CLIENTE]'];
 
 /** Datos que vienen del alta del cliente (de ejemplo). `tarjetasEleven`: tarjetas que ya tiene emitidas. */
 export const datosCliente: Record<string, { tarjetasEleven: number }> = {
-  '360 CONFORT': { tarjetasEleven: 4 },
+  'CONFORT TOTAL': { tarjetasEleven: 4 },
   'COMERCIAL NORTEÑA': { tarjetasEleven: 0 },
 };
 export const tiposOperacion = ['Comisión', '[OTRO TIPO]'];
 export const monedas = ['MXN', 'USD'];
-export const empresas = ['Merek Constructora', 'Grupo Río', 'Kuspit'];
+export const empresas = ['Nereo Constructora', 'Grupo Río', 'Kuspit'];
 export const cuentasOrigen = ['[BANCO] · [CUENTA 1]', '[BANCO] · [CUENTA 2]'];
 /** Subtotal = depósito sin IVA; Total = depósito con IVA; Monto específico = un monto capturado a mano. */
 export const basesCalculo = ['Subtotal', 'Total', 'Monto específico'];
@@ -63,7 +63,7 @@ export const dispersionesDef: { id: string; titulo: string; icon: IconName; banc
 
 /** Beneficiarios disponibles para el retorno al cliente, con sus cuentas (paso 5). */
 export const beneficiarios: { nombre: string; cuentas: string[] }[] = [
-  { nombre: '360 CONFORT', cuentas: ['BBVA · **** 1234', 'BANORTE · **** 9876', 'SANTANDER · **** 4521'] },
+  { nombre: 'CONFORT TOTAL', cuentas: ['BBVA · **** 1234', 'BANORTE · **** 9876', 'SANTANDER · **** 4521'] },
   { nombre: '[BENEFICIARIO 2]', cuentas: ['[BANCO] · **** 0000', '[BANCO] · **** 1111'] },
   { nombre: '[BENEFICIARIO 3]', cuentas: ['[BANCO] · **** 2222'] },
 ];

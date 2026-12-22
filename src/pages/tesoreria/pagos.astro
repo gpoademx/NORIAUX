@@ -98,7 +98,7 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
   import { estadosOrden, estadoOrden, comisionTotal, totalPagos, pagado, porPagar, pagosPendientes, type OrdenPago, type Pago, type EstadoOrdenPago } from '../../data/pagos';
 
-  const USUARIO = 'Paola Felix';
+  const USUARIO = 'Valentina Ortega';
   let ordenes: OrdenPago[] = leerPagos();
   const guardar = () => guardarEn(CLAVES.pagos, ordenes);
   const buscarOrden = (id: string) => ordenes.find((o) => o.orden === id)!;

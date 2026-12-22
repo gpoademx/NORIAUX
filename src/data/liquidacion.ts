@@ -21,7 +21,7 @@ export const conceptos: Record<ConceptoDevengo, string> = {
   tarjetas: 'Compra de tarjetas',
 };
 
-/** En NORIA el selector solo ofrece a EFEVOO PAY SAPI. */
+/** En NORIA el selector solo ofrece a PAGOEFE SAPI. */
 export const proveedoresLiquidacion = ['PRV-00017'];
 
 /** En NORIA no hay volumen ni compra de tarjetas devengados todavía. */

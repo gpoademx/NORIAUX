@@ -178,7 +178,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     type PagoFin,
   } from '../../data/financiamientos';
 
-  const USUARIO = 'Paola Felix';
+  const USUARIO = 'Valentina Ortega';
   let lista: Financiamiento[] = leerFinanciamientos();
   const guardar = () => guardarEn(CLAVES.financiamientos, lista);
   const buscarFin = (id: string) => lista.find((f) => f.orden === id)!;

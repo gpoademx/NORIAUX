@@ -306,7 +306,7 @@ const reglas = [
     errNota.hidden = !!nota;
     errNota.textContent = 'Escribe por qué cambia la matriz.';
     if (error || !nota) return;
-    const v: VersionScp = { version: vigente().version + 1, vigenteDesde: campo('desde').value || hoy(), nota, rangos: rangos.map((r) => ({ hasta: Math.round(r.hasta * 100) / 100, porcion: Math.round(r.porcion * 100) / 100 })), por: 'Paola Felix' };
+    const v: VersionScp = { version: vigente().version + 1, vigenteDesde: campo('desde').value || hoy(), nota, rangos: rangos.map((r) => ({ hasta: Math.round(r.hasta * 100) / 100, porcion: Math.round(r.porcion * 100) / 100 })), por: 'Valentina Ortega' };
     versiones.push(v);
     localStorage.setItem(CLAVE, JSON.stringify(versiones));
     dlg.close();

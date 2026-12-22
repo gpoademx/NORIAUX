@@ -35,7 +35,7 @@ export const tiposEntidad: Record<string, string> = {
   users: 'Usuarios',
 };
 
-const SIS = 'sistemas@grupoademex.com';
+const SIS = 'sistemas@noria-demo.mx';
 const OC = '68629783-3de5-4fe3-9a41-7c0d2b6e5f18';
 const FIN = 'e41d044d-73ba-4f02-8c6e-1b9a3d7f4c25';
 const V = 'v2.0.146';
@@ -68,7 +68,7 @@ function azar(semilla: number) {
 }
 const r = azar(146);
 const uuid = () => [8, 4, 4, 4, 12].map((n) => Array.from({ length: n }, () => Math.floor(r() * 16).toString(16)).join('')).join('-');
-const actores = [SIS, 'operacion@grupoademex.com', 'tesoreria@grupoademex.com'];
+const actores = [SIS, 'operacion@noria-demo.mx', 'tesoreria@noria-demo.mx'];
 const plantillas: { tipo: string; ruta: (id: string) => string; acciones: Accion[] }[] = [
   { tipo: 'purchase_orders', ruta: (id) => `/rest/v1/purchase_orders/${id}`, acciones: ['crear', 'modificar', 'modificar'] },
   { tipo: 'financing_processes', ruta: (id) => `/rest/v1/financing_processes/${id}`, acciones: ['crear', 'modificar'] },

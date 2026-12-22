@@ -21,18 +21,18 @@ export interface OrdenEnRevision {
 }
 
 export const ordenesEnRevision: OrdenEnRevision[] = [
-  { orden: '23.23.23', cliente: '3R RECYCLING', monto: 3222, moneda: 'MXN', enviado: '2026-11-17', ejecutivo: 'Cesar Toro' },
-  { orden: '02.11.22', cliente: '28MAS', monto: 4444, moneda: 'MXN', enviado: '2026-11-17', ejecutivo: 'Frank Aldape' },
-  { orden: '29.33.33', cliente: 'ABSALON HERRAMIENTAS Y ESTRUCTURAS S.A. DE C.V.', monto: 20000, moneda: 'MXN', enviado: '2026-11-11', ejecutivo: 'Cesar Toro' },
-  { orden: '10.22.22', cliente: 'sistemasprueba1111111', monto: 29224.14, moneda: 'MXN', enviado: '2026-11-10', ejecutivo: 'Paola Felix' },
-  { orden: '12.11.11', cliente: 'AC POLLO DEL CENTRO', monto: 60000, moneda: 'MXN', enviado: '2026-11-10', ejecutivo: 'Frank Aldape' },
-  { orden: '99.00.01', cliente: 'ACEROS TREGONZA', monto: 90000, moneda: 'MXN', enviado: '2026-11-10', ejecutivo: 'Cesar Toro' },
-  { orden: '39.50.12', cliente: 'ABRAHAM ZAMORA OLIVARES', monto: 80000, moneda: 'MXN', enviado: '2026-11-09', ejecutivo: 'Frank Aldape' },
-  { orden: '10.02.23', cliente: '2C SINERGIA EN DESARROLLOS', monto: 90000, moneda: 'MXN', enviado: '2026-11-09', ejecutivo: 'Cesar Toro' },
-  { orden: '00.00.06', cliente: '2R TECHNOLOGY', monto: 700000, moneda: 'MXN', enviado: '2026-11-05', ejecutivo: 'Cesar Toro' },
-  { orden: '10.00.30', cliente: 'MARIA GUADALUPE FLORES ELIZONDO', monto: 35000, moneda: 'MXN', enviado: '2026-10-27', ejecutivo: 'Frank Aldape' },
-  { orden: '00.00.35', cliente: 'INMOBILIARIA TRES ISLAS', monto: 60000, moneda: 'MXN', enviado: '2026-10-23', ejecutivo: 'Cesar Toro' },
-  { orden: '07.08.01', cliente: 'RECSOLUTIONS', monto: 1000, moneda: 'MXN', enviado: '2026-10-22', ejecutivo: 'Cesar Toro' },
+  { orden: '23.23.23', cliente: 'TRIPLE R RECICLA', monto: 3222, moneda: 'MXN', enviado: '2026-11-17', ejecutivo: 'Emilio Paredes' },
+  { orden: '02.11.22', cliente: 'VEINTIOCHO PLUS', monto: 4444, moneda: 'MXN', enviado: '2026-11-17', ejecutivo: 'Leonel Rojas' },
+  { orden: '29.33.33', cliente: 'ALBOR HERRAMIENTAS Y ESTRUCTURAS S.A. DE C.V.', monto: 20000, moneda: 'MXN', enviado: '2026-11-11', ejecutivo: 'Emilio Paredes' },
+  { orden: '10.22.22', cliente: 'sistemasprueba1111111', monto: 29224.14, moneda: 'MXN', enviado: '2026-11-10', ejecutivo: 'Valentina Ortega' },
+  { orden: '12.11.11', cliente: 'AC PLUMA DEL CENTRO', monto: 60000, moneda: 'MXN', enviado: '2026-11-10', ejecutivo: 'Leonel Rojas' },
+  { orden: '99.00.01', cliente: 'ACEROS TRÉBOL', monto: 90000, moneda: 'MXN', enviado: '2026-11-10', ejecutivo: 'Emilio Paredes' },
+  { orden: '39.50.12', cliente: 'JULIAN PEÑA ARREDONDO', monto: 80000, moneda: 'MXN', enviado: '2026-11-09', ejecutivo: 'Leonel Rojas' },
+  { orden: '10.02.23', cliente: 'DOBLE C DESARROLLOS', monto: 90000, moneda: 'MXN', enviado: '2026-11-09', ejecutivo: 'Emilio Paredes' },
+  { orden: '00.00.06', cliente: 'ERRE TECH', monto: 700000, moneda: 'MXN', enviado: '2026-11-05', ejecutivo: 'Emilio Paredes' },
+  { orden: '10.00.30', cliente: 'MARIA ELENA CASTRO DUARTE', monto: 35000, moneda: 'MXN', enviado: '2026-10-27', ejecutivo: 'Leonel Rojas' },
+  { orden: '00.00.35', cliente: 'INMOBILIARIA CUATRO VIENTOS', monto: 60000, moneda: 'MXN', enviado: '2026-10-23', ejecutivo: 'Emilio Paredes' },
+  { orden: '07.08.01', cliente: 'RESOLUTIVA', monto: 1000, moneda: 'MXN', enviado: '2026-10-22', ejecutivo: 'Emilio Paredes' },
 ];
 
 export interface DepositoEfectivo {
@@ -48,9 +48,9 @@ export interface DepositoEfectivo {
 }
 
 export const depositosEfectivo: DepositoEfectivo[] = [
-  { id: 'DEP-1', monto: 9331.9, moneda: 'MXN', referencia: '989778126671782698', cliente: '28MAS', fecha: '2026-10-23' },
-  { id: 'DEP-2', monto: 57931.03, moneda: 'MXN', referencia: '989778126671782698', cliente: '15TRECE LAW', fecha: '2026-10-23' },
-  { id: 'DEP-3', monto: 11482.76, moneda: 'MXN', referencia: '98977812667178269855552222', cliente: '15TRECE LAW', fecha: '2026-11-17' },
+  { id: 'DEP-1', monto: 9331.9, moneda: 'MXN', referencia: '989778558761101169', cliente: 'VEINTIOCHO PLUS', fecha: '2026-10-23' },
+  { id: 'DEP-2', monto: 57931.03, moneda: 'MXN', referencia: '989778558761101169', cliente: 'QUINCE LEGAL', fecha: '2026-10-23' },
+  { id: 'DEP-3', monto: 11482.76, moneda: 'MXN', referencia: '98977812667178269855552222', cliente: 'QUINCE LEGAL', fecha: '2026-11-17' },
 ];
 
 export type EstadoAutorizacion = 'coordinador' | 'administrador' | 'ejecutado' | 'rechazado';
@@ -78,17 +78,17 @@ const ejecutada = (id: string, orden: string, fecha: string): SolicitudAutorizac
   id,
   tipo: 'Eliminar orden',
   orden,
-  solicitadoPor: 'Frank Aldape',
+  solicitadoPor: 'Leonel Rojas',
   fecha,
   estado: 'ejecutado',
-  coordinador: { por: 'Frank Aldape', fecha },
-  administrador: { por: 'Frank Aldape', fecha },
+  coordinador: { por: 'Leonel Rojas', fecha },
+  administrador: { por: 'Leonel Rojas', fecha },
 });
 const pendiente = (id: string, orden: string, fecha: string): SolicitudAutorizacion => ({
   id,
   tipo: 'Eliminar orden',
   orden,
-  solicitadoPor: 'Cesar Toro',
+  solicitadoPor: 'Emilio Paredes',
   fecha,
   estado: 'coordinador',
 });

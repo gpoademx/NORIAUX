@@ -118,8 +118,8 @@ export const estadosUso: Record<EstadoUso, { nombre: string; chip: string }> = {
 };
 
 // ---------- Datos de ejemplo (los de NORIA) ----------
-const fuenteSindicato = { origen: 'bancarizacion' as const, empresa: 'SINDICATO 4932', cuenta: 'BANORTE · 072580012367674932' };
-const entrega = (id: string, cliente: string, monto: number, fecha: string, orden: string, solicito = 'Cesar Toro'): Efectivo => ({
+const fuenteSindicato = { origen: 'bancarizacion' as const, empresa: 'SINDICATO 4932', cuenta: 'BANORTE · 072580919608077731' };
+const entrega = (id: string, cliente: string, monto: number, fecha: string, orden: string, solicito = 'Emilio Paredes'): Efectivo => ({
   id,
   tipo: 'entrega',
   cliente,
@@ -133,19 +133,19 @@ const entrega = (id: string, cliente: string, monto: number, fecha: string, orde
 });
 
 export const efectivosEjemplo: Efectivo[] = [
-  entrega('EFE-0108', 'MARIA GUADALUPE FLORES ELIZONDO', 32887.93, '2026-10-27', '10.00.30'),
-  entrega('EFE-0107', 'INMOBILIARIA TRES ISLAS', 57413.79, '2026-10-23', '10.00.27'),
-  entrega('EFE-0106', 'RECSOLUTIONS', 956.9, '2026-10-22', '10.00.25', 'Frank Operación'),
-  entrega('EFE-0105', 'AC POLLO ALIMENTOS', 28706.9, '2026-10-22', '10.00.24'),
-  entrega('EFE-0104', 'ABA SEGUROS, S.A. DE C.V.', 48491.38, '2026-10-21', '10.00.22', 'Paola Felix'),
+  entrega('EFE-0108', 'MARIA ELENA CASTRO DUARTE', 32887.93, '2026-10-27', '10.00.30'),
+  entrega('EFE-0107', 'INMOBILIARIA CUATRO VIENTOS', 57413.79, '2026-10-23', '10.00.27'),
+  entrega('EFE-0106', 'RESOLUTIVA', 956.9, '2026-10-22', '10.00.25', 'Leonel Operación'),
+  entrega('EFE-0105', 'AC PLUMA ALIMENTOS', 28706.9, '2026-10-22', '10.00.24'),
+  entrega('EFE-0104', 'ASEGURADORA ALBA, S.A. DE C.V.', 48491.38, '2026-10-21', '10.00.22', 'Valentina Ortega'),
   {
-    ...entrega('EFE-0103', 'sistemasprueba1111111', 7655.17, '2026-10-13', '10.00.18', 'Frank Operación'),
-    usos: [{ id: 'EFE-0103-1', orden: '10.00.18', cliente: 'sistemasprueba1111111', solicito: 'Frank Operación', fecha: '2026-10-13', monto: 7655.17, estado: 'cerrado', comprobante: 'entrega-10.00.18.pdf', comprobanteFecha: '2026-10-14T16:05:00', comprobantePor: 'Frank Operación', cierreFecha: '2026-10-15T09:20:00', cierrePor: 'Paola Felix' }],
+    ...entrega('EFE-0103', 'sistemasprueba1111111', 7655.17, '2026-10-13', '10.00.18', 'Leonel Operación'),
+    usos: [{ id: 'EFE-0103-1', orden: '10.00.18', cliente: 'sistemasprueba1111111', solicito: 'Leonel Operación', fecha: '2026-10-13', monto: 7655.17, estado: 'cerrado', comprobante: 'entrega-10.00.18.pdf', comprobanteFecha: '2026-10-14T16:05:00', comprobantePor: 'Leonel Operación', cierreFecha: '2026-10-15T09:20:00', cierrePor: 'Valentina Ortega' }],
   },
   {
     id: 'EFE-0102',
     tipo: 'manual',
-    cliente: '28MAS',
+    cliente: 'VEINTIOCHO PLUS',
     moneda: 'MXN',
     fechaEntrega: '2026-10-13',
     lugar: 'Muro',
@@ -153,13 +153,13 @@ export const efectivosEjemplo: Efectivo[] = [
     destino: { tipo: 'Sindicato', nombre: 'SINDICATO 4932', concepto: 'RESGUARDO SALDO CLIENTES', banco: 'Banorte', cuenta: '****4932' },
     bancarizado: 0,
     cuentas: 1,
-    registro: { fecha: '2026-10-13T10:12:00', por: 'Cesar Toro' },
-    usos: [{ id: 'EFE-0102-1', orden: '10.00.17', cliente: '28MAS', solicito: 'Cesar Toro', fecha: '2026-10-14', monto: 9331.9, estado: 'aprobado' }],
+    registro: { fecha: '2026-10-13T10:12:00', por: 'Emilio Paredes' },
+    usos: [{ id: 'EFE-0102-1', orden: '10.00.17', cliente: 'VEINTIOCHO PLUS', solicito: 'Emilio Paredes', fecha: '2026-10-14', monto: 9331.9, estado: 'aprobado' }],
   },
   {
     id: 'EFE-0101',
     tipo: 'manual',
-    cliente: '15TRECE LAW',
+    cliente: 'QUINCE LEGAL',
     moneda: 'MXN',
     fechaEntrega: '2026-10-09',
     lugar: 'Oficina Monterrey',
@@ -167,19 +167,19 @@ export const efectivosEjemplo: Efectivo[] = [
     destino: { tipo: 'Sindicato', nombre: 'SINDICATO 0232', concepto: 'RESGUARDO SALDO CLIENTES', banco: 'BBVA', cuenta: '****0232' },
     bancarizado: 250000,
     cuentas: 6,
-    registro: { fecha: '2026-10-09T09:41:00', por: 'Paola Felix' },
+    registro: { fecha: '2026-10-09T09:41:00', por: 'Valentina Ortega' },
     bancarizaciones: [
-      { fecha: '2026-10-11T13:10:00', monto: 150000, por: 'Paola Felix' },
+      { fecha: '2026-10-11T13:10:00', monto: 150000, por: 'Valentina Ortega' },
       { fecha: '2026-10-20T12:02:00', monto: 100000 },
     ],
     usos: [
-      { id: 'EFE-0101-1', orden: '10.00.09', cliente: '15TRECE LAW', solicito: 'Paola Felix', fecha: '2026-10-10', monto: 20000, estado: 'cerrado', comprobante: 'entrega-10.00.09.pdf', comprobanteFecha: '2026-10-11T17:30:00', comprobantePor: 'Paola Felix', cierreFecha: '2026-10-12T10:00:00', cierrePor: 'Paola Felix' },
-      { id: 'EFE-0101-2', orden: '10.00.11', cliente: '15TRECE LAW', solicito: 'Cesar Toro', fecha: '2026-10-12', monto: 12500, estado: 'comprobante', comprobante: 'entrega-10.00.11.jpg', comprobanteFecha: '2026-10-13T15:48:00', comprobantePor: 'Cesar Toro' },
-      { id: 'EFE-0101-3', orden: '10.00.12', cliente: '15TRECE LAW', solicito: 'Cesar Toro', fecha: '2026-10-15', monto: 8663.79, estado: 'aprobado' },
-      { id: 'EFE-0101-4', orden: '10.00.14', cliente: '15TRECE LAW', solicito: 'Frank Operación', fecha: '2026-10-18', monto: 9000, estado: 'aprobado' },
-      { id: 'EFE-0101-5', orden: '10.00.15', cliente: '15TRECE LAW', solicito: 'Paola Felix', fecha: '2026-10-21', monto: 6000, estado: 'aprobado' },
-      { id: 'EFE-0101-6', orden: '10.00.19', cliente: '15TRECE LAW', solicito: 'Cesar Toro', fecha: '2026-10-24', monto: 7000, estado: 'aprobado' },
-      { id: 'EFE-0101-7', orden: '10.00.20', cliente: '15TRECE LAW', solicito: 'Frank Operación', fecha: '2026-10-26', monto: 5000, estado: 'aprobado' },
+      { id: 'EFE-0101-1', orden: '10.00.09', cliente: 'QUINCE LEGAL', solicito: 'Valentina Ortega', fecha: '2026-10-10', monto: 20000, estado: 'cerrado', comprobante: 'entrega-10.00.09.pdf', comprobanteFecha: '2026-10-11T17:30:00', comprobantePor: 'Valentina Ortega', cierreFecha: '2026-10-12T10:00:00', cierrePor: 'Valentina Ortega' },
+      { id: 'EFE-0101-2', orden: '10.00.11', cliente: 'QUINCE LEGAL', solicito: 'Emilio Paredes', fecha: '2026-10-12', monto: 12500, estado: 'comprobante', comprobante: 'entrega-10.00.11.jpg', comprobanteFecha: '2026-10-13T15:48:00', comprobantePor: 'Emilio Paredes' },
+      { id: 'EFE-0101-3', orden: '10.00.12', cliente: 'QUINCE LEGAL', solicito: 'Emilio Paredes', fecha: '2026-10-15', monto: 8663.79, estado: 'aprobado' },
+      { id: 'EFE-0101-4', orden: '10.00.14', cliente: 'QUINCE LEGAL', solicito: 'Leonel Operación', fecha: '2026-10-18', monto: 9000, estado: 'aprobado' },
+      { id: 'EFE-0101-5', orden: '10.00.15', cliente: 'QUINCE LEGAL', solicito: 'Valentina Ortega', fecha: '2026-10-21', monto: 6000, estado: 'aprobado' },
+      { id: 'EFE-0101-6', orden: '10.00.19', cliente: 'QUINCE LEGAL', solicito: 'Emilio Paredes', fecha: '2026-10-24', monto: 7000, estado: 'aprobado' },
+      { id: 'EFE-0101-7', orden: '10.00.20', cliente: 'QUINCE LEGAL', solicito: 'Leonel Operación', fecha: '2026-10-26', monto: 5000, estado: 'aprobado' },
     ],
   },
 ];

@@ -27,7 +27,7 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
           <form data-form="datos" novalidate class="flex flex-col gap-4">
             <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
               <TextField label="Orden" name="orden" value="20.20.20" required />
-              <SelectField label="Cliente" name="cliente" options={clientes} value="360 CONFORT" required />
+              <SelectField label="Cliente" name="cliente" options={clientes} value="CONFORT TOTAL" required />
               <SelectField label="Tipo de operación" name="tipo" options={tiposOperacion} value="Comisión" required />
               <TextField label="Fecha de la orden" name="fecha" type="date" value="2026-11-19" required />
               <TextField label="Monto de la orden" name="monto" value="$2,300,000.00" inputmode="decimal" required monto />

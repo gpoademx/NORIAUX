@@ -3,7 +3,7 @@
  * Reportes · Duplicados (en NORIA: Reportes → pestaña "Duplicados").
  * Igual que NORIA: búsqueda por nombre, RFC o folio; los 4 conteos (grupos con posibles duplicados,
  * registros involucrados, se pueden unificar, sólo comparten cuenta bancaria); "Unificar manualmente";
- * filtro de coincidencia; cada grupo con su coincidencia ("Nombre parecido: A-C POLLO"), cuántos registros
+ * filtro de coincidencia; cada grupo con su coincidencia ("Nombre parecido: A-C PLUMA"), cuántos registros
  * y de qué tipo, sus registros (folio copiable, nombre, RFC, tipo, estatus) y "Unificar".
  * Cambia la forma: la coincidencia como segmentos con conteo y los grupos en una caja que se desplaza.
  * Ventana "Unificar" como la de NORIA: cuál se queda, qué pasa con los que se eliminan, qué dato se queda
@@ -124,7 +124,7 @@ const modal =
   import { leerEntidades, buscarDuplicados, coincidencias, camposUnion, aplicarUnion, descartar, type Entidad, type GrupoDuplicado, type CampoUnion } from '../../lib/entidades';
   import { ordenesReporte } from '../../data/reportes';
 
-  const USUARIO = 'Paola Felix';
+  const USUARIO = 'Valentina Ortega';
   let entidades = leerEntidades();
   let grupos = buscarDuplicados(entidades);
   const buscar = q<HTMLInputElement>('[data-buscar]');

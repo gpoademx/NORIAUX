@@ -2,7 +2,7 @@
  * Estado de cuenta de una empresa (en NORIA: Directorio → Empresas → Ver).
  * NORIA lo arma del ledger: la capa COMPANY da el estado de cuenta global de la empresa y la capa ACCOUNT el de
  * cada cuenta bancaria. Cada movimiento trae fecha, categoría, entidad, referencia, detalle (con su estado) e importe.
- * ACABADOS Y MANTENIMIENTO MTY trae los mismos movimientos y órdenes que NORIA; las demás empresas se arman con
+ * ACABADOS Y MANTENIMIENTO SIERRA trae los mismos movimientos y órdenes que NORIA; las demás empresas se arman con
  * las órdenes de Reportes que tienen a la empresa como destino.
  */
 import { ordenesReporte, excluida, type EstatusReporte, type Moneda } from './reportes';
@@ -32,7 +32,7 @@ export interface OrdenRelacionada {
   estatus: EstatusReporte;
 }
 
-const SANTANDER = '014580655101468907';
+const SANTANDER = '014580934620907204';
 const mov = (id: string, fecha: string, importe: number, detalle: string): MovimientoLedger => ({
   id,
   fecha,
@@ -56,10 +56,10 @@ const deNoria: Record<string, { movimientos: MovimientoLedger[]; ordenes: OrdenR
       mov('1794355717520', '2026-11-09', 61350.68, 'Depósito cliente — OC 01.01.01'),
     ],
     ordenes: [
-      { orden: '89.99.22', fecha: '2026-11-12', cliente: '50 PRODUCCIONES, S.A. DE C.V.', total: 40000, moneda: 'MXN', estatus: 'pendiente' },
-      { orden: '00.00.06', fecha: '2026-11-11', cliente: 'ABDEL HALIM GOMEZ SERRANO', total: 92300, moneda: 'MXN', estatus: 'pendiente' },
-      { orden: '01.01.01', fecha: '2026-11-10', cliente: 'MARKETING AND RELATED SOLUTIONS', total: 61350.68, moneda: 'MXN', estatus: 'pendiente' },
-      { orden: '10.00.10-CAN', fecha: '2026-10-27', cliente: 'SERVICIOS ESPECIALIZADOS DE ALMACEN SAE', total: 12000, moneda: 'MXN', estatus: 'cancelado' },
+      { orden: '89.99.22', fecha: '2026-11-12', cliente: 'CINCUENTA ESTUDIOS, S.A. DE C.V.', total: 40000, moneda: 'MXN', estatus: 'pendiente' },
+      { orden: '00.00.06', fecha: '2026-11-11', cliente: 'ESTEBAN MORALES QUIROGA', total: 92300, moneda: 'MXN', estatus: 'pendiente' },
+      { orden: '01.01.01', fecha: '2026-11-10', cliente: 'MARKETING Y SOLUCIONES AFINES', total: 61350.68, moneda: 'MXN', estatus: 'pendiente' },
+      { orden: '10.00.10-CAN', fecha: '2026-10-27', cliente: 'SERVICIOS ESPECIALIZADOS DE ALMACEN SOL', total: 12000, moneda: 'MXN', estatus: 'cancelado' },
       { orden: '00.00.01-CAN', fecha: '2026-10-21', cliente: 'sistemasprueba1111111', total: 20000, moneda: 'MXN', estatus: 'cancelado' },
     ],
   },

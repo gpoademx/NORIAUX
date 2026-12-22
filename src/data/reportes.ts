@@ -85,9 +85,9 @@ export type Indicador = (typeof indicadores)[number]['clave'];
 export const gruposGrafica = [
   { nombre: 'GRUPO MTY', color: '#338ced' },
   { nombre: 'GRUPO RIO', color: '#e76624' },
-  { nombre: 'GRUPO DEN', color: '#00a888' },
-  { nombre: 'GRUPO DAN', color: '#d28e05' },
-  { nombre: 'GRUPO YUCAM', color: '#e24d8b' },
+  { nombre: 'GRUPO DENALI', color: '#00a888' },
+  { nombre: 'GRUPO DALIA', color: '#d28e05' },
+  { nombre: 'GRUPO MAYAB', color: '#e24d8b' },
 ];
 export const colorOtros = '#5b6782';
 
@@ -98,19 +98,19 @@ const QA_CLI = 'QA SFF-220 cliente';
 const QA_EMP = 'QA SFF-220 empresa-receptora';
 const QA_GRUPO = 'QA SFF-220 origen 91B01827';
 const vistas: Base[] = [
-  { orden: '11.11.11', fecha: '2026-12-21', estatus: 'aprobada', moneda: 'MXN', origen: 'A.C POLLO CENTRIKA', destino: 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Frank Operación', estrategias: ['transferencia'], total: 3000, comGlobal: 80.91, comEmpresa: 80.91, comPaso: 19.4, entrega: 'Transferencia',
-    tramos: [{ empresa: 'CONSORCIO PLANTINUM, COBRANZA Y MAS, S.A. DE C.V.', volumen: 2980.6, comision: 19.4 }, { empresa: 'SEAC SOLUCIONES, S.A. DE C.V.', volumen: 2961.2, comision: 0 }] },
-  { orden: '13.13.13', fecha: '2026-12-21', estatus: 'pendiente', moneda: 'MXN', origen: '2C SINERGIA EN DESARROLLOS', destino: 'ACEROS PERFILES MTY, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Cesar Toro', estrategias: ['transferencia'], total: 3000, comGlobal: 129.31 },
-  { orden: '18.12.12', fecha: '2026-12-18', estatus: 'pendiente', moneda: 'MXN', origen: 'COMERCIAL GRUPO T…', destino: 'MTY MEET LOGISTICS, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Frank Aldape', estrategias: ['sindicato'], total: 26981.05, comGlobal: 1124.21 },
-  { orden: '78.03.98-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'MEREK COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Paola Felix', estrategias: ['caja'], total: 11600, comGlobal: 348 },
-  { orden: '77.95.06-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'CONSTRUCTORA MEREK, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Paola Felix', estrategias: ['sofom'], total: 11600, comGlobal: 348 },
+  { orden: '11.11.11', fecha: '2026-12-21', estatus: 'aprobada', moneda: 'MXN', origen: 'A.C PLUMA CENTRIKA', destino: 'ACABADOS Y MANTENIMIENTO SIERRA, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Leonel Operación', estrategias: ['transferencia'], total: 3000, comGlobal: 80.91, comEmpresa: 80.91, comPaso: 19.4, entrega: 'Transferencia',
+    tramos: [{ empresa: 'CONSORCIO PLATINO, COBRANZA Y MAS, S.A. DE C.V.', volumen: 2980.6, comision: 19.4 }, { empresa: 'SOLARIS SOLUCIONES, S.A. DE C.V.', volumen: 2961.2, comision: 0 }] },
+  { orden: '13.13.13', fecha: '2026-12-21', estatus: 'pendiente', moneda: 'MXN', origen: 'DOBLE C DESARROLLOS', destino: 'ACEROS PERFILES ORIENTE, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Emilio Paredes', estrategias: ['transferencia'], total: 3000, comGlobal: 129.31 },
+  { orden: '18.12.12', fecha: '2026-12-18', estatus: 'pendiente', moneda: 'MXN', origen: 'COMERCIAL GRUPO T…', destino: 'PUNTO MEET LOGISTICS, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Leonel Rojas', estrategias: ['sindicato'], total: 26981.05, comGlobal: 1124.21 },
+  { orden: '78.03.98-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'NEREO COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Valentina Ortega', estrategias: ['caja'], total: 11600, comGlobal: 348 },
+  { orden: '77.95.06-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'CONSTRUCTORA NEREO, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Valentina Ortega', estrategias: ['sofom'], total: 11600, comGlobal: 348 },
   ...['25.45.33', '21.27.11', '01.04.10', '82.26.13', '67.12.61'].map(
-    (n, i): Base => ({ orden: `${n}-CAN`, fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} ${['91', '9F', '94', 'F1', 'B9'][i]}…`, destino: QA_EMP, grupo: QA_GRUPO, ejecutivo: 'Paola Felix', estrategias: [], total: 11600, comGlobal: 0 }),
+    (n, i): Base => ({ orden: `${n}-CAN`, fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} ${['91', '9F', '94', 'F1', 'B9'][i]}…`, destino: QA_EMP, grupo: QA_GRUPO, ejecutivo: 'Valentina Ortega', estrategias: [], total: 11600, comGlobal: 0 }),
   ),
-  { orden: '00.00.06', fecha: '2026-12-17', estatus: 'aprobada', moneda: 'MXN', origen: 'A . C POLLO NORESTE', destino: 'ALMACENES INDUSTRIALES VINAYAK, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Cesar Toro', estrategias: ['transferencia'], total: 9000, comGlobal: 470.17, comEmpresa: 290.17, comComisionistas: 180, comPaso: 58.19,
-    tramos: [{ empresa: 'TECH INNOVATION MTY, S.A. DE C.V.', volumen: 8941.81, comision: 58.19 }],
-    comisionistas: [{ nombre: 'A FRANK ALDAPE', bruto: 180, descuentos: 0, pagado: 0 }] },
-  { orden: '00.10.01', fecha: '2026-12-17', estatus: 'pendiente', moneda: 'MXN', origen: 'A . C POLLO NORESTE', destino: 'ALMACENES INDUSTRIALES VINAYAK, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Cesar Toro', estrategias: ['transferencia'], total: 9000, comGlobal: 290.17 },
+  { orden: '00.00.06', fecha: '2026-12-17', estatus: 'aprobada', moneda: 'MXN', origen: 'A . C PLUMA NORESTE', destino: 'ALMACENES INDUSTRIALES VEGA, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Emilio Paredes', estrategias: ['transferencia'], total: 9000, comGlobal: 470.17, comEmpresa: 290.17, comComisionistas: 180, comPaso: 58.19,
+    tramos: [{ empresa: 'TECH INNOVATION ORIENTE, S.A. DE C.V.', volumen: 8941.81, comision: 58.19 }],
+    comisionistas: [{ nombre: 'A LEONEL ROJAS', bruto: 180, descuentos: 0, pagado: 0 }] },
+  { orden: '00.10.01', fecha: '2026-12-17', estatus: 'pendiente', moneda: 'MXN', origen: 'A . C PLUMA NORESTE', destino: 'ALMACENES INDUSTRIALES VEGA, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Emilio Paredes', estrategias: ['transferencia'], total: 9000, comGlobal: 290.17 },
 ];
 
 // ---------- Órdenes de ejemplo ----------
@@ -123,14 +123,14 @@ const r = azar(20261221);
 const toma = <T>(l: T[]) => l[Math.floor(r() * l.length)];
 
 const destinos: Record<string, string[]> = {
-  'GRUPO MTY': ['ACEROS PERFILES MTY, S.A. DE C.V.', 'MTY MEET LOGISTICS, S.A. DE C.V.', 'ALMACENES INDUSTRIALES VINAYAK, S.A. DE C.V.', 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.'],
-  'GRUPO RIO': ['MEREK COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', 'CONSTRUCTORA MEREK, S.A. DE C.V.'],
-  'GRUPO DEN': ['ADMINISTRACION Y FINANZAS ICF, S.A. DE C.V.'],
-  'GRUPO DAN': ['FINANCIAMIENTO PARA BIENESTAR Y DESARROLLO, S.A. DE C.V.'],
-  'GRUPO YUCAM': ['DISTRIBUIDORA PENINSULAR YUCAM, S.A. DE C.V.'],
+  'GRUPO MTY': ['ACEROS PERFILES ORIENTE, S.A. DE C.V.', 'PUNTO MEET LOGISTICS, S.A. DE C.V.', 'ALMACENES INDUSTRIALES VEGA, S.A. DE C.V.', 'ACABADOS Y MANTENIMIENTO SIERRA, S.A. DE C.V.'],
+  'GRUPO RIO': ['NEREO COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', 'CONSTRUCTORA NEREO, S.A. DE C.V.'],
+  'GRUPO DENALI': ['ADMINISTRACION Y FINANZAS LUMEN, S.A. DE C.V.'],
+  'GRUPO DALIA': ['FINANCIAMIENTO PARA PROGRESO Y DESARROLLO, S.A. DE C.V.'],
+  'GRUPO MAYAB': ['DISTRIBUIDORA PENINSULAR MAYAB, S.A. DE C.V.'],
 };
-const clientes = ['2C SINERGIA EN DESARROLLOS', '360 CONFORT', 'A . C POLLO NORESTE', 'COMERCIAL NORTEÑA', 'ACEROS DEL BAJÍO', 'AGRÍCOLA LOS NOGALES', 'ALIMENTOS SIERRA MADRE', 'BIOFARMA REGIOMONTANA', 'CASA MONTEMAYOR', 'CONSTRUCTORA PUENTE ALTO', 'GRUPO LOGÍSTICO ANÁHUAC', 'LABORATORIOS CUMBRES', 'MANUFACTURAS APODACA', 'TRANSPORTES DEL GOLFO'];
-const ejecutivos = ['Cesar Toro', 'Frank Aldape', 'Paola Felix', 'Frank Operación'];
+const clientes = ['DOBLE C DESARROLLOS', 'CONFORT TOTAL', 'A . C PLUMA NORESTE', 'COMERCIAL NORTEÑA', 'ACEROS DEL BAJÍO', 'AGRÍCOLA LOS NOGALES', 'ALIMENTOS SIERRA MADRE', 'BIOFARMA REGIOMONTANA', 'CASA MONTEMAYOR', 'CONSTRUCTORA PUENTE ALTO', 'GRUPO LOGÍSTICO ANÁHUAC', 'LABORATORIOS CUMBRES', 'MANUFACTURAS APODACA', 'TRANSPORTES DEL GOLFO'];
+const ejecutivos = ['Emilio Paredes', 'Leonel Rojas', 'Valentina Ortega', 'Leonel Operación'];
 const estrategias = ['transferencia', 'sindicato', 'caja', 'sofom', 'efectivo'];
 
 /** Reparto de las activas de ejemplo: [mes, grupo, cuántas, peso de cada una] */
@@ -138,9 +138,9 @@ const reparto: [string, string, number, number][] = [
   ['2026-10', 'GRUPO MTY', 5, 1],
   ['2026-11', 'GRUPO MTY', 18, 4.4],
   ['2026-11', 'GRUPO RIO', 5, 2.6],
-  ['2026-11', 'GRUPO DEN', 2, 2.5],
-  ['2026-11', 'GRUPO DAN', 1, 0.6],
-  ['2026-11', 'GRUPO YUCAM', 1, 0.5],
+  ['2026-11', 'GRUPO DENALI', 2, 2.5],
+  ['2026-11', 'GRUPO DALIA', 1, 0.6],
+  ['2026-11', 'GRUPO MAYAB', 1, 0.5],
   ['2026-12', 'GRUPO MTY', 20, 0.11],
 ];
 let folio = 100;
@@ -241,8 +241,8 @@ for (const { clave } of indicadores) {
 
 /** Más recientes primero; en el mismo día, las de NORIA en su orden */
 // ---------- Tramos y comisionistas de las órdenes de ejemplo ----------
-const intermediarias = ['TECH INNOVATION MTY, S.A. DE C.V.', 'ACABADOS Y MANTENIMIENTO MTY, S.A. DE C.V.', 'ADMINISTRACION Y FINANZAS ICF, S.A. DE C.V.', 'MEREK COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.'];
-const comisionistas = ['A FRANK ALDAPE', 'ADRIAN GONZALEZ', 'ANGELA RODRIGUEZ', 'ARTURO DIAZ', 'BARI LERMA', 'RUBÉN SEPÚLVEDA'];
+const intermediarias = ['TECH INNOVATION ORIENTE, S.A. DE C.V.', 'ACABADOS Y MANTENIMIENTO SIERRA, S.A. DE C.V.', 'ADMINISTRACION Y FINANZAS LUMEN, S.A. DE C.V.', 'NEREO COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.'];
+const comisionistas = ['A LEONEL ROJAS', 'OMAR CASTAÑEDA', 'FABIOLA PACHECO', 'HUGO MEDRANO', 'IVAN ROBLES', 'SAÚL DOMÍNGUEZ'];
 for (const o of filas) {
   if (excluida(o)) continue;
   if (o.comPaso > 0) o.tramos = [{ empresa: toma(intermediarias), volumen: cent(o.total - o.comPaso), comision: o.comPaso }];

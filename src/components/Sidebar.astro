@@ -81,12 +81,10 @@ const activoClass =
 >
   <!-- Marca y flechita para ocultar / mostrar el menú (solo en escritorio; en tablet ya es un riel de íconos). Se recuerda. -->
   <div class="flex shrink-0 items-center justify-between gap-2 md:mb-5 riel:mb-3 menu:mb-4 bajo:mb-2 riel:flex-col riel:gap-2 menu:px-2">
-  <a href="/" aria-label="Inicio de la aplicación" class="flex shrink-0 items-center gap-2.5 no-underline">
-    <span class="grid size-9 place-items-center rounded-[0.625rem] bg-linear-to-br from-brand-soft to-brand text-base font-extrabold text-white shadow-[0_0_24px] shadow-brand/35 ring-1 ring-white/15">K</span>
-    <span class="hidden menu:block">
-      <span class="block text-[0.9375rem] leading-tight font-bold tracking-tight text-fg">NORIA</span>
-      <span class="block text-[0.6875rem] leading-tight text-muted">Operación financiera</span>
-    </span>
+  <!-- Logo de NORIA: completo con el menú abierto; solo el emblema cuando el menú está en íconos (y en celular) -->
+  <a href="/" aria-label="NORIA · Inicio" class="flex shrink-0 items-center no-underline">
+    <img src="/noria-emblema.png" alt="" width="36" height="36" class="size-9 menu:hidden" />
+    <img src="/noria-logo.png" alt="" width="104" height="35" class="hidden h-8 w-auto menu:block" />
   </a>
     <button
       type="button"
@@ -129,12 +127,12 @@ const activoClass =
     <button
       type="button"
       popovertarget="vista-rol"
-      aria-label="Paola Felix · cambiar vista"
+      aria-label="Valentina Ortega · cambiar vista"
       class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg text-left transition-colors [anchor-name:--perfil] focus-visible:outline-2 focus-visible:outline-brand-ring menu:w-full menu:p-2 menu:hover:bg-white/[0.04]"
     >
       <span class="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong">PF</span>
       <span class="hidden min-w-0 flex-1 menu:block">
-        <span class="block truncate text-sm font-medium text-fg">Paola Felix</span>
+        <span class="block truncate text-sm font-medium text-fg">Valentina Ortega</span>
         <span class="block truncate text-xs text-muted">
           <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden">Ejecutivo</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden">Aprobador</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">Admin. sistemas</span>
         </span>
