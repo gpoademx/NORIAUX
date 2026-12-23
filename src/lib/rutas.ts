@@ -1,6 +1,7 @@
 /**
- * A dónde lleva "Ver orden" / "Revisar" en toda la app (resumen de la orden).
- * Pendiente con el usuario: definir la pantalla de FLUJO con el resumen completo de la orden;
- * mientras, lleva a Aprobación. Al cambiarla aquí cambia en todos lados.
+ * A dónde llevan las acciones sobre una orden en toda la app. Al cambiarlas aquí cambian en todos lados.
+ * - "Ver orden": el resumen de la orden (solo lectura).
+ * - "Revisar" (Pendientes del aprobador): la revisión y aprobación, paso 6.
  */
-export const rutaOrden = (orden: string) => `/aprobacion?orden=${encodeURIComponent(orden)}`;
+export const rutaOrden = (orden: string) => `/resumen-orden?orden=${encodeURIComponent(orden)}`;
+export const rutaRevision = (orden: string) => `/aprobacion?orden=${encodeURIComponent(orden)}`;

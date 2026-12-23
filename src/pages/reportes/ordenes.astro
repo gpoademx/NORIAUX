@@ -237,15 +237,18 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
 <script>
   import { q, qa } from '../../lib/ui';
   import { rutaOrden } from '../../lib/rutas';
+  import { desglose, cuentaDe, cent } from '../../lib/resumenOrden';
+  import { ordenesVisibles, recargarAlCambiarRol } from '../../lib/ordenesVisibles';
   import { avisar, cerrables, coincide, formatoClabe, selectorVista } from '../../lib/directorio';
   import { pintarVista } from '../../lib/vistas';
-  import { contrapartesDirectorio, gruposDirectorio } from '../../data/contrapartes';
   import { esc, chip, dato } from '../../lib/listaTesoreria';
   import { fechaCorta } from '../../data/tesoreria';
   import { colorEstrategia } from '../../data/inicio';
-  import { ordenesReporte, estatusReporte, excluida, indicadores, gruposGrafica, colorOtros, type OrdenReporte, type Indicador } from '../../data/reportes';
+  import { estatusReporte, entregas, excluida, indicadores, gruposGrafica, colorOtros, type OrdenReporte, type Indicador } from '../../data/reportes';
 
-  const ordenes = ordenesReporte;
+  // El ejecutivo solo ve sus órdenes
+  const ordenes = ordenesVisibles();
+  recargarAlCambiarRol();
   const dinero = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: moneda.value }).format(n);
   const corto = (n: number) =>
     n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n));
@@ -306,12 +309,15 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     // Cuántas órdenes tendría cada opción con los demás filtros puestos
     const base = ordenes.filter((o) => pasaResto(o) && pasaMulti(o, clave));
     const cuenta = new Map<string, number>();
+    // Entrega: siempre las cinco opciones de NORIA y en su orden
+    const fijas: readonly string[] = clave === 'entrega' ? entregas : [];
+    for (const v of fijas) cuenta.set(v, 0);
     for (const o of ordenes) for (const v of valores[clave](o)) if (v && !cuenta.has(v)) cuenta.set(v, 0);
     for (const o of base) for (const v of new Set(valores[clave](o))) if (v) cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
     const set = elegidos[clave];
     const lista = [...cuenta.entries()]
       .filter(([v]) => !t || coincide(t, [etiqueta(clave, v)]))
-      .sort((a, b) => Number(set.has(b[0])) - Number(set.has(a[0])) || b[1] - a[1] || etiqueta(clave, a[0]).localeCompare(etiqueta(clave, b[0]), 'es'));
+      .sort((a, b) => (fijas.length ? fijas.indexOf(a[0]) - fijas.indexOf(b[0]) : 0) || Number(set.has(b[0])) - Number(set.has(a[0])) || b[1] - a[1] || etiqueta(clave, a[0]).localeCompare(etiqueta(clave, b[0]), 'es'));
     q('[data-ms-lista]', ms).innerHTML = lista.length
       ? lista
           .map(
@@ -604,22 +610,6 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
   // ---------- Detalle ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
   cerrables(ficha);
-  const grupoPct = (g: string) => gruposDirectorio.find((x) => x.nombre.toLowerCase() === g.toLowerCase())?.comision ?? 1.5;
-  const cuentaDe = (empresa: string) => contrapartesDirectorio.find((c) => c.nombre === empresa)?.cuentas.find((x) => x.activa !== false);
-  const cent = (n: number) => Math.round(n * 100) / 100;
-  /** El desglose que NORIA muestra al abrir la flechita del renglón */
-  function desglose(o: OrdenReporte) {
-    const subtotal = cent(o.total / 1.16);
-    const retorno = cent(o.total - o.comGlobal);
-    const cadena = Math.min(o.comEmpresa, cent((subtotal * grupoPct(o.grupo)) / 100));
-    const factura = Math.min(o.comEmpresa, cent(subtotal * 0.02));
-    const n = o.estrategias.length || 1;
-    const porEstrategia = o.estrategias.map((e) => ({ e, monto: cent(retorno / n), empresa: cent((o.comEmpresa - factura) / n), comisionista: cent(o.comComisionistas / n) }));
-    const efectivo = o.estrategias.includes('efectivo') ? cent((o.comEmpresa - factura) / n) : 0;
-    const repartido = cent(retorno + o.comGlobal);
-    return { subtotal, retorno, cadena, factura, porEstrategia, efectivo, repartido, utilidad: cent(o.comEmpresa - cadena), diferencia: cent(o.total - repartido) };
-  }
-
   function abrir(num: string) {
     const o = ordenes.find((x) => x.orden === num)!;
     const d = desglose(o);

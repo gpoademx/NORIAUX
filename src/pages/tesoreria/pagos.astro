@@ -90,6 +90,8 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
 </Layout>
 
 <script>
+  import { soloMias, recargarAlCambiarRol } from '../../lib/ordenesVisibles';
+  recargarAlCambiarRol();
   import { leerPagos, guardarEn, CLAVES } from '../../lib/almacen';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
@@ -129,7 +131,7 @@ const descripcion = 'Órdenes de compra con pagos pendientes. Paga cada uno con 
   const orden: Record<EstadoOrdenPago, number> = { pendiente: 0, parcial: 1, pagada: 2 };
   const { render } = montarLista<OrdenPago>({
     claveVista: 'flujo:vista-tesoreria',
-    datos: () => ordenes,
+    datos: () => soloMias(ordenes, (o) => o.ejecutivo),
     id: (o) => o.orden,
     nombre: (o) => `la orden ${o.orden}`,
     estado: estadoOrden,

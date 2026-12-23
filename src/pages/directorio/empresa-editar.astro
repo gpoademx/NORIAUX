@@ -39,7 +39,8 @@ const regimenes = [
   '624 - Coordinados',
   '626 - Régimen Simplificado de Confianza',
 ];
-const giros = ['Comercio', 'Servicios', 'Construcción', 'Manufactura', 'Logística y transporte', 'Consultoría', 'Inmobiliario', 'Tecnología', 'Otro'];
+// Giros de NORIA (confirmados el 23 dic)
+const giros = ['Servicios administrativos', 'Comercializadora', 'Constructora', 'Manufactura', 'Transporte y logística'];
 const campo = (n: string, etiqueta: string, ph: string, extra: Record<string, string> = {}) => ({ n, etiqueta, ph, extra });
 const izquierda = [
   campo('rfc', 'RFC', 'NCK120915281', { maxlength: '13', class: 'font-mono uppercase' }),

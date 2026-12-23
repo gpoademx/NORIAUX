@@ -13,6 +13,10 @@
 
 export type EstatusReporte = 'pendiente' | 'aprobada' | 'cancelado' | 'rechazada';
 export type Moneda = 'MXN' | 'USD';
+/** Opciones del filtro "Entrega" de NORIA */
+export const entregas = ['Transferencia', 'Efectivo', 'Sindicato', 'Proveedor', 'Ninguna'] as const;
+export type Entrega = (typeof entregas)[number];
+export const textoEntrega: Record<Entrega, string> = { Transferencia: 'Transferencia', Efectivo: 'Entrega en efectivo', Sindicato: 'A través del sindicato', Proveedor: 'Pago a proveedor', Ninguna: 'Sin entrega' };
 
 export interface OrdenReporte {
   orden: string;
@@ -40,7 +44,7 @@ export interface OrdenReporte {
   /** Sindicato que interviene (órdenes con estrategia de sindicato o caja de ahorro) */
   sindicato?: string;
   /** Cómo se le entrega el dinero al cliente (filtro "Entrega" de NORIA) */
-  entrega?: 'Transferencia' | 'Efectivo';
+  entrega?: Entrega;
   /** Comisiones por comisionista: quién cobra comisión en la orden (el primero es el titular del plan) */
   comisionistas?: ComisionOrden[];
 }
@@ -94,18 +98,19 @@ export const colorOtros = '#5b6782';
 // ---------- Filas que se ven en NORIA ----------
 type Base = Omit<OrdenReporte, 'comEmpresa' | 'comComisionistas' | 'comAdicionales' | 'comPaso' | 'dispersado' | 'sinCuentaOrigen'> &
   Partial<OrdenReporte>;
-const QA_CLI = 'QA SFF-220 cliente';
-const QA_EMP = 'QA SFF-220 empresa-receptora';
-const QA_GRUPO = 'QA SFF-220 origen 91B01827';
+/** Canceladas de diciembre: clientes, empresa y grupo (inactivo) que se dieron de baja */
+const QA_CLIENTES = ['VIDRIERA LINARES', 'MUEBLES SAN PEDRO', 'LABORATORIOS CUMBRES', 'ENERGÍA SOLAR DEL NORTE', 'FERRETERA GARZA SADA', 'CASA MONTEMAYOR'];
+const QA_EMP = 'SERVICIOS PRADERA, S.A. DE C.V.';
+const QA_GRUPO = 'GRUPO ALBORADA';
 const vistas: Base[] = [
   { orden: '11.11.11', fecha: '2026-12-21', estatus: 'aprobada', moneda: 'MXN', origen: 'A.C PLUMA CENTRIKA', destino: 'ACABADOS Y MANTENIMIENTO SIERRA, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Leonel Operación', estrategias: ['transferencia'], total: 3000, comGlobal: 80.91, comEmpresa: 80.91, comPaso: 19.4, entrega: 'Transferencia',
     tramos: [{ empresa: 'CONSORCIO PLATINO, COBRANZA Y MAS, S.A. DE C.V.', volumen: 2980.6, comision: 19.4 }, { empresa: 'SOLARIS SOLUCIONES, S.A. DE C.V.', volumen: 2961.2, comision: 0 }] },
   { orden: '13.13.13', fecha: '2026-12-21', estatus: 'pendiente', moneda: 'MXN', origen: 'DOBLE C DESARROLLOS', destino: 'ACEROS PERFILES ORIENTE, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Emilio Paredes', estrategias: ['transferencia'], total: 3000, comGlobal: 129.31 },
   { orden: '18.12.12', fecha: '2026-12-18', estatus: 'pendiente', moneda: 'MXN', origen: 'COMERCIAL GRUPO T…', destino: 'PUNTO MEET LOGISTICS, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Leonel Rojas', estrategias: ['sindicato'], total: 26981.05, comGlobal: 1124.21 },
-  { orden: '78.03.98-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'NEREO COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Valentina Ortega', estrategias: ['caja'], total: 11600, comGlobal: 348 },
-  { orden: '77.95.06-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} CE…`, destino: 'CONSTRUCTORA NEREO, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Valentina Ortega', estrategias: ['sofom'], total: 11600, comGlobal: 348 },
+  { orden: '78.03.98-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: 'CASA MONTEMAYOR', destino: 'NEREO COMERCIALIZADORA INDUSTRIAL, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Valentina Ortega', estrategias: ['caja'], total: 11600, comGlobal: 348 },
+  { orden: '77.95.06-CAN', fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: 'CASA MONTEMAYOR', destino: 'CONSTRUCTORA NEREO, S.A. DE C.V.', grupo: 'GRUPO RIO', ejecutivo: 'Valentina Ortega', estrategias: ['sofom'], total: 11600, comGlobal: 348 },
   ...['25.45.33', '21.27.11', '01.04.10', '82.26.13', '67.12.61'].map(
-    (n, i): Base => ({ orden: `${n}-CAN`, fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: `${QA_CLI} ${['91', '9F', '94', 'F1', 'B9'][i]}…`, destino: QA_EMP, grupo: QA_GRUPO, ejecutivo: 'Valentina Ortega', estrategias: [], total: 11600, comGlobal: 0 }),
+    (n, i): Base => ({ orden: `${n}-CAN`, fecha: '2026-12-18', estatus: 'cancelado', moneda: 'MXN', origen: QA_CLIENTES[i]!, destino: QA_EMP, grupo: QA_GRUPO, ejecutivo: 'Valentina Ortega', estrategias: [], total: 11600, comGlobal: 0 }),
   ),
   { orden: '00.00.06', fecha: '2026-12-17', estatus: 'aprobada', moneda: 'MXN', origen: 'A . C PLUMA NORESTE', destino: 'ALMACENES INDUSTRIALES VEGA, S.A. DE C.V.', grupo: 'GRUPO MTY', ejecutivo: 'Emilio Paredes', estrategias: ['transferencia'], total: 9000, comGlobal: 470.17, comEmpresa: 290.17, comComisionistas: 180, comPaso: 58.19,
     tramos: [{ empresa: 'TECH INNOVATION ORIENTE, S.A. DE C.V.', volumen: 8941.81, comision: 58.19 }],
@@ -179,7 +184,7 @@ for (let i = 0; i < 41 - excluidasVistas; i++) {
     fecha: `2026-${qa ? '12' : toma(['10', '11', '12'])}-${String(1 + Math.floor(r() * 18)).padStart(2, '0')}`,
     estatus: qa || i % 3 ? 'cancelado' : 'rechazada',
     moneda: 'MXN',
-    origen: qa ? `${QA_CLI} ${Math.floor(r() * 0xfff).toString(16).toUpperCase()}…` : toma(clientes),
+    origen: qa ? QA_CLIENTES[Math.floor(r() * 0xfff) % QA_CLIENTES.length]! : toma(clientes),
     destino: qa ? QA_EMP : toma(destinos[grupo]),
     grupo,
     ejecutivo: toma(ejecutivos),
@@ -260,7 +265,8 @@ const sindicatosReporte = ['SINDICATO 0672', 'SINDICATO 0232', 'SINDICATO 6511',
 const huella = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 for (const o of [...completas, ...filas]) {
   if (!o.sindicato && (o.estrategias.includes('sindicato') || o.estrategias.includes('caja'))) o.sindicato = sindicatosReporte[huella(o.orden) % sindicatosReporte.length];
-  o.entrega ??= o.estrategias.includes('efectivo') ? 'Efectivo' : 'Transferencia';
+  const h = huella(o.orden);
+  o.entrega ??= o.estrategias.includes('efectivo') ? 'Efectivo' : o.sindicato ? 'Sindicato' : !o.dispersado && h % 3 === 0 ? 'Ninguna' : h % 5 === 0 ? 'Proveedor' : 'Transferencia';
 }
 
 export const ordenesReporte: OrdenReporte[] = [...completas, ...filas].sort((a, b) => b.fecha.localeCompare(a.fecha));

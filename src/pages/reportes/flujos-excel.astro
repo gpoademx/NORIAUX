@@ -134,7 +134,9 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
   import { esc, pedirArchivo } from '../../lib/listaTesoreria';
   import { mxn } from '../../data/tesoreria';
   import { descargarLibro } from '../../lib/exportar';
-  import { ordenesReporte, estatusReporte, type OrdenReporte } from '../../data/reportes';
+  import { estatusReporte, type OrdenReporte } from '../../data/reportes';
+  import { ordenesVisibles, recargarAlCambiarRol } from '../../lib/ordenesVisibles';
+  recargarAlCambiarRol();
 
   const mes = q<HTMLInputElement>('[data-mes]');
   const hoy = new Date();
@@ -163,7 +165,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
       return false;
     }
     // Todos los estatus del mes
-    const delMes = ordenesReporte.filter((o) => o.fecha.startsWith(mes.value));
+    const delMes = ordenesVisibles().filter((o) => o.fecha.startsWith(mes.value));
     const mty = selects.find((s) => s.dataset.hoja === 'MTY')!.value;
     consulta = {
       mes: mes.value,
@@ -195,7 +197,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
     if (!consulta) return;
     const columnas = ['# ORDEN', 'FECHA', 'ESTATUS', 'CLIENTE', 'EMPRESA', 'EJECUTIVO', 'TOTAL DE DEPOSITO', 'COMISION GLOBAL', 'COMISION EMPRESA'];
     const fila = (o: OrdenReporte) => [o.orden, o.fecha, estatusReporte[o.estatus].nombre, o.origen, o.destino, o.ejecutivo, o.total, o.comGlobal, o.comEmpresa];
-    const delMes = ordenesReporte.filter((o) => o.fecha.startsWith(consulta!.mes));
+    const delMes = ordenesVisibles().filter((o) => o.fecha.startsWith(consulta!.mes));
     descargarLibro(`flujos-${consulta.mes}.xls`, [
       ...consulta.hojas.map((h) => ({ nombre: h.hoja, columnas, filas: h.ordenes.map(fila) })),
       {

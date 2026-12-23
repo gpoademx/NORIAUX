@@ -155,6 +155,8 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
 </Layout>
 
 <script>
+  import { soloMias, ejecutivoDeOrden, recargarAlCambiarRol } from '../../lib/ordenesVisibles';
+  recargarAlCambiarRol();
   import { leerFinanciamientos, leerEfectivos, guardarEn, CLAVES } from '../../lib/almacen';
   import { coincide } from '../../lib/directorio';
   import { porBancarizar } from '../../data/tesoreria';
@@ -219,7 +221,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
   const orden: Record<EstadoFin, number> = { solicitado: 0, porAprobar: 1, parcial: 2, autorizado: 3, liquidado: 4, archivo: 5 };
   const { render } = montarLista<Financiamiento>({
     claveVista: 'flujo:vista-tesoreria',
-    datos: () => lista,
+    datos: () => soloMias(lista, (f) => ejecutivoDeOrden(f.orden) ?? f.solicitadoPor),
     id: (f) => f.orden,
     nombre: (f) => `la orden ${f.orden}`,
     estado: estadoFin,

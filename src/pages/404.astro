@@ -1,0 +1,33 @@
+---
+/** Página no encontrada: con el menú, para seguir navegando, y dos salidas (Inicio o regresar). */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import { botonPrimario, botonSecundario } from '../components/directorio/estilos';
+---
+
+<Layout title="Página no encontrada · NORIA" description="La página que buscas no existe o cambió de lugar.">
+  <AppShell>
+    <main class="grid flex-1 place-items-center px-5 py-16">
+      <div class="flex max-w-md animate-rise flex-col items-center text-center">
+        <span class="relative grid size-20 place-items-center">
+          <span aria-hidden="true" class="absolute inset-0 rounded-full bg-brand/20 blur-2xl"></span>
+          <img src="/noria-emblema.png" alt="" width="64" height="64" class="relative size-16 opacity-90" />
+        </span>
+        <p class="m-0 mt-6 text-sm font-semibold tracking-[0.2em] text-brand-soft tabular-nums">404</p>
+        <h1 class="m-0 mt-2 text-2xl font-bold tracking-tight">No encontramos esta página</h1>
+        <p class="m-0 mt-2 text-sm leading-relaxed text-muted">La dirección no existe o la pantalla cambió de lugar. Revisa que esté bien escrita o vuelve a una sección del menú.</p>
+        <div class="mt-7 flex flex-wrap justify-center gap-2">
+          <a href="/" class:list={[botonPrimario, 'no-underline']}><Icon name="home" size={16} />Ir al inicio</a>
+          <button type="button" data-regresar class={botonSecundario}><Icon name="arrow-left" size={16} />Regresar</button>
+        </div>
+      </div>
+    </main>
+  </AppShell>
+</Layout>
+
+<script>
+  const regresar = document.querySelector<HTMLButtonElement>('[data-regresar]')!;
+  // Sin página anterior en este sitio, "Regresar" lleva al inicio
+  regresar.addEventListener('click', () => (document.referrer.startsWith(location.origin) ? history.back() : location.assign('/')));
+</script>

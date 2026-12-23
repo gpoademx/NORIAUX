@@ -5,7 +5,8 @@
 import { q } from './ui';
 import { avisar, coincide } from './directorio';
 import { descargarLibro, hoy } from './exportar';
-import { ordenesReporte, type OrdenReporte } from '../data/reportes';
+import type { OrdenReporte } from '../data/reportes';
+import { ordenesVisibles, recargarAlCambiarRol } from './ordenesVisibles';
 
 export interface ConfigPeriodo<T> {
   /** Nombre del archivo y de la hoja de Excel */
@@ -22,6 +23,7 @@ export interface ConfigPeriodo<T> {
 }
 
 export function montarReportePeriodo<T>(c: ConfigPeriodo<T>) {
+  recargarAlCambiarRol(); // el ejecutivo solo ve sus órdenes
   const desde = q<HTMLInputElement>('[data-desde]');
   const hasta = q<HTMLInputElement>('[data-hasta]');
   const buscar = q<HTMLInputElement>('[data-buscar]');
@@ -40,7 +42,7 @@ export function montarReportePeriodo<T>(c: ConfigPeriodo<T>) {
 
   function ordenes() {
     const t = buscar.value.trim();
-    return ordenesReporte.filter(
+    return ordenesVisibles().filter(
       (o) =>
         o.moneda === moneda.value &&
         o.estatus !== 'cancelado' &&

@@ -212,8 +212,8 @@ export const gruposDirectorio: Grupo[] = [
   { nombre: 'GRUPO DALIA', comision: 1.5, activo: true },
   { nombre: 'GRUPO DENALI', comision: null, activo: true },
   { nombre: 'GRUPO MAYAB', comision: 1.5, activo: true },
-  { nombre: 'QA SFF-220 destino 91B01827', comision: 0, activo: false },
-  { nombre: 'QA SFF-220 origen 91B01827', comision: 0, activo: false },
+  { nombre: 'GRUPO PRADERA', comision: 0, activo: false },
+  { nombre: 'GRUPO ALBORADA', comision: 0, activo: false },
 ];
 
 const cta = (banco: string, clabe: string, saldo = 0, titular?: string): Cuenta => ({ banco, clabe, saldo, titular });

@@ -7,11 +7,13 @@
  *  - @lg: número | cliente | monto | estado      - @3xl: + fecha      - @4xl (equipo): + ejecutivo
  * En escritorio ocupa el alto que quede libre y la lista hace scroll por dentro; fuera de escritorio
  * se muestran solo las 5 más recientes para no alargar la página.
+ * Las propias se filtran en el navegador por quien inició sesión (ver lib/sesion).
  */
 import Icon from '../Icon.astro';
 import { estiloEstado, mxn } from '../../data/inicio';
 import { ultimasPropias, ultimasEquipo } from '../../data/ordenesInicio';
 import EtiquetasEstrategia from './EtiquetasEstrategia.astro';
+import { rutaOrden } from '../../lib/rutas';
 
 interface Props {
   equipo?: boolean;
@@ -37,16 +39,12 @@ const col = equipo
       Ver historial<Icon name="arrow-right" size={13} strokeWidth={2.2} />
     </a>
   </div>
-  <ul class="-mx-1 m-0 mt-1.5 list-none divide-y divide-line-soft p-0 px-1 escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto escritorio:overscroll-contain">
+  <ul data-recientes={equipo ? undefined : ''} class="-mx-1 m-0 mt-1.5 list-none divide-y divide-line-soft p-0 px-1 escritorio:min-h-0 escritorio:flex-1 escritorio:overflow-y-auto escritorio:overscroll-contain">
     {
       recientes.map((o, i) => (
-        <li class:list={[i >= 5 && 'hidden escritorio:block']}>
+        <li data-ejecutivo={o.ejecutivo} hidden={!equipo} class:list={[equipo && i >= 5 && 'hidden escritorio:block']}>
           <a
-            href="/aprobacion"
-            data-abrir-orden
-            data-orden={o.orden}
-            data-cliente={o.cliente}
-            data-monto={o.monto}
+            href={rutaOrden(o.orden)}
             class:list={[
               'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-md px-1.5 py-2 no-underline transition hover:bg-card focus-visible:outline-2 focus-visible:outline-brand-ring',
               '@lg:grid-cols-[6.5rem_minmax(0,1fr)_7.5rem_6.5rem]',
@@ -71,4 +69,20 @@ const col = equipo
       ))
     }
   </ul>
+  {!equipo && <p data-sin-ordenes hidden class="m-0 mt-3 rounded-lg border border-dashed border-line-strong px-3 py-4 text-center text-xs text-muted">Aún no tienes órdenes registradas.</p>}
 </section>
+
+<script>
+  import { nombreActual } from '../../lib/sesion';
+  // Tus últimas órdenes: solo las de quien inició sesión, las 12 más recientes (5 fuera de escritorio)
+  for (const ul of document.querySelectorAll<HTMLElement>('[data-recientes]')) {
+    const mias = [...ul.querySelectorAll<HTMLElement>('li')].filter((li) => li.dataset.ejecutivo === nombreActual()).slice(0, 12);
+    mias.forEach((li, i) => {
+      li.hidden = false;
+      if (i >= 5) li.classList.add('hidden', 'escritorio:block');
+    });
+    for (const li of ul.querySelectorAll<HTMLElement>('li[hidden]')) li.remove();
+    const vacio = ul.parentElement!.querySelector<HTMLElement>('[data-sin-ordenes]');
+    if (vacio) vacio.hidden = mias.length > 0;
+  }
+</script>

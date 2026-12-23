@@ -13,7 +13,7 @@ const lista = [...catalogoEstrategias].sort((a, b) => a.orden - b.orden);
 const th = 'px-4 py-3 text-left text-xs font-medium whitespace-nowrap text-fg-2';
 const td = 'px-4 py-2.5 whitespace-nowrap';
 const iconBtn = 'grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
-const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
+const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecutivo]:cursor-default min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
 ---
 
 <Layout title="Estrategias" description="Catálogo de estrategias y su estado.">
@@ -24,9 +24,10 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
         <div class="flex flex-col gap-0.5">
           <h1 class="m-0 text-xl font-bold tracking-tight sm:text-[1.375rem]">Estrategias</h1>
           <p class="m-0 text-[0.8125rem] tracking-wide text-muted">Catálogo de estrategias disponibles para las órdenes</p>
+          <p class="m-0 mt-1 hidden items-center gap-1.5 text-xs text-muted in-data-[rol=ejecutivo]:flex"><Icon name="eye" size={13} />Solo lectura: las estrategias las editan aprobadores y administradores.</p>
         </div>
       </div>
-      <Button data-nueva-abrir><Icon name="plus" size={14} strokeWidth={2.4} />Nueva estrategia</Button>
+      <Button data-nueva-abrir class="in-data-[rol=ejecutivo]:hidden"><Icon name="plus" size={14} strokeWidth={2.4} />Nueva estrategia</Button>
     </header>
 
     <main class="*:animate-rise flex-1 px-4 pt-4 pb-6 sm:px-6 md:flex md:flex-col md:overflow-hidden md:pb-4">
@@ -34,7 +35,7 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
         <div class="flex items-center justify-between gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
           <h2 class="m-0 text-[0.9375rem] font-bold">Estrategias</h2>
           <span class="flex items-center gap-3">
-            <button type="button" data-restaurar hidden class="min-h-9 cursor-pointer rounded-md px-2.5 text-xs font-medium text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring">Restaurar eliminadas</button>
+            <button type="button" data-restaurar hidden class="in-data-[rol=ejecutivo]:hidden min-h-9 cursor-pointer rounded-md px-2.5 text-xs font-medium text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring">Restaurar eliminadas</button>
             <span data-count class="text-xs text-muted">{lista.length} registros</span>
           </span>
         </div>
@@ -46,7 +47,7 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
                 <th scope="col" class={th}>Opción</th>
                 <th scope="col" class={th}>Módulos</th>
                 <th scope="col" class={th}>Estado</th>
-                <th scope="col" class:list={[th, 'text-right']}>Acciones</th>
+                <th scope="col" class:list={[th, 'text-right', 'in-data-[rol=ejecutivo]:hidden']}>Acciones</th>
               </tr>
             </thead>
             <tbody data-estrategias class="*:animate-rise *:nth-2:[animation-delay:40ms] *:nth-3:[animation-delay:80ms] *:nth-4:[animation-delay:120ms] *:nth-5:[animation-delay:160ms] *:nth-6:[animation-delay:200ms] *:nth-7:[animation-delay:240ms] *:nth-8:[animation-delay:280ms] *:nth-9:[animation-delay:320ms]">
@@ -62,12 +63,12 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
                     </td>
                     <td class:list={[td, 'text-muted']}>—</td>
                     <td class={td}>
-                      <div role="group" aria-label={`Estado de ${e.label}`} class="flex w-48 items-center gap-1 rounded-full border border-line bg-field p-1">
+                      <div role="group" aria-label={`Estado de ${e.label}`} class="flex w-48 items-center gap-1 rounded-full border border-line bg-field p-1 in-data-[rol=ejecutivo]:pointer-events-none in-data-[rol=ejecutivo]:w-24">
                         <button type="button" data-estado="activo" aria-pressed="true" class:list={[seg, 'aria-pressed:bg-ok-bg aria-pressed:text-ok-fg']}>Activo</button>
                         <button type="button" data-estado="inactivo" aria-pressed="false" class:list={[seg, 'aria-pressed:bg-chip aria-pressed:text-fg']}>Inactivo</button>
                       </div>
                     </td>
-                    <td class:list={[td, 'text-right']}>
+                    <td class:list={[td, 'text-right', 'in-data-[rol=ejecutivo]:hidden']}>
                       <span class="inline-flex items-center gap-1">
                         <button type="button" data-editar aria-label={`Editar ${e.label}`} title="Editar" class={iconBtn}><Icon name="pencil" size={16} /></button>
                         <button type="button" data-borrar aria-label={`Eliminar ${e.label}`} title="Eliminar" class:list={[iconBtn, 'hover:text-danger-fg']}><Icon name="trash" size={16} /></button>
@@ -95,12 +96,12 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
         </td>
         <td class:list={[td, 'text-muted']}>—</td>
         <td class={td}>
-          <div role="group" class="flex w-48 items-center gap-1 rounded-full border border-line bg-field p-1">
+          <div role="group" class="flex w-48 items-center gap-1 rounded-full border border-line bg-field p-1 in-data-[rol=ejecutivo]:pointer-events-none in-data-[rol=ejecutivo]:w-24">
             <button type="button" data-estado="activo" aria-pressed="true" class:list={[seg, 'aria-pressed:bg-ok-bg aria-pressed:text-ok-fg']}>Activo</button>
             <button type="button" data-estado="inactivo" aria-pressed="false" class:list={[seg, 'aria-pressed:bg-chip aria-pressed:text-fg']}>Inactivo</button>
           </div>
         </td>
-        <td class:list={[td, 'text-right']}>
+        <td class:list={[td, 'text-right', 'in-data-[rol=ejecutivo]:hidden']}>
           <span class="inline-flex items-center gap-1">
             <button type="button" data-editar title="Editar" class={iconBtn}><Icon name="pencil" size={16} /></button>
             <button type="button" data-borrar title="Eliminar" class:list={[iconBtn, 'hover:text-danger-fg']}><Icon name="trash" size={16} /></button>
@@ -428,6 +429,7 @@ const seg = 'min-h-8 flex-1 cursor-pointer rounded-full px-3 text-xs font-medium
     const botones = qa<HTMLButtonElement>('[data-estado]', fila);
     for (const b of botones) {
       b.addEventListener('click', () => {
+        if (document.documentElement.dataset.rol === 'ejecutivo') return; // solo lectura
         const activo = b.dataset.estado === 'activo';
         if (fila.dataset.activo === String(activo)) return;
         fila.dataset.activo = String(activo);

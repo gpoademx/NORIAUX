@@ -73,7 +73,7 @@ export const ordenesEjemplo: OrdenPago[] = [
   },
   {
     orden: '12.12.12',
-    ejecutivo: 'Emilio Paredes',
+    ejecutivo: 'Leonel Rojas',
     grupo: 'GRUPO MTY',
     cliente: 'sistemasprueba1111111',
     fecha: '2026-11-10',

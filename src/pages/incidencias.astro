@@ -242,9 +242,10 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     type ArchivoInc,
     type PrioridadInc,
   } from '../data/incidencias';
+  import { nombreActual } from '../lib/sesion';
 
-  /** Quien usa la pantalla (el del menú lateral) */
-  const YO = 'Valentina Ortega';
+  /** Quien usa la pantalla (quien inició sesión) */
+  const YO = nombreActual();
   const usuarios = leerUsuarios().filter((u) => u.activo);
   const yo = usuarios.find((u) => u.nombre === YO);
   const tecnologia = usuarios.filter((u) => DEPARTAMENTOS_TECNOLOGIA.includes(u.departamento));
@@ -253,7 +254,8 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
   function leer(): Incidencia[] {
     try {
       const s = localStorage.getItem(CLAVE_INCIDENCIAS);
-      if (s) return JSON.parse(s);
+      // Antes el tipo se llamaba "Duda"; en NORIA es "Consulta".
+      if (s) return (JSON.parse(s) as Incidencia[]).map((i) => ((i.tipo as string) === 'Duda' ? { ...i, tipo: 'Consulta' } : i));
     } catch {}
     return structuredClone(incidenciasEjemplo);
   }

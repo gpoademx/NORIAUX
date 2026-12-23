@@ -1,0 +1,191 @@
+---
+/**
+ * Resumen de la orden (solo lectura). Como en NORIA, se muestra:
+ * - al ejecutivo, en cuanto envía la orden a aprobación (?listo=enviada);
+ * - al aprobador y al administrador, en cuanto la aprueban (?listo=aprobada);
+ * - y desde cualquier "Ver orden" (Historial, Reportes, Tesorería, Directorio).
+ * Cambia la forma: avance de la orden, totales arriba, y lo demás por secciones; el reparto dice si cuadra.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import { tarjeta, botonPrimario, botonSecundario, subtitulo } from '../components/directorio/estilos';
+
+const seccion = (id: string, titulo: string) => ({ id, titulo });
+const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estrategias y comisiones'), seccion('recorrido', 'Recorrido del dinero'), seccion('dispersiones', 'Dispersiones')];
+---
+
+<Layout title="Resumen de la orden · NORIA" description="Resumen completo de la orden.">
+  <AppShell>
+    <header class="px-4 pt-4 pb-3 sm:px-6 print:px-0">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <a href="/ordenes" aria-label="Volver al historial de órdenes" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line-strong text-fg-2 no-underline transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring print:hidden">
+          <Icon name="chevron-left" size={18} strokeWidth={2} />
+        </a>
+        <div class="min-w-0 flex-1">
+          <h1 class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-bold tracking-tight sm:text-xl">
+            <span>Orden <span data-folio class="font-mono"></span></span><span data-estatus></span>
+          </h1>
+          <p data-sub class="m-0 truncate text-xs text-muted"></p>
+        </div>
+        <div class="flex flex-wrap gap-2 print:hidden">
+          <button type="button" data-imprimir class={botonSecundario}><Icon name="printer" size={16} />Imprimir</button>
+          <a href="/aprobacion" data-revisar hidden class:list={[botonPrimario, 'no-underline']}><Icon name="check-square" size={16} />Revisar y aprobar</a>
+          <a href="/" data-inicio hidden class:list={[botonPrimario, 'no-underline']}><Icon name="home" size={16} />Ir al inicio</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pb-5 sm:px-6 print:overflow-visible">
+      <div data-no-existe hidden class="mx-auto mt-16 flex max-w-md flex-col items-center text-center">
+        <span class="grid size-12 place-items-center rounded-xl bg-chip text-muted"><Icon name="doc" size={24} /></span>
+        <h2 class="m-0 mt-4 text-lg font-bold">No encontramos esa orden</h2>
+        <p class="m-0 mt-1 text-sm text-muted">Revisa el número o búscala en el historial de órdenes.</p>
+        <a href="/ordenes" class:list={[botonPrimario, 'mt-5 no-underline']}>Ir al historial</a>
+      </div>
+
+      <div data-contenido hidden class="flex flex-col gap-3 *:animate-rise *:nth-2:[animation-delay:60ms] *:nth-3:[animation-delay:120ms] *:nth-4:[animation-delay:180ms]">
+        <!-- Aviso al enviar o aprobar -->
+        <div data-listo hidden role="status" class="flex items-center gap-3 rounded-xl border px-4 py-3">
+          <span data-listo-icono class="grid size-9 shrink-0 place-items-center rounded-full text-white"><Icon name="check" size={18} strokeWidth={2.6} /></span>
+          <p class="m-0 text-sm"><strong data-listo-titulo class="font-bold"></strong> <span data-listo-texto class="text-fg-2"></span></p>
+        </div>
+
+        <!-- Avance -->
+        <ol data-avance class:list={[tarjeta, 'm-0 flex list-none items-center gap-2 overflow-x-auto px-4 py-3 text-xs sm:gap-3']}></ol>
+
+        <!-- Totales -->
+        <dl data-totales class="m-0 grid grid-cols-2 gap-3 md:grid-cols-4"></dl>
+
+        <div class="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div class="flex min-w-0 flex-col gap-3">
+            {
+              izquierda.map((s) => (
+                <section aria-labelledby={`s-${s.id}`} class:list={[tarjeta, 'p-4']}>
+                  <h2 id={`s-${s.id}`} class={subtitulo}>{s.titulo}</h2>
+                  <div data-seccion={s.id} class="flex flex-col divide-y divide-line-soft text-[0.8125rem]"></div>
+                </section>
+              ))
+            }
+          </div>
+          <div class="flex min-w-0 flex-col gap-3">
+            <section aria-labelledby="s-datos" class:list={[tarjeta, 'p-4']}>
+              <h2 id="s-datos" class={subtitulo}>Datos de la orden</h2>
+              <dl data-datos class="m-0 flex flex-col divide-y divide-line-soft text-[0.8125rem]"></dl>
+            </section>
+            <section aria-labelledby="s-reparto" class:list={[tarjeta, 'p-4']}>
+              <h2 id="s-reparto" class={subtitulo}>Reparto <span data-cuadra></span></h2>
+              <dl data-reparto class="m-0 flex flex-col divide-y divide-line-soft text-[0.8125rem]"></dl>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../lib/ui';
+  import { esc } from '../lib/listaTesoreria';
+  import { fechaCorta } from '../data/tesoreria';
+  import { colorEstrategia } from '../data/inicio';
+  import { estatusReporte } from '../data/reportes';
+  import { buscarResumen } from '../lib/resumenOrden';
+  import { nombreActual } from '../lib/sesion';
+
+  const params = new URLSearchParams(location.search);
+  const r = buscarResumen(params.get('orden'), nombreActual());
+  const rol = document.documentElement.dataset.rol ?? 'ejecutivo';
+
+  if (!r) {
+    q('[data-no-existe]').hidden = false;
+    q('[data-folio]').textContent = params.get('orden') ?? '';
+  } else {
+    q('[data-contenido]').hidden = false;
+    document.title = `Orden ${r.orden} · Resumen · NORIA`;
+    const dinero = (n: number) => `${new Intl.NumberFormat('es-MX', { style: 'currency', currency: r.moneda }).format(n)}`;
+    const est = estatusReporte[r.estatus];
+    q('[data-folio]').textContent = r.orden;
+    q('[data-estatus]').innerHTML = `<span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${est.chip}"><span class="size-1.5 rounded-full bg-current"></span>${est.nombre === 'Pendiente' ? 'En aprobación' : est.nombre}</span>`;
+    q('[data-sub]').textContent = [r.cliente, r.ejecutivo && `Ejecutivo: ${r.ejecutivo}`, r.fecha && fechaCorta(r.fecha)].filter(Boolean).join(' · ');
+
+    // Acciones: el aprobador o admin puede revisar la que está en captura y aún no se aprueba
+    q('[data-revisar]').hidden = !(r.enProceso && r.estatus === 'pendiente' && rol !== 'ejecutivo');
+    const listo = params.get('listo');
+    q('[data-inicio]').hidden = !listo;
+
+    // Aviso al enviar / aprobar
+    if (listo === 'enviada' || listo === 'aprobada') {
+      const enviada = listo === 'enviada';
+      const caja = q('[data-listo]');
+      caja.hidden = false;
+      caja.classList.add(...(enviada ? ['border-brand/50', 'bg-brand-tint'] : ['border-ok', 'bg-ok-tint']));
+      q('[data-listo-icono]').classList.add(enviada ? 'bg-brand' : 'bg-ok-strong');
+      q('[data-listo-titulo]').textContent = enviada ? `Enviaste la orden ${r.orden} a aprobación.` : `Aprobaste la orden ${r.orden}.`;
+      q('[data-listo-texto]').textContent = enviada ? 'Un aprobador la revisará; verás el cambio en Inicio y en tu historial.' : 'Quedó registrada y ya se puede consultar en el historial de órdenes.';
+    }
+
+    // Avance
+    const final = r.estatus === 'rechazada' ? 'Rechazada' : r.estatus === 'cancelado' ? 'Cancelada' : 'Aprobada';
+    const pasos: { t: string; estado: 'hecho' | 'actual' | 'falta' | 'malo'; nota?: string }[] = [
+      { t: 'Capturada', estado: 'hecho', nota: r.fecha ? fechaCorta(r.fecha) : '' },
+      { t: 'En aprobación', estado: r.estatus === 'pendiente' ? 'actual' : 'hecho' },
+      { t: final, estado: r.estatus === 'aprobada' ? 'hecho' : r.estatus === 'pendiente' ? 'falta' : 'malo', nota: r.aprobada ? fechaCorta(r.aprobada) : '' },
+    ];
+    const icono = { hecho: 'bg-ok-strong text-white', actual: 'bg-warn text-ink', falta: 'bg-chip text-muted ring-1 ring-line-strong', malo: 'bg-danger/80 text-white' };
+    const marca = { hecho: '✓', actual: '•', falta: '', malo: '✕' };
+    q('[data-avance]').innerHTML = pasos
+      .map(
+        (p, i) =>
+          `${i ? `<li aria-hidden="true" class="h-px min-w-6 flex-1 ${p.estado === 'falta' ? 'bg-line' : 'bg-line-strong'}"></li>` : ''}<li class="flex shrink-0 items-center gap-2" ${p.estado === 'actual' ? 'aria-current="step"' : ''}><span class="grid size-6 place-items-center rounded-full text-[0.6875rem] font-bold ${icono[p.estado]}">${marca[p.estado]}</span><span><span class="block font-semibold ${p.estado === 'falta' ? 'text-muted' : 'text-fg'}">${p.t}</span>${p.nota ? `<span class="block text-[0.6875rem] text-muted">${esc(p.nota)}</span>` : ''}</span></li>`,
+      )
+      .join('');
+
+    // Totales
+    const t = r.totales;
+    const caja = (titulo: string, valor: number, color: string, nota: string, borde = 'border-line-soft') =>
+      `<div class="rounded-xl border ${borde} bg-panel px-4 py-3"><dt class="text-xs text-muted">${titulo}</dt><dd class="m-0 mt-0.5 text-lg font-bold tabular-nums ${color}">${dinero(valor)}</dd><dd class="m-0 text-[0.6875rem] text-muted">${nota}</dd></div>`;
+    q('[data-totales]').innerHTML = [
+      caja('Total ingresado', t.total, 'text-fg', `Subtotal ${dinero(t.subtotal)} · ${r.moneda}`),
+      caja('Comisión global', t.comGlobal, 'text-brand-soft', `${((t.comGlobal / (t.total || 1)) * 100).toFixed(2)}% del total`, 'border-brand/40'),
+      caja('Comisión empresa', t.comEmpresa, 'text-ok-fg', t.comComisionistas ? `+ ${dinero(t.comComisionistas)} de comisionistas` : 'Sin comisionistas', 'border-ok/40'),
+      caja('Retorno al cliente', t.retorno, 'text-sky-fg', 'Lo que se le dispersa', 'border-sky/40'),
+    ].join('');
+
+    // Secciones
+    const renglon = (titulo: string, detalle: string, monto: string, extra = '') =>
+      `<div class="flex items-start justify-between gap-3 py-2"><span class="min-w-0"><span class="flex flex-wrap items-center gap-2 text-fg">${titulo}${extra}</span>${detalle ? `<span class="block truncate text-xs text-muted">${detalle}</span>` : ''}</span><span class="shrink-0 font-semibold text-fg tabular-nums">${monto}</span></div>`;
+    const vacio = (texto: string) => `<p class="m-0 py-2 text-xs text-muted">${texto}</p>`;
+    const chipEstrategia = (k: string) => (colorEstrategia[k] ? `<span class="rounded-full border border-current/40 px-1.5 py-px text-[0.625rem] font-medium ${colorEstrategia[k].texto}">${colorEstrategia[k].corto}</span>` : '');
+
+    q('[data-seccion="ingresos"]').innerHTML = r.ingresos.length
+      ? r.ingresos.map((i) => renglon(esc(i.tipo), esc([i.detalle, i.fecha && fechaCorta(i.fecha)].filter(Boolean).join(' · ')), dinero(i.monto))).join('')
+      : vacio('Sin ingresos registrados.');
+    q('[data-seccion="estrategias"]').innerHTML =
+      (r.estrategias.length ? r.estrategias.map((e) => renglon(esc(e.nombre), esc(e.detalle), dinero(e.monto), chipEstrategia(e.clave))).join('') : vacio('Sin estrategias.')) +
+      r.comisionistas.map((c) => renglon(`${esc(c.nombre)} <span class="text-xs text-muted">· comisionista</span>`, '', dinero(c.monto))).join('');
+    q('[data-seccion="recorrido"]').innerHTML = r.recorrido.length
+      ? r.recorrido.map((p) => renglon(`${esc(p.de)} <span class="text-muted">→</span> <strong class="font-semibold">${esc(p.a)}</strong>`, `Comisión de paso ${dinero(p.comision)}`, dinero(p.neto))).join('')
+      : vacio(`Sin traslados: el dinero se queda en ${esc(r.destino || 'la empresa receptora')}.`);
+    q('[data-seccion="dispersiones"]').innerHTML = r.dispersiones.map((d) => renglon(esc(d.tipo), esc(d.detalle), dinero(d.monto))).join('');
+
+    const dato = (t: string, v: string) => `<div class="flex justify-between gap-3 py-1.5"><dt class="text-muted">${t}</dt><dd class="m-0 min-w-0 truncate text-right text-fg-2">${v}</dd></div>`;
+    q('[data-datos]').innerHTML = [
+      dato('Cliente', esc(r.cliente)),
+      dato('Empresa receptora', esc(r.destino || '—')),
+      r.grupo ? dato('Grupo', esc(r.grupo)) : '',
+      dato('Ejecutivo', esc(r.ejecutivo)),
+      dato('Moneda', r.moneda),
+      dato('Fecha', r.fecha ? fechaCorta(r.fecha) : '—'),
+    ].join('');
+
+    q('[data-reparto]').innerHTML = r.reparto
+      .map(([t, v], i) => `<div class="flex justify-between gap-3 py-1.5 ${i >= r.reparto.length - 2 ? 'font-semibold text-fg' : 'text-fg-2'}"><dt>${t}</dt><dd class="m-0 tabular-nums">${dinero(v)}</dd></div>`)
+      .join('');
+    const diferencia = r.reparto[r.reparto.length - 1]![1];
+    const cuadra = Math.abs(diferencia) < 0.01;
+    q('[data-cuadra]').innerHTML = `<span class="rounded-full px-2 py-0.5 text-[0.625rem] font-semibold normal-case tracking-normal ${cuadra ? 'bg-ok/10 text-ok-fg' : 'bg-danger/10 text-danger-fg'}">${cuadra ? 'Cuadra' : 'No cuadra'}</span>`;
+  }
+
+  q('[data-imprimir]').addEventListener('click', () => print());
+</script>

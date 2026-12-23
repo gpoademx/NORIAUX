@@ -131,7 +131,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
   import { coincide, avisar } from '../lib/directorio';
   import { confirmar } from '../lib/confirmar';
   import { esc } from '../lib/listaTesoreria';
-  import { rutaOrden } from '../lib/rutas';
+  import { rutaOrden, rutaRevision } from '../lib/rutas';
   import { leerFinanciamientos } from '../lib/almacen';
   import {
     ordenesEnRevision,
@@ -145,11 +145,12 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
     type SolicitudAutorizacion,
     type EstadoAutorizacion,
   } from '../data/pendientesAprobacion';
+  import { nombreActual } from '../lib/sesion';
 
   type Vista = 'lista' | 'tarjetas' | 'kanban';
   type Tipo = 'orden' | 'fin' | 'dep';
-  /** Quien usa la pantalla (el del menú lateral) */
-  const YO = 'Valentina Ortega';
+  /** Quien usa la pantalla (quien inició sesión) */
+  const YO = nombreActual();
   const hoy = new Date('2026-12-21T12:00:00');
 
   // ---------- Formato ----------
@@ -232,7 +233,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
         cliente: o.cliente,
         moneda: o.moneda,
         datos: `Enviado ${fecha(o.enviado)} por ${esc(o.ejecutivo)}`,
-        accion: `<a href="${rutaOrden(o.orden)}" class="${btnAzul}">${svg(ICONOS.ojo)}Revisar</a>`,
+        accion: `<a href="${rutaRevision(o.orden)}" class="${btnAzul}">${svg(ICONOS.ojo)}Revisar</a>`,
       }));
     const fins: Item[] = leerFinanciamientos()
       .filter((f) => f.situacion === 'solicitado')

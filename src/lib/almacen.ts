@@ -20,7 +20,7 @@ export const CLAVES = {
   financiamientos: 'flujo:financiamientos:v2',
   fondeos: 'flujo:fondeos:v1',
   ingresos: 'flujo:ingresos:v1',
-  portal: 'flujo:portal:v1',
+  portal: 'flujo:portal:v2',
   perfiles: 'flujo:cfdi-perfiles:v1',
   comprobantes: 'flujo:cfdi-comprobantes:v1',
   movimientos: 'flujo:conciliacion:v1',

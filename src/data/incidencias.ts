@@ -6,8 +6,7 @@
  * Resuelta y Cerrada ("Activas" = abiertas y en revisión). Responsable de Tecnología, evidencias del
  * problema y pruebas de resolución, personas enteradas y seguimiento con comentarios.
  *
- * Por confirmar con NORIA (no se veían en las capturas): la lista de módulos y acciones, los tipos además de
- * "Error", las prioridades además de "Media" y las acciones de los estados Resuelta y Cerrada.
+ * Confirmado con la usuaria (23 dic): tipos Error, Mejora y Consulta; prioridades, estados y módulos como están.
  */
 export type EstadoInc = 'abierta' | 'revision' | 'resuelta' | 'cerrada';
 
@@ -19,7 +18,7 @@ export const estadosInc: Record<EstadoInc, { nombre: string; plural: string; chi
 };
 export const activa = (e: EstadoInc) => e === 'abierta' || e === 'revision';
 
-export const tiposInc = ['Error', 'Mejora', 'Duda'] as const;
+export const tiposInc = ['Error', 'Mejora', 'Consulta'] as const;
 export const prioridadesInc = {
   Baja: 'border-line-strong text-muted',
   Media: 'border-brand/50 bg-brand-tint text-brand-soft',
@@ -34,14 +33,14 @@ export const modulosInc: Record<string, string[]> = {
   Órdenes: ['Crear una orden', 'Editar una orden', 'Agregar estrategias a una orden', 'Registrar dispersiones', 'Enviar una orden a revisión', 'Ver una orden'],
   Pendientes: ['Revisar una orden', 'Aprobar un financiamiento', 'Aprobar un depósito de efectivo', 'Autorizar una solicitud'],
   Tesorería: ['Registrar un pago', 'Aprobar un pago', 'Registrar efectivo', 'Solicitar divisas', 'Registrar un financiamiento', 'Conciliar movimientos', 'Cargar saldos', 'Facturar'],
-  Directorio: ['Dar de alta un registro', 'Editar un registro', 'Agregar una cuenta bancaria', 'Unificar registros', 'Dar acceso al portal'],
+  Directorio: ['Dar de alta un registro', 'Editar un registro', 'Agregar una cuenta bancaria', 'Unificar registros'],
   Estrategias: ['Crear una estrategia', 'Editar una estrategia'],
   Reportes: ['Ver un reporte', 'Filtrar un reporte', 'Exportar un reporte'],
   'Auditoría contable': ['Ver los hallazgos', 'Recargar la auditoría'],
   Permisos: ['Crear un usuario', 'Cambiar permisos', 'Invitar a alguien'],
   Catálogos: ['Agregar un elemento', 'Editar un elemento'],
   Configuración: ['Cambiar una configuración', 'Ejecutar mantenimiento'],
-  'Portal de clientes': ['Entrar al portal', 'Ver el estado de cuenta'],
+  'Portal de clientes': ['Dar acceso al portal', 'Aprobar una empresa o un usuario', 'Entrar al portal', 'Ver el estado de cuenta'],
 };
 export const OTRA_ACCION = 'Otra cosa';
 
@@ -91,7 +90,7 @@ export const incidenciasEjemplo: Incidencia[] = [
     tipo: 'Error',
     prioridad: 'Media',
     descripcion:
-      '[PRUEBA ASISTENTE - SFF-201, se puede cerrar] Al enviar a revisión la orden 18.12.12 el botón muestra "Ver pendientes (4)" y no la deja pasar. Las dispersiones "Sindicato — Monto sindicato" ($24,982.45) y la comisión de TOMAS ESQUIVEL ($749.47) siguen sin cuenta destino y sin cuenta de origen, aunque la intermediaria NITROVOOL tiene $25,731.91 disponibles.',
+      'Al enviar a revisión la orden 18.12.12 el botón muestra "Ver pendientes (4)" y no la deja pasar. Las dispersiones "Sindicato — Monto sindicato" ($24,982.45) y la comisión de TOMAS ESQUIVEL ($749.47) siguen sin cuenta destino y sin cuenta de origen, aunque la intermediaria NITROVOOL tiene $25,731.91 disponibles.',
     estado: 'abierta',
     reporto: 'Leonel Rojas',
     fecha: '2026-12-20T12:24:00',

@@ -3,7 +3,8 @@
  * Encabezado de Tesorería. En NORIA eran 11 pantallas sueltas; aquí se agrupan por lo que hace la persona:
  * - Pendientes: todo lo que espera una acción, de todas las pantallas.
  * - Salidas: lo que pagamos o movemos (órdenes por pagar, financiamientos, fondeos y liquidación a proveedores).
- * - Entradas: lo que recibimos (control de ingresos, facturación CFDI y conciliación bancaria).
+ * - Entradas: lo que recibimos (control de ingresos, facturación CFDI, conciliación bancaria y el portal de clientes,
+ *   desde donde el cliente reporta sus depósitos y ve su estado de cuenta).
  * - Efectivo y divisas.
  * - Saldos: saldos iniciales de cuentas y custodia (el dinero que ya estaba antes del sistema).
  * Cada sección muestra debajo sus pantallas como una segunda fila.
@@ -12,7 +13,7 @@ import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
 import { ancho } from '../directorio/estilos';
 
 interface Props {
-  /** slug de la pantalla activa: pendientes, pagos, financiamientos, fondeos, liquidacion, ingresos, facturacion, conciliacion, efectivos, divisas, saldos, custodia */
+  /** slug de la pantalla activa: pendientes, pagos, financiamientos, fondeos, liquidacion, ingresos, facturacion, conciliacion, portal, efectivos, divisas, saldos, custodia */
   actual: string;
   descripcion?: string;
 }
@@ -44,6 +45,7 @@ const secciones: Seccion[] = [
       { slug: 'ingresos', label: 'Control de ingresos' },
       { slug: 'facturacion', label: 'Facturación CFDI' },
       { slug: 'conciliacion', label: 'Conciliación bancaria' },
+      { slug: 'portal', label: 'Portal de clientes' },
     ],
   },
   {

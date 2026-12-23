@@ -69,7 +69,8 @@ export interface Orden {
   comisionistas: Comisionista[];
   traslados?: Partial<Record<NodoTraslado, Traslado>>;
   dispersiones?: Record<string, EstadoDispersion>;
-  aprobacion?: { revisados: string[]; aprobada: boolean; fecha?: string };
+  /** Paso 6: `enviada` cuando el ejecutivo la manda a aprobación; `aprobada` cuando el aprobador o admin la aprueba */
+  aprobacion?: { revisados: string[]; aprobada: boolean; fecha?: string; enviada?: boolean; enviadaFecha?: string };
   /** Paso 5: el retorno se puede partir en varias dispersiones; la utilidad es una sola y fija. */
   partesDispersion?: ParteDispersion[];
 }

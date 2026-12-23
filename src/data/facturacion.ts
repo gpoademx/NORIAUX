@@ -85,7 +85,7 @@ export const rfcValido = (r: string) => /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(r
 // La empresa QA y su RFC son los de NORIA; el resto viene del Directorio.
 // En NORIA esa empresa no tiene perfil fiscal ni comprobantes.
 export const empresasEmisoras = [
-  { codigo: 'QA-SFF-220', nombre: 'QA SFF-220 empresa-origen B98A4A73', rfc: 'PSF240618DH8' },
+  { codigo: 'EMP-00120', nombre: 'SERVICIOS PRADERA, S.A. DE C.V.', rfc: 'PSF240618DH8' },
   ...contrapartesDirectorio.filter((c) => c.tipo === 'empresa' && c.activo).map((c) => ({ codigo: c.codigo, nombre: c.nombre, rfc: c.rfc ?? '' })),
 ];
 export const perfilesEjemplo: PerfilFiscal[] = [];

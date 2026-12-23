@@ -3,7 +3,7 @@
 /** admin = administrador de sistemas: ve lo del aprobador más las incidencias. */
 export type Rol = 'ejecutivo' | 'aprobador' | 'admin';
 
-export const usuario = { nombre: 'Paola', iniciales: 'PF' };
+export const usuario = { nombre: 'Valentina', iniciales: 'VO' };
 
 /** Por estrategia: clase de color (literal para que Tailwind la incluya), nombre y nombre corto para etiquetas. */
 export const colorEstrategia: Record<string, { texto: string; nombre: string; corto: string }> = {
@@ -96,7 +96,7 @@ export const notificaciones: Notificacion[] = [
   {
     id: 'n-aprobada-000006', tipo: 'orden', tono: 'ok', titulo: 'Orden aprobada',
     referencia: 'A.C. PLUMA NORESTE · 00.00.06', texto: 'Ya puedes dar seguimiento a las dispersiones.',
-    cuando: 'Ayer', leida: true, para: ['ejecutivo'], href: '/aprobacion', orden: '00.00.06', cliente: 'A.C. PLUMA NORESTE',
+    cuando: 'Ayer', leida: true, para: ['ejecutivo'], href: '/resumen-orden?orden=00.00.06', orden: '00.00.06', cliente: 'A.C. PLUMA NORESTE',
   },
   {
     id: 't-1031-resuelto', tipo: 'ticket', tono: 'ok', titulo: 'Ticket resuelto',

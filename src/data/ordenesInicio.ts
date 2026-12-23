@@ -6,7 +6,7 @@
 import { ordenesReporte, type OrdenReporte, type EstatusReporte } from './reportes';
 import type { Estado, OrdenResumen } from './inicio';
 
-/** Quien usa la app en esta vista de ejemplo (el del menú lateral) */
+/** Quien aparece por omisión (al compilar); en el navegador se usa quien inició sesión (ver lib/sesion) */
 export const USUARIO_ACTUAL = 'Valentina Ortega';
 
 export const estadoOrden: Record<EstatusReporte, Estado> = {
@@ -27,8 +27,8 @@ export const aResumen = (o: OrdenReporte): OrdenResumen => ({
 });
 
 /** Lo que alguien puede ver según su rol */
-export const visiblesPara = (rol: string, lista: OrdenReporte[] = ordenesReporte) => (rol === 'ejecutivo' ? lista.filter((o) => o.ejecutivo === USUARIO_ACTUAL) : lista);
+export const visiblesPara = (rol: string, yo = USUARIO_ACTUAL, lista: OrdenReporte[] = ordenesReporte) => (rol === 'ejecutivo' ? lista.filter((o) => o.ejecutivo === yo) : lista);
 
-/** Últimas 12: las propias (ejecutivo) o las del equipo */
-export const ultimasPropias = visiblesPara('ejecutivo').slice(0, 12).map(aResumen);
+/** Las del equipo y, para el ejecutivo, todas (en el navegador se dejan solo las de quien inició sesión, hasta 12) */
+export const ultimasPropias = ordenesReporte.map(aResumen);
 export const ultimasEquipo = ordenesReporte.slice(0, 12).map(aResumen);

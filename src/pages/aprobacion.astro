@@ -41,7 +41,15 @@ const outline =
         <!-- Aprobada -->
         <div data-approved hidden role="status" class="animate-pop mt-4 flex items-center gap-3 rounded-xl border border-ok bg-ok-tint px-4 py-3">
           <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ok-strong text-white"><Icon name="check" size={18} strokeWidth={2.6} /></span>
-          <p class="m-0 text-sm"><strong class="font-bold">Orden aprobada.</strong> <span data-approved-text class="text-fg-2"></span></p>
+          <p class="m-0 flex-1 text-sm"><strong class="font-bold">Orden aprobada.</strong> <span data-approved-text class="text-fg-2"></span></p>
+          <a data-ver-resumen href="/resumen-orden" class="shrink-0 rounded text-xs font-semibold text-ok-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Ver resumen</a>
+        </div>
+
+        <!-- Enviada a aprobación (ejecutivo) -->
+        <div data-sent hidden role="status" class="animate-pop mt-4 flex items-center gap-3 rounded-xl border border-brand/50 bg-brand-tint px-4 py-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white"><Icon name="check" size={18} strokeWidth={2.6} /></span>
+          <p class="m-0 flex-1 text-sm"><strong class="font-bold">Enviada a aprobación.</strong> <span data-sent-text class="text-fg-2"></span></p>
+          <a data-ver-resumen href="/resumen-orden" class="shrink-0 rounded text-xs font-semibold text-brand-soft underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Ver resumen</a>
         </div>
 
         <!-- Movimientos -->
@@ -97,7 +105,9 @@ const outline =
   import { loadOrden, saveOrden, ordenEjemplo, money, totalDeposito, comisionTotal, comisionComisionistas, retornoCliente, saldoFinalTraslados, fechaCorta } from '../lib/orden';
   import { dispersionesDef } from '../data/orden';
   import { ordenSinDispersiones } from '../lib/catalogo';
+  import { rutaOrden } from '../lib/rutas';
 
+  const rol = () => document.documentElement.dataset.rol ?? 'ejecutivo';
   const orden = loadOrden() ?? structuredClone(ordenEjemplo);
   const ap = (orden.aprobacion ??= { revisados: [], aprobada: false });
   const fmt = (n: number) => money(n, orden.moneda);
@@ -166,20 +176,24 @@ const outline =
     q('[data-progress-text]').textContent = `${n} de ${total} movimientos ${full ? 'aprobados' : 'confirmados'}`;
     q('[data-progress-bar]').style.width = `${(n / total) * 100}%`;
     q('[data-progress]').setAttribute('aria-valuenow', String(n));
-    q('[data-subtitle]').textContent = full
-      ? 'Revisa y confirma cada movimiento antes de aprobar la orden.'
-      : 'Revisa y confirma cada movimiento antes de enviar la orden a aprobación.';
+    // El ejecutivo la envía a aprobación; el aprobador o el admin la aprueban
+    const ejecutivo = rol() === 'ejecutivo';
+    q('[data-subtitle]').textContent = ejecutivo || !full ? 'Revisa y confirma cada movimiento antes de enviar la orden a aprobación.' : 'Revisa y confirma cada movimiento antes de aprobar la orden.';
+    const btn = q<HTMLButtonElement>('[data-approve]');
+    if (!ap.aprobada) btn.textContent = ejecutivo ? (ap.enviada ? 'Orden enviada' : 'Enviar a aprobación') : 'Aprobar orden';
+    btn.disabled = ap.aprobada || (ejecutivo && !!ap.enviada);
 
     q('[data-confirm-all]').hidden = full;
     q('[data-approve]').hidden = !full;
+    q('[data-sent]').hidden = !(ap.enviada && !ap.aprobada);
+    if (ap.enviada) q('[data-sent-text]').textContent = `Orden ${orden.orden} enviada el ${fechaCorta(ap.enviadaFecha ?? '')}. Espera a que un aprobador la revise.`;
+    if (ejecutivo && ap.enviada) for (const c of ids.map(box)) c.disabled = true;
 
     // Orden ya aprobada: se bloquea la revisión.
     q('[data-approved]').hidden = !ap.aprobada;
     if (ap.aprobada) {
       q('[data-approved-text]').textContent = `Orden ${orden.orden} aprobada el ${fechaCorta(ap.fecha ?? '')}.`;
       for (const c of ids.map(box)) c.disabled = true;
-      const btn = q<HTMLButtonElement>('[data-approve]');
-      btn.disabled = true;
       btn.textContent = 'Orden aprobada';
     }
     saveOrden(orden);
@@ -194,19 +208,30 @@ const outline =
     render();
     q<HTMLButtonElement>('[data-approve]').focus();
   });
+  // Al enviar o aprobar se muestra el resumen de la orden
   q('[data-approve]').addEventListener('click', async () => {
-    const ok = await confirmar({
-      titulo: `¿Aprobar la orden ${orden.orden}?`,
-      mensaje: 'Después ya no se podrá modificar la revisión.',
-      aceptar: 'Aprobar orden',
-      tono: 'normal',
-    });
+    const ejecutivo = rol() === 'ejecutivo';
+    const ok = await confirmar(
+      ejecutivo
+        ? { titulo: `¿Enviar la orden ${orden.orden} a aprobación?`, mensaje: 'Un aprobador la revisará. Mientras, ya no podrás cambiar la revisión.', aceptar: 'Enviar a aprobación', tono: 'normal' }
+        : { titulo: `¿Aprobar la orden ${orden.orden}?`, mensaje: 'Después ya no se podrá modificar la revisión.', aceptar: 'Aprobar orden', tono: 'normal' },
+    );
     if (!ok) return;
-    ap.aprobada = true;
-    ap.fecha = new Date().toISOString().slice(0, 10);
+    const hoy = new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD con la fecha local
+    if (ejecutivo) {
+      ap.enviada = true;
+      ap.enviadaFecha = hoy;
+    } else {
+      ap.aprobada = true;
+      ap.fecha = hoy;
+      ap.enviada ??= true;
+    }
     render();
+    location.href = `${rutaOrden(orden.orden)}&listo=${ejecutivo ? 'enviada' : 'aprobada'}`;
   });
+  document.addEventListener('flujo:rol', render);
 
+  for (const a of qa<HTMLAnchorElement>('[data-ver-resumen]')) a.href = rutaOrden(orden.orden);
   fillHeader(orden.orden, orden.cliente);
   render();
 </script>

@@ -23,11 +23,19 @@ const { title, description } = Astro.props;
     <link rel="apple-touch-icon" href="/noria-emblema.png" />
     <meta name="theme-color" content="#05070d" />
     <title>{title}</title>
-    <!-- Rol de quien usa la app (mientras no hay inicio de sesión se elige en Inicio, "Vista de ejemplo").
+    <!-- Rol de quien usa la app: sale de su cuenta al entrar y se puede cambiar en el perfil ("Ver la aplicación como").
          Se aplica antes de pintar para que no parpadee lo que su rol no debe ver.
          ?vista=ejecutivo | aprobador | admin en la dirección tiene prioridad (sirve para compartir un enlace). -->
     <script is:inline>
       (function () {
+        // Sin sesión, a la pantalla de entrada (sin pintar nada antes); al entrar regresa a donde iba.
+        var ruta = location.pathname.replace(/\/$/, '');
+        if (ruta !== '/login' && !localStorage.getItem('flujo:sesion')) {
+          document.documentElement.style.visibility = 'hidden';
+          var volver = ruta && ruta !== '/' ? '?volver=' + encodeURIComponent(ruta + location.search) : '';
+          location.replace('/login' + volver);
+          return;
+        }
         var roles = ['ejecutivo', 'aprobador', 'admin'];
         var pedida = new URLSearchParams(location.search).get('vista');
         var rol = roles.indexOf(pedida) >= 0 ? pedida : localStorage.getItem('flujo:rol');

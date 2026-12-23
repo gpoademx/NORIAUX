@@ -1,0 +1,583 @@
+---
+/**
+ * Tesorería · Portal de clientes · Detalle de una cuenta (en NORIA: Tesorería → Portal de clientes → clic en la cuenta).
+ * Mismo proceso que NORIA:
+ * - Empresas del cliente: lo único que la cuenta puede ver. Cada empresa la aprueba una persona distinta de quien la
+ *   agregó. Las aprobadas dicen si su estado de cuenta cuadra y tienen «Así lo ve el cliente»; todas se pueden quitar.
+ * - Cuentas donde puede reportar depósitos: empresa que recibe + cuenta bancaria (la cuenta se elige después de la empresa).
+ * - Usuarios: personas del cliente (aparte de los usuarios de NORIA). Dar de alta o restablecer una contraseña lo
+ *   aprueba una persona distinta de quien lo solicitó. Se pueden desactivar.
+ * - Así lo ve el cliente: vista previa de sus cifras antes de que él las vea.
+ * - Editar cuenta: nombre, desde cuándo ve movimientos y si está activa.
+ * Cambia la forma: la vista previa queda a la derecha (en pantallas anchas) para revisar sin perder la lista; los botones
+ * de agregar se activan solo cuando hay algo que agregar; y el botón de aprobar explica por qué está bloqueado.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, botonSecundario, soloAdministra, cerrar, errorCampo, drawer, drawerCaja, interruptor } from '../../components/directorio/estilos';
+
+const cabeza = 'm-0 text-[0.9375rem] font-semibold text-fg';
+const sub = 'm-0 mt-0.5 text-xs text-muted';
+const seccion = [tarjeta, 'flex flex-col gap-4 p-5'];
+const select = [fieldClass, 'pr-9'];
+const flecha = 'pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted';
+const agregar = [botonPrimario, 'shrink-0'];
+---
+
+<Layout title="Cuenta del portal · Tesorería · NORIA" description="Detalle de una cuenta del portal de clientes.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
+        <a href="/tesoreria/portal" aria-label="Volver a Cuentas del portal" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><Icon name="arrow-left" size={18} /></a>
+        <div class="min-w-0 flex-1">
+          <p class="m-0 text-xs text-muted">Portal de clientes</p>
+          <h1 data-titulo class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl">Cuenta</h1>
+          <p data-subtitulo class="m-0 flex flex-wrap items-center gap-x-2 text-xs text-muted"></p>
+        </div>
+        <button type="button" data-editar class:list={[botonSecundario, soloAdministra]}><Icon name="pencil" size={15} />Editar cuenta</button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <div data-no-existe hidden class:list={[ancho, 'flex flex-col items-center gap-3 py-16 text-center']}>
+        <Icon name="globe" size={28} class="text-muted" />
+        <p class="m-0 text-base font-semibold">No encontramos esa cuenta</p>
+        <p class="m-0 text-sm text-muted">Puede que la hayan renombrado. Regresa a la lista para buscarla.</p>
+        <a href="/tesoreria/portal" class={botonSecundario}>Ver cuentas del portal</a>
+      </div>
+
+      <div data-detalle class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]']}>
+        <!-- Columna izquierda: lo que la cuenta tiene -->
+        <div class="flex flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto escritorio:pr-1">
+          <!-- Empresas del cliente -->
+          <section aria-labelledby="t-empresas" class:list={seccion}>
+            <div>
+              <h2 id="t-empresas" class={cabeza}>Empresas del cliente <span data-n="empresas" class="ml-1 text-xs font-normal text-muted tabular-nums"></span></h2>
+              <p class={sub}>Lo único que esta cuenta puede ver. Cada empresa la aprueba una persona distinta de quien la agregó.</p>
+            </div>
+            <ul data-empresas class="m-0 flex list-none flex-col divide-y divide-line-soft p-0"></ul>
+            <form data-form-empresa class:list={[soloAdministra, 'flex flex-col gap-1.5 border-t border-line-soft pt-4']}>
+              <label for="nueva-empresa" class={labelClass}>Agregar empresa del cliente</label>
+              <div class="flex gap-2">
+                <span class="relative min-w-0 flex-1">
+                  <select id="nueva-empresa" data-sel-empresa class:list={select}></select>
+                  <Icon name="chevron-down" size={16} class={flecha} />
+                </span>
+                <button type="submit" disabled class:list={agregar}><Icon name="plus" size={15} strokeWidth={2.2} />Agregar</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Cuentas donde puede reportar depósitos -->
+          <section aria-labelledby="t-depositos" class:list={seccion}>
+            <div>
+              <h2 id="t-depositos" class={cabeza}>Cuentas donde puede reportar depósitos <span data-n="depositos" class="ml-1 text-xs font-normal text-muted tabular-nums"></span></h2>
+              <p class={sub}>Las empresas y cuentas bancarias que el cliente verá al reportar un depósito. No ve ninguna otra.</p>
+            </div>
+            <ul data-depositos class="m-0 flex list-none flex-col divide-y divide-line-soft p-0"></ul>
+            <form data-form-deposito class:list={[soloAdministra, 'grid gap-2 border-t border-line-soft pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end']}>
+              <label class={labelClass}>
+                <span>Empresa que recibe</span>
+                <span class="relative">
+                  <select data-sel-receptora class:list={select}></select>
+                  <Icon name="chevron-down" size={16} class={flecha} />
+                </span>
+              </label>
+              <label class={labelClass}>
+                <span>Cuenta bancaria</span>
+                <span class="relative">
+                  <select data-sel-cuenta disabled class:list={[select, 'disabled:cursor-not-allowed disabled:opacity-60']}><option value="">Primero elige la empresa</option></select>
+                  <Icon name="chevron-down" size={16} class={flecha} />
+                </span>
+              </label>
+              <button type="submit" disabled class:list={agregar}><Icon name="plus" size={15} strokeWidth={2.2} />Agregar</button>
+            </form>
+          </section>
+
+          <!-- Usuarios -->
+          <section aria-labelledby="t-usuarios" class:list={seccion}>
+            <div>
+              <h2 id="t-usuarios" class={cabeza}>Usuarios <span data-n="usuarios" class="ml-1 text-xs font-normal text-muted tabular-nums"></span></h2>
+              <p class={sub}>Personas del cliente que entran al portal con esta cuenta. Son usuarios aparte de los de NORIA. Dar de alta o restablecer una contraseña lo aprueba una persona distinta de quien lo solicitó.</p>
+            </div>
+            <ul data-usuarios class="m-0 flex list-none flex-col divide-y divide-line-soft p-0"></ul>
+            <form data-form-usuario novalidate class:list={[soloAdministra, 'grid gap-2 border-t border-line-soft pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start']}>
+              <label class={labelClass}>
+                <span>Correo <span aria-hidden="true" class="text-danger-fg">*</span></span>
+                <input data-u-email type="email" autocomplete="off" placeholder="correo@cliente.com" aria-describedby="u-email-error" class={fieldClass} />
+                <p id="u-email-error" data-u-email-error hidden class={errorCampo}></p>
+              </label>
+              <label class={labelClass}>
+                <span>Nombre <span aria-hidden="true" class="text-danger-fg">*</span></span>
+                <input data-u-nombre autocomplete="off" placeholder="Nombre de la persona" class={fieldClass} />
+              </label>
+              <button type="submit" disabled class:list={[agregar, 'sm:mt-[1.6875rem]']}><Icon name="plus" size={15} strokeWidth={2.2} />Solicitar usuario</button>
+            </form>
+          </section>
+        </div>
+
+        <!-- Columna derecha: así lo ve el cliente -->
+        <section aria-labelledby="t-vista" data-vista class:list={[tarjeta, 'flex flex-col escritorio:min-h-0']}>
+          <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+            <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-sky/12 text-sky-fg"><Icon name="eye" size={17} /></span>
+            <div class="min-w-0 flex-1">
+              <h2 id="t-vista" class={cabeza}>Así lo ve el cliente</h2>
+              <p data-vista-sub class={sub}>Elige «Así lo ve el cliente» en una empresa aprobada para revisar sus cifras antes de que él las vea.</p>
+            </div>
+          </div>
+          <div data-vista-cuerpo class="flex min-h-0 flex-1 flex-col gap-4 p-5 escritorio:overflow-y-auto">
+            <div data-vista-vacia class="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-10 text-center">
+              <Icon name="eye" size={22} class="text-muted" />
+              <p class="m-0 text-sm text-fg-2">Aún no eliges una empresa.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Editar cuenta -->
+    <dialog data-dlg-editar aria-labelledby="editar-titulo" class:list={[drawer, 'sm:max-w-[32rem]']}>
+      <form data-form-editar novalidate class={drawerCaja}>
+        <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="editar-titulo" class="m-0 text-lg font-bold">Editar cuenta</h2>
+            <p class="m-0 mt-0.5 text-xs text-muted">Nombre, desde cuándo ve movimientos y si puede entrar.</p>
+          </div>
+          <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+          <label class={labelClass}>
+            <span>Nombre de la cuenta <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input data-e-nombre autocomplete="off" aria-describedby="e-nombre-error" class={fieldClass} />
+            <p id="e-nombre-error" data-e-nombre-error hidden class={errorCampo}></p>
+          </label>
+          <label class={labelClass}>
+            <span>Mostrar movimientos desde <span aria-hidden="true" class="text-danger-fg">*</span></span>
+            <input data-e-desde type="date" aria-describedby="e-desde-ayuda" class={fieldClass} />
+            <span id="e-desde-ayuda" class="text-xs text-muted">El cliente no verá ningún movimiento anterior a esa fecha.</span>
+          </label>
+          <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-well px-3.5 py-3">
+            <span class="flex flex-col"><span class="text-[0.8125rem] font-medium text-fg">Cuenta activa</span><span class="text-xs text-muted">Si la desactivas, nadie de esta cuenta puede entrar al portal.</span></span>
+            <input data-e-activa type="checkbox" class="peer sr-only" />
+            <span aria-hidden="true" class={interruptor}></span>
+          </label>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+          <button type="submit" data-e-guardar disabled class={botonPrimario}>Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { avisar, cerrables, normalizar } from '../../lib/directorio';
+  import { leerPortal, guardarEn, CLAVES } from '../../lib/almacen';
+  import { q } from '../../lib/ui';
+  import { esc } from '../../lib/listaTesoreria';
+  import { confirmar } from '../../lib/confirmar';
+  import { nombreActual } from '../../lib/sesion';
+  import { fechaCorta, mxn } from '../../data/tesoreria';
+  import { clientesDirectorio } from '../../data/clientes';
+  import { contrapartesDirectorio } from '../../data/contrapartes';
+  import { ordenesReporte, excluida } from '../../data/reportes';
+  import { estadosPortal, estadosUsuarioPortal, type CuentaPortal, type UsuarioPortal } from '../../data/portal';
+
+  const cuentas: CuentaPortal[] = leerPortal();
+  let nombreCuenta = new URLSearchParams(location.search).get('cuenta') ?? '';
+  const c = cuentas.find((x) => x.nombre === nombreCuenta);
+
+  const btnChico =
+    'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong px-2.5 text-xs font-medium text-fg-2 transition hover:border-brand-ring hover:bg-chip hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-brand-ring';
+  const btnQuitar = btnChico.replace('hover:border-brand-ring', 'hover:border-danger/50 hover:text-danger-fg');
+  const ico = {
+    eye: '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    trash: '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    check: '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+    alerta: '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
+    user: '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.3 3.1-6 7-6M16 16l5 5M21 16l-5 5"/></svg>',
+    key: '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/></svg>',
+  };
+  const chip = (texto: string, clase: string) => `<span class="inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${clase}">${esc(texto)}</span>`;
+  const vacio = (texto: string) => `<li class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-3 text-xs text-muted">${texto}</li>`;
+  const ultimos4 = (clabe: string) => `****${clabe.slice(-4)}`;
+  const mismo = (a: string, b: string) => normalizar(a).replace(/[^a-z0-9]/g, '') === normalizar(b).replace(/[^a-z0-9]/g, '');
+  /** Aprobar: lo hace alguien distinto de quien lo solicitó */
+  const bloqueoMismo = (quien: string) => (quien === nombreActual() ? ` disabled title="Lo aprueba una persona distinta de quien lo solicitó (${esc(quien)})."` : '');
+
+  let vistaDe: string | null = null;
+
+  if (!c) {
+    q('[data-detalle]').hidden = true;
+    q('[data-no-existe]').hidden = false;
+    q('[data-editar]').hidden = true;
+    q('[data-titulo]').textContent = 'Cuenta del portal';
+  } else {
+    c.empresas ??= [];
+    c.depositos ??= [];
+    c.personas ??= [];
+    montar(c);
+  }
+
+  function montar(c: CuentaPortal) {
+    const empresas = c.empresas!;
+    const depositos = c.depositos!;
+    const personas = c.personas!;
+
+    function guardar() {
+      c.empresasAprobadas = empresas.filter((e) => e.aprobadaPor).length;
+      c.usuarios = personas.filter((p) => p.estado === 'activo').length;
+      const aprobadas = empresas.filter((e) => e.aprobadaPor);
+      c.diferencias = aprobadas.length ? aprobadas.some((e) => e.cuadra === false) : null;
+      guardarEn(CLAVES.portal, cuentas);
+    }
+
+    // ---------- Encabezado ----------
+    function encabezado() {
+      document.title = `${c.nombre} · Portal de clientes · NORIA`;
+      q('[data-titulo]').textContent = c.nombre;
+      const e = estadosPortal[c.estado];
+      q('[data-subtitulo]').innerHTML = `<span>Muestra movimientos desde ${fechaCorta(c.muestraDesde)}</span><span aria-hidden="true">·</span>${chip(e.nombre, e.chip)}`;
+    }
+
+    // ---------- Empresas del cliente ----------
+    const selEmpresa = q<HTMLSelectElement>('[data-sel-empresa]');
+    const formEmpresa = q<HTMLFormElement>('[data-form-empresa]');
+    function pintarEmpresas() {
+      q('[data-n="empresas"]').textContent = empresas.length ? String(empresas.length) : '';
+      q('[data-empresas]').innerHTML = empresas.length
+        ? empresas
+            .map((e, i) => {
+              const aprobada = !!e.aprobadaPor;
+              const quien = aprobada ? `Agregada por ${esc(e.agregadaPor)} · aprobada por ${esc(e.aprobadaPor!)}` : `Agregada por ${esc(e.agregadaPor)}`;
+              const cuadra = aprobada
+                ? e.cuadra === false
+                  ? `<span class="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-warn-fg">${ico.alerta}No cuadra</span>`
+                  : `<span class="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-ok-fg">${ico.check}Cuadra</span>`
+                : '';
+              const acciones = aprobada
+                ? `<button type="button" data-ver="${i}" aria-pressed="${vistaDe === e.cliente}" class="${btnChico} aria-pressed:border-sky/50 aria-pressed:bg-sky/10 aria-pressed:text-sky-fg">${ico.eye}Así lo ve el cliente</button>`
+                : `<button type="button" data-aprobar-empresa="${i}" class="${btnChico} in-data-[rol=ejecutivo]:hidden"${bloqueoMismo(e.agregadaPor)}>${ico.check}Aprobar</button>`;
+              return `<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+                <div class="min-w-0 flex-1">
+                  <p class="m-0 truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</p>
+                  <p class="m-0 text-[0.6875rem] text-muted">${quien}</p>
+                  <p class="m-0 mt-1.5 flex flex-wrap items-center gap-2">${aprobada ? chip('Aprobada', 'bg-ok/10 text-ok-fg') : chip('Pendiente de aprobación', 'bg-warn/10 text-warn-fg')}${cuadra}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">${acciones}<button type="button" data-quitar-empresa="${i}" class="${btnQuitar} in-data-[rol=ejecutivo]:hidden">${ico.trash}Quitar</button></div>
+              </li>`;
+            })
+            .join('')
+        : vacio('Esta cuenta todavía no ve ninguna empresa. Agrega una y pide que otra persona la apruebe.');
+
+      const libres = clientesDirectorio.filter((x) => x.activo && !empresas.some((e) => mismo(e.cliente, x.nombre))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      selEmpresa.innerHTML = `<option value="">${libres.length ? 'Selecciona un cliente…' : 'Ya están todos los clientes'}</option>` + libres.map((x) => `<option value="${esc(x.nombre)}">${esc(x.nombre)}</option>`).join('');
+      selEmpresa.disabled = !libres.length;
+      formEmpresa.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = true;
+    }
+    selEmpresa.addEventListener('change', () => (formEmpresa.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = !selEmpresa.value));
+    formEmpresa.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const cliente = selEmpresa.value;
+      if (!cliente) return;
+      empresas.push({ cliente, agregadaPor: nombreActual() });
+      guardar();
+      pintarEmpresas();
+      avisar(`${cliente} quedó pendiente: la aprueba una persona distinta de ti.`);
+    });
+    q('[data-empresas]').addEventListener('click', async (ev) => {
+      const b = (ev.target as Element).closest<HTMLButtonElement>('button');
+      if (!b || b.disabled) return;
+      if (b.dataset.ver) {
+        const e = empresas[+b.dataset.ver];
+        vistaDe = vistaDe === e.cliente ? null : e.cliente;
+        pintarEmpresas();
+        pintarVista();
+        if (vistaDe && window.matchMedia('(max-width: 63.99rem)').matches) q('[data-vista]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (b.dataset.aprobarEmpresa) {
+        const e = empresas[+b.dataset.aprobarEmpresa];
+        e.aprobadaPor = nombreActual();
+        e.cuadra = true;
+        guardar();
+        pintarEmpresas();
+        avisar(`Aprobaste ${e.cliente}. El cliente ya la ve en su portal.`);
+      } else if (b.dataset.quitarEmpresa) {
+        const i = +b.dataset.quitarEmpresa;
+        const e = empresas[i];
+        const ok = await confirmar({ titulo: 'Quitar empresa', mensaje: `La cuenta ${c.nombre} dejará de ver ${e.cliente} en su portal.`, aceptar: 'Quitar' });
+        if (!ok) return;
+        empresas.splice(i, 1);
+        if (vistaDe === e.cliente) vistaDe = null;
+        guardar();
+        pintarEmpresas();
+        pintarVista();
+        avisar(`Quitaste ${e.cliente} de la cuenta.`);
+      }
+    });
+
+    // ---------- Cuentas donde puede reportar depósitos ----------
+    const receptoras = contrapartesDirectorio.filter((x) => x.tipo === 'empresa' && x.activo && x.cuentas.some((k) => k.activa !== false)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const selReceptora = q<HTMLSelectElement>('[data-sel-receptora]');
+    const selCuenta = q<HTMLSelectElement>('[data-sel-cuenta]');
+    const formDeposito = q<HTMLFormElement>('[data-form-deposito]');
+    const btnDeposito = formDeposito.querySelector<HTMLButtonElement>('[type=submit]')!;
+    selReceptora.innerHTML = '<option value="">Selecciona la empresa…</option>' + receptoras.map((x) => `<option value="${esc(x.codigo)}">${esc(x.nombre)}</option>`).join('');
+    function opcionesCuenta() {
+      const emp = receptoras.find((x) => x.codigo === selReceptora.value);
+      if (!emp) {
+        selCuenta.innerHTML = '<option value="">Primero elige la empresa</option>';
+        selCuenta.disabled = true;
+      } else {
+        const libres = emp.cuentas.filter((k) => k.activa !== false && !depositos.some((d) => d.clabe === k.clabe));
+        selCuenta.innerHTML = libres.length
+          ? '<option value="">Selecciona la cuenta…</option>' + libres.map((k) => `<option value="${k.clabe}">${esc(k.alias || k.banco)} ${ultimos4(k.clabe)} · ${k.moneda ?? 'MXN'}</option>`).join('')
+          : '<option value="">Ya agregaste todas sus cuentas</option>';
+        selCuenta.disabled = !libres.length;
+      }
+      btnDeposito.disabled = !selCuenta.value;
+    }
+    selReceptora.addEventListener('change', opcionesCuenta);
+    selCuenta.addEventListener('change', () => (btnDeposito.disabled = !selCuenta.value));
+    function pintarDepositos() {
+      q('[data-n="depositos"]').textContent = depositos.length ? String(depositos.length) : '';
+      q('[data-depositos]').innerHTML = depositos.length
+        ? depositos
+            .map(
+              (d, i) => `<li class="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-white/[0.04] text-muted"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span>
+                <div class="min-w-0 flex-1">
+                  <p class="m-0 truncate text-[0.8125rem] font-semibold text-fg">${esc(d.empresa)}</p>
+                  <p class="m-0 text-[0.6875rem] text-muted">${esc(d.banco.toUpperCase())} <span class="font-mono">${ultimos4(d.clabe)}</span> · ${d.moneda}</p>
+                </div>
+                <button type="button" data-quitar-deposito="${i}" class="${btnQuitar} in-data-[rol=ejecutivo]:hidden">${ico.trash}Quitar</button>
+              </li>`,
+            )
+            .join('')
+        : vacio('El cliente no verá ninguna cuenta al reportar un depósito hasta que agregues una.');
+      opcionesCuenta();
+    }
+    formDeposito.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const emp = receptoras.find((x) => x.codigo === selReceptora.value);
+      const k = emp?.cuentas.find((x) => x.clabe === selCuenta.value);
+      if (!emp || !k) return;
+      depositos.push({ empresa: emp.nombre, banco: k.banco, clabe: k.clabe, moneda: k.moneda ?? 'MXN' });
+      guardar();
+      selReceptora.value = '';
+      pintarDepositos();
+      avisar(`El cliente ya puede reportar depósitos a ${emp.nombre} (${ultimos4(k.clabe)}).`);
+    });
+    q('[data-depositos]').addEventListener('click', async (ev) => {
+      const b = (ev.target as Element).closest<HTMLButtonElement>('[data-quitar-deposito]');
+      if (!b) return;
+      const i = +b.dataset.quitarDeposito!;
+      const d = depositos[i];
+      const ok = await confirmar({ titulo: 'Quitar cuenta', mensaje: `El cliente ya no verá esta cuenta al reportar un depósito.`, aceptar: 'Quitar', detalle: [['Empresa', d.empresa], ['Cuenta', `${d.banco} ${ultimos4(d.clabe)}`]] });
+      if (!ok) return;
+      depositos.splice(i, 1);
+      guardar();
+      pintarDepositos();
+      avisar('Quitaste la cuenta.');
+    });
+
+    // ---------- Usuarios ----------
+    const formUsuario = q<HTMLFormElement>('[data-form-usuario]');
+    const uEmail = q<HTMLInputElement>('[data-u-email]');
+    const uNombre = q<HTMLInputElement>('[data-u-nombre]');
+    const btnUsuario = formUsuario.querySelector<HTMLButtonElement>('[type=submit]')!;
+    const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    function errorEmail(msg: string) {
+      const p = q('[data-u-email-error]');
+      p.textContent = msg;
+      p.hidden = !msg;
+      uEmail.setAttribute('aria-invalid', String(!!msg));
+    }
+    const habilitarUsuario = () => (btnUsuario.disabled = !uEmail.value.trim() || !uNombre.value.trim());
+    uEmail.addEventListener('input', () => (errorEmail(''), habilitarUsuario()));
+    uNombre.addEventListener('input', habilitarUsuario);
+    function pintarUsuarios() {
+      const activos = personas.filter((p) => p.estado === 'activo').length;
+      q('[data-n="usuarios"]').textContent = personas.length ? `${activos} de ${personas.length} activos` : '';
+      q('[data-usuarios]').innerHTML = personas.length
+        ? personas
+            .map((p, i) => {
+              const e = estadosUsuarioPortal[p.estado];
+              let nota = p.estado === 'pendiente' ? `Solicitado por ${esc(p.solicitadoPor)}` : p.aprobadoPor ? `Aprobado por ${esc(p.aprobadoPor)}` : '';
+              let chips = chip(e.nombre, e.chip);
+              const acciones: string[] = [];
+              if (p.estado === 'pendiente') acciones.push(`<button type="button" data-u="aprobar" data-i="${i}" class="${btnChico}"${bloqueoMismo(p.solicitadoPor)}>${ico.check}Aprobar usuario</button>`);
+              if (p.estado === 'activo' && p.restablecer) {
+                chips += chip('Restablecer contraseña · pendiente', 'bg-warn/10 text-warn-fg');
+                nota = `Restablecimiento solicitado por ${esc(p.restablecer.solicitadoPor)}`;
+                acciones.push(`<button type="button" data-u="aprobar-restablecer" data-i="${i}" class="${btnChico}"${bloqueoMismo(p.restablecer.solicitadoPor)}>${ico.check}Aprobar restablecimiento</button>`);
+              } else if (p.estado === 'activo') acciones.push(`<button type="button" data-u="restablecer" data-i="${i}" class="${btnChico}">${ico.key}Restablecer contraseña</button>`);
+              acciones.push(
+                p.estado === 'inactivo'
+                  ? `<button type="button" data-u="reactivar" data-i="${i}" class="${btnChico}">${ico.check}Reactivar</button>`
+                  : `<button type="button" data-u="desactivar" data-i="${i}" class="${btnQuitar}">${ico.user}Desactivar</button>`,
+              );
+              return `<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+                <div class="min-w-0 flex-1">
+                  <p class="m-0 truncate text-[0.8125rem] font-semibold ${p.estado === 'inactivo' ? 'text-muted' : 'text-fg'}">${esc(p.nombre)}</p>
+                  <p class="m-0 truncate text-[0.6875rem] text-muted">${esc(p.email)}</p>
+                  <p class="m-0 mt-1.5 flex flex-wrap items-center gap-2">${chips}${nota ? `<span class="text-[0.6875rem] text-muted">${nota}</span>` : ''}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5 in-data-[rol=ejecutivo]:hidden">${acciones.join('')}</div>
+              </li>`;
+            })
+            .join('')
+        : vacio('Nadie del cliente entra todavía. Solicita un usuario y otra persona lo aprueba.');
+    }
+    formUsuario.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const email = uEmail.value.trim().toLowerCase();
+      const nombre = uNombre.value.trim().replace(/\s+/g, ' ');
+      if (!CORREO.test(email)) return errorEmail('Escribe un correo válido.'), uEmail.focus();
+      if (personas.some((p) => p.email.toLowerCase() === email)) return errorEmail('Ya hay un usuario con ese correo.'), uEmail.focus();
+      if (!nombre) return uNombre.focus();
+      personas.push({ id: `up-${Date.now()}`, nombre, email, estado: 'pendiente', solicitadoPor: nombreActual() });
+      guardar();
+      formUsuario.reset();
+      habilitarUsuario();
+      pintarUsuarios();
+      avisar(`Solicitaste el usuario de ${nombre}. Lo aprueba una persona distinta de ti.`);
+    });
+    q('[data-usuarios]').addEventListener('click', async (ev) => {
+      const b = (ev.target as Element).closest<HTMLButtonElement>('[data-u]');
+      if (!b || b.disabled) return;
+      const p: UsuarioPortal = personas[+b.dataset.i!];
+      const yo = nombreActual();
+      switch (b.dataset.u) {
+        case 'aprobar':
+          p.estado = 'activo';
+          p.aprobadoPor = yo;
+          avisar(`${p.nombre} ya puede entrar al portal. Le llega un correo para crear su contraseña.`);
+          break;
+        case 'restablecer':
+          p.restablecer = { solicitadoPor: yo };
+          avisar(`Solicitaste restablecer la contraseña de ${p.nombre}. Lo aprueba una persona distinta de ti.`);
+          break;
+        case 'aprobar-restablecer':
+          delete p.restablecer;
+          avisar(`Contraseña restablecida. ${p.nombre} recibe un correo para crear una nueva.`);
+          break;
+        case 'desactivar': {
+          const ok = await confirmar({ titulo: 'Desactivar usuario', mensaje: `${p.nombre} ya no podrá entrar al portal. Lo puedes reactivar después.`, aceptar: 'Desactivar' });
+          if (!ok) return;
+          p.estado = 'inactivo';
+          delete p.restablecer;
+          avisar(`Desactivaste a ${p.nombre}.`);
+          break;
+        }
+        case 'reactivar':
+          p.estado = 'pendiente';
+          p.solicitadoPor = yo;
+          delete p.aprobadoPor;
+          avisar(`Solicitaste reactivar a ${p.nombre}. Lo aprueba una persona distinta de ti.`);
+          break;
+      }
+      guardar();
+      pintarUsuarios();
+    });
+
+    // ---------- Así lo ve el cliente ----------
+    function pintarVista() {
+      const cuerpo = q('[data-vista-cuerpo]');
+      const subt = q('[data-vista-sub]');
+      const e = empresas.find((x) => x.cliente === vistaDe && x.aprobadaPor);
+      if (!e) {
+        vistaDe = null;
+        subt.textContent = 'Elige «Así lo ve el cliente» en una empresa aprobada para revisar sus cifras antes de que él las vea.';
+        cuerpo.innerHTML = `<div class="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-10 text-center"><span class="text-muted">${ico.eye.replace(/13/g, '22')}</span><p class="m-0 text-sm text-fg-2">Aún no eliges una empresa.</p></div>`;
+        return;
+      }
+      subt.textContent = `${e.cliente} · movimientos desde ${fechaCorta(c.muestraDesde)}`;
+      const ordenes = ordenesReporte.filter((o) => mismo(o.origen, e.cliente) && !excluida(o) && o.fecha >= c.muestraDesde).sort((a, b) => b.fecha.localeCompare(a.fecha));
+      const suma = (f: (o: (typeof ordenes)[number]) => number) => ordenes.reduce((a, o) => a + f(o), 0);
+      const depositado = suma((o) => o.total);
+      const comision = suma((o) => o.comGlobal);
+      const entregado = suma((o) => o.dispersado);
+      const porRecibir = Math.max(0, depositado - comision - entregado);
+      const tarjetaCifra = (n: string, v: number, clase = 'text-fg') => `<div class="rounded-lg border border-line-soft bg-well px-3.5 py-3"><p class="m-0 text-[0.6875rem] text-muted">${n}</p><p class="m-0 mt-0.5 text-[0.9375rem] font-semibold tabular-nums ${clase}">${mxn(v)}</p></div>`;
+      const estatus: Record<string, string> = { aprobada: 'Aplicado', pendiente: 'En proceso' };
+      cuerpo.innerHTML = `
+        <p class="m-0 flex items-start gap-2 rounded-lg border border-sky/25 bg-sky/5 px-3 py-2.5 text-xs text-fg-2"><span class="mt-px shrink-0 text-sky-fg">${ico.eye}</span><span>Vista previa: así aparece en el portal del cliente. Él no ve comisiones de otras personas ni movimientos antes del ${fechaCorta(c.muestraDesde)}.</span></p>
+        <div class="grid grid-cols-2 gap-2">
+          ${tarjetaCifra('Depositado', depositado)}
+          ${tarjetaCifra('Comisión', comision, 'text-fg-2')}
+          ${tarjetaCifra('Entregado', entregado)}
+          ${tarjetaCifra('Por recibir', porRecibir, porRecibir ? 'text-brand-soft' : 'text-fg')}
+        </div>
+        <div class="flex flex-col gap-2">
+          <h3 class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">Movimientos <span class="font-normal normal-case tabular-nums">${ordenes.length}</span></h3>
+          ${
+            ordenes.length
+              ? `<ul class="m-0 flex list-none flex-col divide-y divide-line-soft rounded-lg border border-line-soft p-0">${ordenes
+                  .map(
+                    (o) => `<li class="flex items-center gap-3 px-3 py-2.5">
+                      <div class="min-w-0 flex-1"><p class="m-0 text-[0.8125rem] font-medium text-fg">Depósito · Orden ${esc(o.orden)}</p><p class="m-0 text-[0.6875rem] text-muted">${fechaCorta(o.fecha)} · ${estatus[o.estatus] ?? o.estatus}</p></div>
+                      <span class="text-right text-[0.8125rem] font-semibold tabular-nums text-fg">${mxn(o.total)}</span>
+                    </li>`,
+                  )
+                  .join('')}</ul>`
+              : `<p class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-muted">Sin movimientos desde el ${fechaCorta(c.muestraDesde)}. El cliente verá su portal en ceros.</p>`
+          }
+        </div>`;
+    }
+
+    // ---------- Editar cuenta ----------
+    const dlg = q<HTMLDialogElement>('[data-dlg-editar]');
+    const formEditar = q<HTMLFormElement>('[data-form-editar]');
+    const eNombre = q<HTMLInputElement>('[data-e-nombre]');
+    const eDesde = q<HTMLInputElement>('[data-e-desde]');
+    const eActiva = q<HTMLInputElement>('[data-e-activa]');
+    const eGuardar = q<HTMLButtonElement>('[data-e-guardar]');
+    cerrables(dlg);
+    const cambio = () => eNombre.value.trim() !== c.nombre || eDesde.value !== c.muestraDesde || eActiva.checked !== (c.estado === 'activa');
+    function errorNombre(msg: string) {
+      const p = q('[data-e-nombre-error]');
+      p.textContent = msg;
+      p.hidden = !msg;
+      eNombre.setAttribute('aria-invalid', String(!!msg));
+    }
+    [eNombre, eDesde, eActiva].forEach((el) => el.addEventListener('input', () => (errorNombre(''), (eGuardar.disabled = !cambio() || !eDesde.value))));
+    q('[data-editar]').addEventListener('click', () => {
+      eNombre.value = c.nombre;
+      eDesde.value = c.muestraDesde;
+      eActiva.checked = c.estado === 'activa';
+      eGuardar.disabled = true;
+      errorNombre('');
+      dlg.showModal();
+      eNombre.focus();
+    });
+    formEditar.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const n = eNombre.value.trim().replace(/\s+/g, ' ');
+      const repetida = cuentas.some((x) => x !== c && x.nombre.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'));
+      if (!n || repetida) return errorNombre(!n ? 'Escribe el nombre de la cuenta.' : 'Ya hay una cuenta con ese nombre.'), eNombre.focus();
+      if (!eDesde.value) return eDesde.focus();
+      c.nombre = n;
+      c.muestraDesde = eDesde.value;
+      c.estado = eActiva.checked ? 'activa' : 'inactiva';
+      guardar();
+      nombreCuenta = n;
+      history.replaceState(null, '', `?cuenta=${encodeURIComponent(n)}`);
+      dlg.close();
+      encabezado();
+      pintarVista();
+      avisar('Guardaste los cambios de la cuenta.');
+    });
+
+    encabezado();
+    pintarEmpresas();
+    pintarDepositos();
+    pintarUsuarios();
+    habilitarUsuario();
+  }
+</script>

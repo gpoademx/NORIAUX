@@ -66,14 +66,15 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     <div class="flex shrink-0 items-center justify-between gap-4 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] text-fg-2 sm:px-6">
       <p class="m-0 flex min-w-0 items-center gap-2">
         <Icon name="grip" size={16} class="shrink-0 text-muted" />
-        <span class="min-w-0 truncate" title="Arrastra un paso para moverlo; haz clic en él para elegir sus opciones.">{columna.length > 1 ? 'Arrastra un paso para moverlo; haz clic en él para elegir sus opciones.' : 'Haz clic en un paso para elegir sus opciones.'}</span>
+        <span class="min-w-0 truncate in-data-[rol=ejecutivo]:hidden" title="Arrastra un paso para moverlo; haz clic en él para elegir sus opciones.">{columna.length > 1 ? 'Arrastra un paso para moverlo; haz clic en él para elegir sus opciones.' : 'Haz clic en un paso para elegir sus opciones.'}</span>
+        <span class="hidden min-w-0 truncate in-data-[rol=ejecutivo]:inline">Solo lectura: haz clic en un paso para ver sus opciones.</span>
       </p>
       <span class="flex shrink-0 items-center gap-1">
         <!-- Solo aprobador y administrador agregan pasos: abre el drawer "Agregar paso" -->
         <button type="button" data-agregar aria-expanded="false" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong px-2.5 text-[0.8125rem] font-medium text-fg transition in-data-[rol=ejecutivo]:hidden hover:border-brand-ring hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring aria-expanded:border-brand-ring aria-expanded:bg-brand-tint">
           <Icon name="plus" size={14} strokeWidth={2.4} />Agregar paso
         </button>
-        <button type="button" data-restablecer hidden class={chico}>Restablecer flujo</button>
+        <button type="button" data-restablecer hidden class:list={[chico, 'in-data-[rol=ejecutivo]:hidden']}>Restablecer flujo</button>
       </span>
     </div>
 
@@ -128,7 +129,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                         data-asa
                         aria-label={`Mover ${paso.titulo}. Usa las flechas arriba y abajo.`}
                         title="Arrastra para cambiar el orden"
-                        class="absolute top-1/2 grid h-10 w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-md text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing"
+                        class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 grid h-10 w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-md text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing"
                         style={`left:${rem(xc - 32)}`}
                       >
                         <Icon name="grip" size={16} />
@@ -138,7 +139,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                         data-quitar-nodo
                         aria-label={`Quitar ${paso.titulo} del flujo`}
                         title="Quitar del flujo"
-                        class="absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
+                        class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
                         style={`left:${rem(xc - 70)}`}
                       >
                         <Icon name="x" size={16} strokeWidth={2.2} />
@@ -178,7 +179,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                         data-asa
                         aria-label={`Mover ${paso.titulo}. Usa las flechas arriba y abajo.`}
                         title="Arrastra para cambiar el orden"
-                        class="absolute top-1/2 left-1 grid h-10 w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-md text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing"
+                        class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 left-1 grid h-10 w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-md text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing"
                       >
                         <Icon name="grip" size={16} />
                       </button>
@@ -188,7 +189,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                       data-quitar-nodo
                       aria-label={`Quitar ${paso.titulo} del flujo`}
                       title="Quitar del flujo"
-                      class="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
+                      class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
                     >
                       <Icon name="x" size={16} strokeWidth={2.2} />
                     </button>
@@ -202,7 +203,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       </div>
     </div>
     <!-- Pasos quitados: se pueden volver a agregar -->
-    <div data-bandeja hidden class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-soft px-4 py-3 sm:px-6">
+    <div data-bandeja hidden class="in-data-[rol=ejecutivo]:hidden flex shrink-0 flex-wrap items-center gap-2 border-t border-line-soft px-4 py-3 sm:px-6">
       <span class="text-[0.8125rem] text-fg-2">Pasos quitados:</span>
       {
         pasos.map((paso, i) => (
@@ -275,7 +276,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
               <span class:list={['grid size-11 shrink-0 place-items-center', paso.compacto ? 'rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg' : 'rounded-lg bg-brand text-white']}><Icon name={paso.icon} size={22} /></span>
               <div class="min-w-0 flex-1">
                 <h3 class="m-0 text-base font-bold">{paso.titulo}{paso.destino && paso.detalle.startsWith('de ') ? ` ${paso.detalle}` : ''}</h3>
-                <p class="m-0 text-[0.8125rem] text-muted">{paso.destinoFijo ? `Siempre a ${paso.destinoFijo}.` : paso.empresaFija ? `Fija para las órdenes; el administrador la elige aquí.` : `Elige los ${nombre.plural} que se pueden usar en este paso.`}</p>
+                <p class="m-0 text-[0.8125rem] text-muted">{paso.destinoFijo ? `Siempre a ${paso.destinoFijo}.` : paso.empresaFija ? `Fija para las órdenes; el administrador la elige aquí.` : <><span class="in-data-[rol=ejecutivo]:hidden">Elige los {nombre.plural} que se pueden usar en este paso.</span><span class="hidden in-data-[rol=ejecutivo]:inline">Los {nombre.plural} que se pueden usar en este paso.</span></>}</p>
               </div>
               <button type="button" data-cerrar-panel aria-label="Cerrar panel" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
                 <Icon name="x" size={20} strokeWidth={2.2} />
@@ -316,7 +317,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                 <legend class="sr-only">{nombre.plural} disponibles</legend>
                 <div class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 pb-2 sm:px-5">
                   <span data-resumen class="text-[0.8125rem] text-fg-2"></span>
-                  <span class="flex gap-1">
+                  <span class="flex gap-1 in-data-[rol=ejecutivo]:hidden">
                     <button type="button" data-todas class={chico}>Todos</button>
                     <button type="button" data-ninguna class={chico}>Ninguno</button>
                   </span>
@@ -335,7 +336,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
 
             <div class="flex shrink-0 flex-col gap-3 border-t border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
               {!paso.destino && (
-                <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 in-data-[rol=ejecutivo]:hidden">
                   <p class="m-0 text-[0.8125rem] whitespace-nowrap text-fg-2">Posición: <strong data-posicion class="text-fg"></strong></p>
                   <div class="flex gap-1.5">
                     <Button variant="outline" data-mover="-1" aria-label="Subir un lugar" title="Subir" class="min-h-10 gap-1.5 px-2.5 disabled:cursor-not-allowed disabled:opacity-40">
@@ -347,8 +348,8 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                   </div>
                 </div>
               )}
-              <div class="grid grid-cols-2 gap-2">
-                <Button variant="ghost" data-quitar class="text-danger-fg hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
+              <div class="grid grid-cols-2 gap-2 in-data-[rol=ejecutivo]:grid-cols-1">
+                <Button variant="ghost" data-quitar class="in-data-[rol=ejecutivo]:hidden text-danger-fg hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
                   <Icon name="trash" size={16} />Quitar
                 </Button>
                 <Button data-listo>Listo</Button>
@@ -372,6 +373,11 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     guardado = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
   } catch {}
   const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(guardado));
+  /** El ejecutivo solo ve las estrategias: no mueve, quita ni elige opciones. */
+  const soloLectura = () => document.documentElement.dataset.rol === 'ejecutivo';
+  const bloquearOpciones = () => {
+    for (const i of qa<HTMLInputElement>('[data-panel-paso] input')) i.disabled = soloLectura();
+  };
 
   const NODO = 290;
   const ALTO_NODO = 66;
@@ -708,11 +714,12 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       const asa = q<HTMLButtonElement>('[data-asa]', n);
       asa.addEventListener('keydown', (e) => {
         const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-        if (!d) return;
+        if (!d || soloLectura()) return;
         e.preventDefault();
         mover(p, d);
       });
       n.addEventListener('pointerdown', (e) => {
+        if (soloLectura()) return; // el ejecutivo solo ve el flujo
         if (e.button !== 0 || (e.target as Element).closest('[data-quitar-nodo]')) return;
         const x0 = e.clientX;
         const y0 = e.clientY;
@@ -872,6 +879,8 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
   }
 
   for (const raiz of qa('[data-diagrama]')) iniciar(raiz);
+  bloquearOpciones();
+  document.addEventListener('flujo:rol', bloquearOpciones);
   // Diagramas que se agregan después de cargar la página (p. ej. el de una estrategia nueva del catálogo).
   addEventListener('diagrama:iniciar', (e) => iniciar((e as CustomEvent<HTMLElement>).detail));
 </script>

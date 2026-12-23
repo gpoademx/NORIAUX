@@ -111,6 +111,8 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
 </Layout>
 
 <script>
+  import { soloMias, recargarAlCambiarRol } from '../../lib/ordenesVisibles';
+  recargarAlCambiarRol();
   import { leerDivisas, guardarEn, CLAVES } from '../../lib/almacen';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
@@ -138,7 +140,7 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
   const orden: Record<EstadoDivisa, number> = { confirmar: 0, proceso: 1, confirmada: 2 };
   const { render } = montarLista<SolicitudDivisa>({
     claveVista: 'flujo:vista-tesoreria',
-    datos: () => solicitudes,
+    datos: () => soloMias(solicitudes, (s) => s.ejecutivo),
     id: (s) => s.id,
     nombre: (s) => `${s.cliente}, ${s.id}`,
     estado: estadoDivisa,

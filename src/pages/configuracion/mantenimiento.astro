@@ -9,7 +9,8 @@
  *   ledger Go: dispersiones sin entrada en ledger, entradas huérfanas y source_ids duplicados; solo lectura.
  *   "Ejecutar reconciliación".
  * Cambia la forma: cada herramienta dice en palabras simples qué hace y si cambia datos; la reparación pide
- * confirmar; se ve el resultado y la última ejecución. Sin servidor, el resultado es de ejemplo y lo dice.
+ * confirmar en la misma tarjeta (como NORIA); la reconciliación da OCs revisadas, con problemas y total, con
+ * "Ver detalle" por tipo y por OC; se ve la última ejecución. Sin servidor, el resultado es de ejemplo y lo dice.
  */
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
@@ -46,9 +47,19 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
               Limpia el campo <code class={codigo}>cuentaOrigenId</code> huérfano en dispersiones de OC con patrón <code class={codigo}>disp-financing-*</code> cuando el proceso de financiamiento ya no tiene dispersiones vinculadas. Corrige egresos fantasma en balances de empresas.
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-3">
+          <div data-acciones class="flex flex-wrap items-center gap-3">
             <button type="button" data-ejecutar class:list={[boton, 'border-warn/50 bg-warn/10 text-warn-fg hover:bg-warn/20']}><Icon name="gear" size={15} /><span data-txt>Ejecutar reparación</span></button>
             <span data-ultima class="text-xs text-muted"></span>
+          </div>
+          <!-- Como en NORIA: la confirmación aparece en la misma tarjeta -->
+          <div data-confirmar hidden class="flex animate-expand flex-col gap-3">
+            <p role="alert" class="m-0 flex items-center gap-2 rounded-lg border border-warn/40 bg-warn-bg/60 px-3 py-2 text-xs text-warn-fg">
+              <Icon name="info" size={15} class="shrink-0" />Esta acción modificará dispersiones de OC. ¿Confirmar?
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" data-si class:list={[boton, 'border-warn bg-warn text-ink hover:bg-warn/90']}><Icon name="gear" size={15} /><span data-txt>Confirmar reparación</span></button>
+              <button type="button" data-no class="cursor-pointer rounded text-xs font-medium text-muted underline underline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">Cancelar</button>
+            </div>
           </div>
           <div data-resultado hidden class="flex min-h-0 flex-col gap-2 overflow-y-auto border-t border-line-soft pt-4"></div>
         </section>
@@ -85,7 +96,8 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
 <script>
   import { q, qa } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
-  import { confirmar } from '../../lib/confirmar';
+  import { nombreActual } from '../../lib/sesion';
+  import { ordenesReporte } from '../../data/reportes';
   import { esc } from '../../lib/listaTesoreria';
 
   type Herramienta = 'reparar' | 'reconciliar';
@@ -109,57 +121,103 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
       <span class="min-w-0"><span class="block text-[0.8125rem] font-semibold text-fg">${titulo}</span><span class="block text-xs text-fg-2">${texto}</span></span>
     </div>`;
 
-  /** Resultados de ejemplo, con la forma de lo que revisa cada herramienta */
-  const resultado: Record<Herramienta, () => string> = {
-    reparar: () =>
+  /** Resultado de ejemplo de la reparación */
+  const reparacion = () =>
+    ejemplo +
+    fila(41, 'Dispersiones revisadas', 'Dispersiones de OC con patrón <code class="font-mono">disp-financing-*</code>.', false) +
+    fila(2, 'Corregidas', 'Se limpió <code class="font-mono">cuentaOrigenId</code>: sus financiamientos ya no tenían dispersiones vinculadas.', false) +
+    `<ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs text-fg-2">${['disp-financing-7f3a21 · OC 00.00.14', 'disp-financing-b902cc · OC 00.00.31']
+      .map((x) => `<li class="font-mono">${esc(x)}</li>`)
+      .join('')}</ul>` +
+    '<p class="m-0 text-xs text-muted">Si la vuelves a ejecutar, ya no encontrará nada que corregir.</p>';
+
+  /** Reconciliación de ejemplo, con los números de NORIA: 58 OCs revisadas, 43 con problemas, 85 problemas en total */
+  const TIPOS = [
+    { clave: 'sin-ledger', nombre: 'Dispersión sin entrada en ledger', corto: 'Sin ledger', color: 'border-danger/40 text-danger-fg' },
+    { clave: 'duplicado', nombre: 'source_id duplicado', corto: 'Duplicado', color: 'border-warn/50 text-warn-fg' },
+    { clave: 'huerfana', nombre: 'Entrada huérfana', corto: 'Huérfana', color: 'border-violet-line/60 text-violet-fg' },
+  ] as const;
+  const reconciliacion = () => {
+    const revisadas = ordenesReporte.filter((o) => o.estatus !== 'cancelado').slice(0, 58);
+    // Cada OC con problema tiene 1, 2 o 3: 43 + 30 + 12 = 85
+    const conProblemas = revisadas.slice(0, 43).map((o, i) => ({ o, tipos: TIPOS.filter((_, k) => k === 0 || (k === 1 && i < 30) || (k === 2 && i < 12)) }));
+    const total = conProblemas.reduce((s, x) => s + x.tipos.length, 0);
+    const porTipo = TIPOS.map((tp) => conProblemas.filter((x) => x.tipos.includes(tp)).length);
+    const dato = (titulo: string, n: number, color: string) => `<span class="text-xs text-muted">${titulo}: <strong class="font-semibold tabular-nums ${color}">${n}</strong></span>`;
+    return (
       ejemplo +
-      fila(41, 'Dispersiones revisadas', 'Dispersiones de OC con patrón <code class="font-mono">disp-financing-*</code>.', false) +
-      fila(2, 'Corregidas', 'Se limpió <code class="font-mono">cuentaOrigenId</code>: sus financiamientos ya no tenían dispersiones vinculadas.', false) +
-      `<ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs text-fg-2">${['disp-financing-7f3a21 · OC 00.00.14', 'disp-financing-b902cc · OC 00.00.31']
-        .map((x) => `<li class="font-mono">${esc(x)}</li>`)
-        .join('')}</ul>` +
-      '<p class="m-0 text-xs text-muted">Si la vuelves a ejecutar, ya no encontrará nada que corregir.</p>',
-    reconciliar: () =>
-      ejemplo +
-      fila(1, 'Dispersiones sin entrada en ledger', 'OC 00.00.12 · dispersión de $8,941.81 sin registro en el libro contable.', true) +
-      fila(0, 'Entradas huérfanas', 'Entradas del ledger sin una OC o financiamiento que las respalde.', true) +
-      fila(0, 'source_ids duplicados', 'Una misma operación registrada dos veces en el ledger.', true) +
-      '<p class="m-0 text-xs text-muted">Solo lectura: no se cambió nada. Las divergencias se corrigen desde la orden o el financiamiento.</p>',
+      `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1">${dato('OCs revisadas', revisadas.length, 'text-fg')}${dato('Con problemas', conProblemas.length, 'text-warn-fg')}${dato('Total de problemas', total, 'text-danger-fg')}</p>` +
+      `<details class="group flex flex-col">
+        <summary class="flex w-fit cursor-pointer list-none items-center gap-1 rounded text-xs font-medium text-violet-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring [&::-webkit-details-marker]:hidden">
+          <span class="transition-transform group-open:rotate-90">›</span><span class="group-open:hidden">Ver detalle</span><span class="hidden group-open:inline">Ocultar detalle</span>
+        </summary>
+        <div class="mt-3 flex flex-col gap-2">
+          ${TIPOS.map((tp, k) => fila(porTipo[k]!, tp.nombre, k === 0 ? 'Dispersiones de OC o FP que no se registraron en el libro contable.' : k === 1 ? 'Una misma operación registrada más de una vez en el ledger.' : 'Entradas del ledger sin una OC o financiamiento que las respalde.', true)).join('')}
+          <ul class="m-0 mt-1 flex list-none flex-col divide-y divide-line-soft rounded-lg border border-line bg-well p-0">
+            ${conProblemas
+              .map(
+                ({ o, tipos }) => `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs">
+                  <span class="w-20 shrink-0 font-mono font-semibold text-fg">${esc(o.orden)}</span>
+                  <span class="min-w-0 flex-1 truncate text-fg-2">${esc(o.origen)}</span>
+                  <span class="flex flex-wrap gap-1">${tipos.map((tp) => `<span class="rounded-full border px-1.5 py-px text-[0.625rem] font-medium ${tp.color}">${tp.corto}</span>`).join('')}</span>
+                </li>`,
+              )
+              .join('')}
+          </ul>
+        </div>
+      </details>` +
+      '<p class="m-0 text-xs text-muted">Solo lectura: no se cambió nada. Las divergencias se corrigen desde la orden o el financiamiento.</p>'
+    );
   };
+  const resultado: Record<Herramienta, () => string> = { reparar: reparacion, reconciliar: reconciliacion };
 
   for (const s of qa<HTMLElement>('[data-herramienta]')) {
     const h = s.dataset.herramienta as Herramienta;
     const boton = q<HTMLButtonElement>('[data-ejecutar]', s);
-    const txt = q('[data-txt]', boton);
-    const original = txt.textContent ?? '';
     const pintarUltima = () => {
       const u = ultimas[h];
       q('[data-ultima]', s).textContent = u ? `Última ejecución: ${fechaHora(u.fecha)} · ${u.por}` : 'Aún no se ha ejecutado.';
     };
     pintarUltima();
-    boton.addEventListener('click', async () => {
-      if (!puedeAdministrar()) return avisar('Solo un administrador puede ejecutar herramientas de mantenimiento.');
-      if (h === 'reparar') {
-        const ok = await confirmar({
-          titulo: 'Ejecutar reparación',
-          mensaje: 'Se corrigen los egresos fantasma en los balances de empresas. Es seguro ejecutarla varias veces.',
-          aceptar: 'Ejecutar reparación',
-          tono: 'normal',
-        });
-        if (!ok) return;
-      }
-      boton.disabled = true;
+
+    /** Corre la herramienta con el botón que la lanzó (muestra "Reparando…"/"Revisando…" mientras tanto) */
+    const ejecutar = async (b: HTMLButtonElement) => {
+      const txt = q('[data-txt]', b);
+      const original = txt.textContent ?? '';
+      b.disabled = true;
       txt.textContent = h === 'reparar' ? 'Reparando…' : 'Revisando…';
       await new Promise((r) => setTimeout(r, 900));
-      boton.disabled = false;
+      b.disabled = false;
       txt.textContent = original;
-      ultimas[h] = { fecha: new Date().toISOString(), por: 'Valentina Ortega' };
+      ultimas[h] = { fecha: new Date().toISOString(), por: nombreActual() };
       localStorage.setItem(CLAVE, JSON.stringify(ultimas));
       pintarUltima();
       const r = q('[data-resultado]', s);
       r.hidden = false;
       r.innerHTML = resultado[h]();
       avisar(h === 'reparar' ? 'Reparación terminada.' : 'Reconciliación terminada.');
+    };
+
+    // Reparar: como en NORIA, se confirma en la misma tarjeta
+    const confirmacion = s.querySelector<HTMLElement>('[data-confirmar]');
+    const acciones = s.querySelector<HTMLElement>('[data-acciones]');
+    const mostrarConfirmacion = (si: boolean) => {
+      if (!confirmacion || !acciones) return;
+      confirmacion.hidden = !si;
+      acciones.hidden = si;
+      (si ? q<HTMLButtonElement>('[data-no]', confirmacion) : boton).focus();
+    };
+    confirmacion?.querySelector('[data-no]')?.addEventListener('click', () => mostrarConfirmacion(false));
+    confirmacion?.querySelector<HTMLButtonElement>('[data-si]')?.addEventListener('click', async (e) => {
+      await ejecutar(e.currentTarget as HTMLButtonElement);
+      mostrarConfirmacion(false);
+    });
+    confirmacion?.addEventListener('keydown', (e) => e.key === 'Escape' && mostrarConfirmacion(false));
+
+    boton.addEventListener('click', () => {
+      if (!puedeAdministrar()) return avisar('Solo un administrador puede ejecutar herramientas de mantenimiento.');
+      if (confirmacion) mostrarConfirmacion(true);
+      else ejecutar(boton);
     });
   }
 </script>

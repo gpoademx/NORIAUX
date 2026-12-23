@@ -106,7 +106,8 @@ const fecha = 'h-8 w-[7.5rem] cursor-pointer rounded border-0 bg-transparent px-
   import { fechaCorta } from '../data/tesoreria';
   import { colorEstrategia } from '../data/inicio';
   import { estatusReporte, excluida, type OrdenReporte, type EstatusReporte } from '../data/reportes';
-  import { visiblesPara, USUARIO_ACTUAL } from '../data/ordenesInicio';
+  import { visiblesPara } from '../data/ordenesInicio';
+  import { nombreActual } from '../lib/sesion';
 
   const dinero = (n: number, m = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency: m }).format(n);
   const rol = () => document.documentElement.dataset.rol ?? 'ejecutivo';
@@ -168,8 +169,8 @@ const fecha = 'h-8 w-[7.5rem] cursor-pointer rounded border-0 bg-transparent px-
     // El ejecutivo no ve la columna Ejecutivo (todas son suyas)
     q('[data-lista]').style.setProperty('--cols', `5.5rem 5.5rem minmax(0,1.3fr) minmax(0,1fr) ${mias ? '' : '8rem '}minmax(0,0.9fr) 7.5rem 6.5rem 1rem`);
     q('[data-col-ejecutivo]').hidden = mias;
-    q('[data-subtitulo]').textContent = mias ? `Tus órdenes, ${USUARIO_ACTUAL}. Sólo ves las que tú registraste.` : 'Todas las órdenes del equipo.';
-    const base = visiblesPara(rol()).filter(
+    q('[data-subtitulo]').textContent = mias ? `Tus órdenes, ${nombreActual()}. Sólo ves las que tú registraste.` : 'Todas las órdenes del equipo.';
+    const base = visiblesPara(rol(), nombreActual()).filter(
       (o) => (!t || coincide(t, [o.orden, o.origen, o.destino, o.ejecutivo, o.grupo])) && (!desde.value || o.fecha >= desde.value) && (!hasta.value || o.fecha <= hasta.value),
     );
     for (const el of qa('[data-cuenta]')) el.textContent = String(el.dataset.cuenta ? base.filter((o) => o.estatus === el.dataset.cuenta).length : base.length);

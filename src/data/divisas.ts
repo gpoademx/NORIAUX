@@ -143,7 +143,7 @@ export const divisasEjemplo: SolicitudDivisa[] = [
     id: 'DIV-0001',
     orden: '10.00.20',
     cliente: 'ASEGURADORA ALBA, S.A. DE C.V.',
-    ejecutivo: 'Emilio Paredes',
+    ejecutivo: 'Leonel Rojas',
     fecha: '2026-11-14',
     operacion: 'compra',
     divisa: 'EUR',

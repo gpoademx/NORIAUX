@@ -1,6 +1,7 @@
 ---
 /**
- * Directorio · Portal de clientes (en NORIA estaba en Tesorería; es de los clientes, no del dinero).
+ * Tesorería · Portal de clientes (igual que en NORIA): el cliente reporta ahí sus depósitos (los verifica Control de
+ * ingresos) y ve su estado de cuenta, que Tesorería revisa antes.
  * Misma información que NORIA: cuenta, estado, empresas aprobadas, estado de cuenta, usuarios y desde cuándo
  * se muestran movimientos. Cambia la forma: búsqueda, filtro por estado, indicadores y lista / tarjetas / kanban.
  */
@@ -8,7 +9,7 @@ import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
-import Pestanas from '../../components/directorio/Pestanas.astro';
+import Pestanas from '../../components/tesoreria/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import { botonPrimario, botonSecundario, soloAdministra, cerrar, errorCampo, drawer } from '../../components/directorio/estilos';
@@ -17,7 +18,7 @@ import { estadosPortal } from '../../data/portal';
 const descripcion = 'Cuentas con las que el cliente final entra a su sitio, y cómo ve su estado de cuenta.';
 ---
 
-<Layout title="Portal de clientes · Directorio · NORIA" description={descripcion}>
+<Layout title="Portal de clientes · Tesorería · NORIA" description={descripcion}>
   <AppShell>
     <Pestanas actual="portal" {descripcion}>
       <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nueva cuenta</button>
@@ -133,7 +134,7 @@ const descripcion = 'Cuentas con las que el cliente final entra a su sitio, y c�
       };
     },
     vacio: (t) => (t ? `No hay cuentas que coincidan con “${t}”.` : 'No hay cuentas en este estado.'),
-    abrir: (id) => avisar(`El detalle de la cuenta ${id} estará disponible pronto.`),
+    abrir: (id) => (location.href = `/tesoreria/portal-cuenta?cuenta=${encodeURIComponent(id)}`),
   });
 
   // ---------- Nueva cuenta ----------

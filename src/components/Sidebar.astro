@@ -50,10 +50,10 @@ const grupos: { titulo: string; items: Item[] }[] = [
 const items = grupos.flatMap((g) => g.items);
 
 // Inicio es "/"; las secciones con página propia se reconocen por su ruta;
-// cualquier otra ruta pertenece al flujo de Órdenes.
+// los pasos del proceso y el historial pertenecen a Órdenes; cualquier otra (p. ej. 404) no marca ninguna.
 const ruta = Astro.url.pathname.replace(/\/$/, '');
 const secciones = items.map((it) => it.href).filter((h): h is string => !!h && h !== '/' && h !== '/orden');
-const activa = ruta === '' ? '/' : (secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? '/orden');
+const activa = ruta === '' ? '/' : (secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? (/^\/(orden|estrategias-orden|comisiones|traslados|dispersiones|aprobacion|ordenes)$/.test(ruta) ? '/orden' : ''));
 
 // Clases literales para que Tailwind las genere.
 const soloClass = {
@@ -122,17 +122,18 @@ const activoClass =
   <div class="flex-1"></div>
 
 
-  <!-- Perfil en un renglón; al tocarlo se elige la vista de ejemplo (mientras no hay inicio de sesión) -->
+  <!-- Perfil de quien entró, en un renglón; al tocarlo: ver la app como otro rol o cerrar sesión -->
   <div class="flex shrink-0 items-center menu:mt-2 menu:border-t menu:border-line-soft menu:pt-2">
     <button
       type="button"
       popovertarget="vista-rol"
-      aria-label="Valentina Ortega · cambiar vista"
+      data-perfil
+      aria-label="Tu perfil"
       class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg text-left transition-colors [anchor-name:--perfil] focus-visible:outline-2 focus-visible:outline-brand-ring menu:w-full menu:p-2 menu:hover:bg-white/[0.04]"
     >
-      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong">PF</span>
+      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong" data-iniciales></span>
       <span class="hidden min-w-0 flex-1 menu:block">
-        <span class="block truncate text-sm font-medium text-fg">Valentina Ortega</span>
+        <span class="block truncate text-sm font-medium text-fg" data-nombre></span>
         <span class="block truncate text-xs text-muted">
           <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden">Ejecutivo</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden">Aprobador</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">Admin. sistemas</span>
         </span>
@@ -156,11 +157,25 @@ const activoClass =
           ))
         }
       </span>
+      <button
+        type="button"
+        data-salir
+        class="clear-both mt-3 flex w-full cursor-pointer items-center gap-2 rounded-md border-t border-line-soft px-1 pt-3 text-left text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
+      >
+        <Icon name="salir" size={16} />Cerrar sesión
+      </button>
     </fieldset>
   </div>
 </nav>
 
 <script>
+  import { cerrarSesion, iniciales, nombreActual } from '../lib/sesion';
+  // Perfil: nombre e iniciales de quien entró
+  document.querySelector('[data-iniciales]')!.textContent = iniciales();
+  document.querySelector('[data-nombre]')!.textContent = nombreActual();
+  document.querySelector('[data-perfil]')!.setAttribute('aria-label', `${nombreActual()} · tu perfil`);
+  document.querySelector('[data-salir]')!.addEventListener('click', cerrarSesion);
+
   // Vista de ejemplo: cambia el rol de toda la app y lo recuerda. Avisa con el evento "flujo:rol".
   const html = document.documentElement;
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="rol"]')) {
