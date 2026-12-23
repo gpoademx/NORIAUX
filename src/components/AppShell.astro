@@ -7,9 +7,16 @@ import Sidebar from './Sidebar.astro';
   encabezado, pasos y pie de acciones siempre visibles; solo el contenido (<main>) hace scroll.
   En celular la página hace scroll normal.
 -->
+<!-- Teclado: el primer Tab ofrece saltar el menú e ir directo al contenido (WCAG 2.4.1) -->
+<a
+  href="#contenido"
+  class="fixed top-3 left-3 z-[100] -translate-y-20 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white no-underline shadow-xl shadow-black/40 transition-transform focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"
+>
+  Saltar al contenido
+</a>
 <div class="flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
   <Sidebar />
-  <div data-app-content class="flex min-w-0 flex-1 flex-col [&>:not(main)]:shrink-0 md:min-h-0 md:[&>main]:min-h-0 md:[&>main]:overflow-y-auto md:[&>main]:overscroll-contain">
+  <div id="contenido" tabindex="-1" data-app-content class="outline-none flex min-w-0 flex-1 flex-col [&>:not(main)]:shrink-0 md:min-h-0 md:[&>main]:min-h-0 md:[&>main]:overflow-y-auto md:[&>main]:overscroll-contain">
     <slot />
   </div>
 </div>

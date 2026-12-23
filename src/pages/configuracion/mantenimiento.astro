@@ -159,7 +159,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
                 ({ o, tipos }) => `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs">
                   <span class="w-20 shrink-0 font-mono font-semibold text-fg">${esc(o.orden)}</span>
                   <span class="min-w-0 flex-1 truncate text-fg-2">${esc(o.origen)}</span>
-                  <span class="flex flex-wrap gap-1">${tipos.map((tp) => `<span class="rounded-full border px-1.5 py-px text-[0.625rem] font-medium ${tp.color}">${tp.corto}</span>`).join('')}</span>
+                  <span class="flex flex-wrap gap-1">${tipos.map((tp) => `<span class="rounded-full border px-1.5 py-px text-[0.6875rem] font-medium ${tp.color}">${tp.corto}</span>`).join('')}</span>
                 </li>`,
               )
               .join('')}

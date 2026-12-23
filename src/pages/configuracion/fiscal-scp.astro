@@ -243,7 +243,7 @@ const reglas = [
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
   function renderBorrador() {
-    const inp = 'h-8 w-full rounded-md border border-line bg-well px-2 text-[0.8125rem] tabular-nums text-fg focus:border-brand focus:outline-none';
+    const inp = 'h-8 w-full rounded-md border border-line bg-well px-2 text-[0.8125rem] tabular-nums text-fg focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-ring/25';
     q('[data-pv-rangos]').innerHTML = borrador
       .map((r, i) => {
         const prev = i ? Number(borrador[i - 1].hasta.replace(/,/g, '')) : -0.01;

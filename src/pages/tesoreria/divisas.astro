@@ -91,7 +91,7 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
             <div role="tablist" aria-label="Vista de la solicitud" class="flex shrink-0 items-center gap-1 border-b border-line-soft px-5">
               <button type="button" role="tab" id="tab-recorrido" data-tab="recorrido" aria-controls="panel-recorrido" aria-selected="true" class={pestanaDrawer}><Icon name="arrows" size={15} />Operaciones</button>
               <button type="button" role="tab" id="tab-movimientos" data-tab="movimientos" aria-controls="panel-movimientos" aria-selected="false" class={pestanaDrawer}>
-                <Icon name="repeat" size={15} />Pagos y devoluciones<span data-f-n-mov class="rounded-full bg-white/5 px-1.5 text-[0.625rem] text-muted tabular-nums"></span>
+                <Icon name="repeat" size={15} />Pagos y devoluciones<span data-f-n-mov class="rounded-full bg-white/5 px-1.5 text-[0.6875rem] text-muted tabular-nums"></span>
               </button>
               <span data-f-ruta-cuenta class="ml-auto truncate pl-2 text-[0.6875rem] text-muted"></span>
             </div>
@@ -223,7 +223,7 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
     } else if (!siguiente) {
       accion.innerHTML = '<span class="text-xs text-muted">Espera a que se confirme la operación anterior</span>';
     } else if (puedeAdministrar()) {
-      accion.innerHTML = `<span class="text-xs text-muted">Falta el comprobante del banco</span><button type="button" data-confirmar-op class="${boton} bg-brand text-white hover:bg-brand-soft">Confirmar con comprobante</button>`;
+      accion.innerHTML = `<span class="text-xs text-muted">Falta el comprobante del banco</span><button type="button" data-confirmar-op class="${boton} bg-brand text-white hover:bg-brand-hover">Confirmar con comprobante</button>`;
       q('[data-confirmar-op]', li).addEventListener('click', () => confirmarOperacion(s, o));
     } else {
       accion.innerHTML = '<span class="text-xs text-muted">Pendiente · la confirma tesorería</span>';

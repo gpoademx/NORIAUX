@@ -353,7 +353,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     <ul data-zona-lista class="m-0 mb-2 grid list-none grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 p-0"></ul>
     <div data-soltar class="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line-strong px-4 py-5 text-center text-xs text-fg-2 transition data-[encima]:border-brand data-[encima]:bg-brand-tint">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" class="text-muted"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
-      <span>Pega con <kbd class="rounded border border-line-strong px-1 font-sans text-[0.625rem]">Ctrl</kbd> / <kbd class="rounded border border-line-strong px-1 font-sans text-[0.625rem]">⌘</kbd> + <kbd class="rounded border border-line-strong px-1 font-sans text-[0.625rem]">V</kbd> o arrastra aquí</span>
+      <span>Pega con <kbd class="rounded border border-line-strong px-1 font-sans text-[0.6875rem]">Ctrl</kbd> / <kbd class="rounded border border-line-strong px-1 font-sans text-[0.6875rem]">⌘</kbd> + <kbd class="rounded border border-line-strong px-1 font-sans text-[0.6875rem]">V</kbd> o arrastra aquí</span>
       <span class="text-muted">o <button type="button" data-elegir class="cursor-pointer text-brand-soft underline">elige desde una carpeta</button></span>
       <span class="text-[0.6875rem] text-muted">Capturas JPG o PNG, o documentos PDF.</span>
     </div>`;
@@ -364,7 +364,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     const abrirA = a.url ? `<a href="${a.url}" target="_blank" rel="noopener" class="block">${vista}</a>` : vista;
     return `<li class="relative flex min-w-0 flex-col gap-1 rounded-lg border border-line-soft bg-panel p-1.5">${abrirA}
       <span class="truncate text-[0.6875rem] text-fg-2" title="${esc(a.nombre)}">${esc(a.nombre)}</span>
-      <span class="text-[0.625rem] text-muted">${tamano(a.tamano)} · ${esc(a.por)}</span>
+      <span class="text-[0.6875rem] text-muted">${tamano(a.tamano)} · ${esc(a.por)}</span>
       ${quitar ? `<button type="button" data-quitar="${idx}" aria-label="Quitar ${esc(a.nombre)}" class="absolute top-1 right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-black/70 text-white hover:bg-danger">×</button>` : ''}</li>`;
   };
   /** Monta una zona de archivos; `alAgregar` recibe los archivos ya leídos */
@@ -565,7 +565,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
 
   const acciones: Record<EstadoInc, { a: EstadoInc; texto: string; clases: string; evento: string }[]> = {
     abierta: [
-      { a: 'revision', texto: 'Pasar a revisión', clases: 'bg-brand text-white hover:bg-brand-soft', evento: 'pasó la incidencia a revisión' },
+      { a: 'revision', texto: 'Pasar a revisión', clases: 'bg-brand text-white hover:bg-brand-hover', evento: 'pasó la incidencia a revisión' },
       { a: 'resuelta', texto: 'Marcar resuelta', clases: 'bg-green-600 text-white hover:bg-green-500', evento: 'marcó la incidencia como resuelta' },
     ],
     revision: [

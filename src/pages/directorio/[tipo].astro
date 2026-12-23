@@ -30,7 +30,7 @@ const cols = columnas[info.clave];
 const kpis = indicadores[info.clave];
 const a = info.femenino ? 'a' : 'o';
 const nuevo = `${info.femenino ? 'Nueva' : 'Nuevo'} ${info.nombre.toLowerCase()}`;
-const ordenable = 'group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg';
+const ordenable = 'objetivo group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg';
 const iconoOrden =
   'opacity-40 group-hover/o:opacity-100 in-aria-[sort=ascending]:text-brand-soft in-aria-[sort=ascending]:opacity-100 in-aria-[sort=descending]:text-brand-soft in-aria-[sort=descending]:opacity-100';
 ---
@@ -54,7 +54,7 @@ const iconoOrden =
               placeholder={info.clave === 'empresa' ? 'Nombre, código, RFC, grupo, correo o teléfono' : 'Nombre, código, RFC, correo o teléfono'}
               class={campoBusqueda}
             />
-            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.6875rem] text-muted sm:block">/</kbd>
           </label>
           <fieldset class="m-0 flex border-0 p-0">
             <legend class="sr-only">Estado</legend>
@@ -68,7 +68,7 @@ const iconoOrden =
           <details data-filtros class="group/f sm:relative">
             <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
               <Icon name="sliders" size={15} />Filtros
-              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.6875rem] leading-4.5 font-bold text-white tabular-nums"></span>
             </summary>
             <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-72">
               <label class="flex cursor-pointer items-center justify-between gap-3 text-[0.8125rem] text-fg-2">
@@ -109,7 +109,7 @@ const iconoOrden =
                 <span class="flex items-center gap-1.5 truncate text-[0.6875rem] text-muted" title={k.nota ? `${k.titulo} · ${k.nota}` : k.titulo}>
                   <span aria-hidden="true" class:list={['size-1.5 shrink-0 rounded-full bg-current', k.texto ?? 'text-line-strong']} />
                   {k.titulo}
-                  {k.nota && <span class="truncate text-muted/60">· {k.nota}</span>}
+                  {k.nota && <span class="truncate text-muted">· {k.nota}</span>}
                 </span>
                 <span data-indicador={i} class="mt-0.5 block truncate text-base font-semibold tracking-tight text-fg tabular-nums" />
               </li>
@@ -368,7 +368,7 @@ const iconoOrden =
       const v = col.valor(c);
       if (col.dinero || col.numero) {
         const num = Number(v);
-        td.className = `${celdaBase} text-right text-[0.8125rem] whitespace-nowrap tabular-nums data-[cero=true]:text-line-strong @max-5xl:order-last @max-5xl:rounded-md @max-5xl:bg-well @max-5xl:px-2 @max-5xl:py-0.5 @max-5xl:text-xs @max-5xl:data-[cero=true]:hidden text-fg-2`;
+        td.className = `${celdaBase} text-right text-[0.8125rem] whitespace-nowrap tabular-nums data-[cero=true]:text-muted @max-5xl:order-last @max-5xl:rounded-md @max-5xl:bg-well @max-5xl:px-2 @max-5xl:py-0.5 @max-5xl:text-xs @max-5xl:data-[cero=true]:hidden text-fg-2`;
         td.dataset.cero = String(!num);
         td.innerHTML = '<span class="hidden text-muted @max-5xl:inline"></span><span></span>';
         td.children[0].textContent = `${col.titulo} `;

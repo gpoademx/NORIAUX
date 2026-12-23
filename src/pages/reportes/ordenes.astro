@@ -30,7 +30,7 @@ const multi = [
 ] as const;
 const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const sel = [fieldClass, 'h-9 text-[0.8125rem]'];
-const selChico = 'h-8 cursor-pointer rounded-md border border-line bg-panel px-2 text-xs text-fg-2 scheme-dark outline-none transition hover:border-line-strong focus-visible:border-brand-ring';
+const selChico = 'h-8 cursor-pointer rounded-md border border-line bg-panel px-2 text-xs text-fg-2 scheme-dark outline-none transition hover:border-line-strong focus-visible:border-brand-ring focus-visible:ring-3 focus-visible:ring-brand-ring/20';
 const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted';
 ---
 
@@ -51,14 +51,14 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
           </label>
           <label class:list={[botonBarra, 'cursor-default gap-2 pr-1.5']}>
             <span class="text-muted">Moneda</span>
-            <select data-moneda class="h-7 cursor-pointer rounded-md bg-transparent px-1 text-xs font-semibold text-fg scheme-dark outline-none focus-visible:outline-2 focus-visible:outline-brand-ring">
+            <select data-moneda class="h-7 cursor-pointer rounded-md bg-transparent px-1 text-xs font-semibold text-fg scheme-dark outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand-ring">
               <option>MXN</option><option>USD</option>
             </select>
           </label>
           <button type="button" data-filtros-btn aria-expanded="false" aria-controls="filtros-panel" class:list={[botonBarra, 'aria-expanded:border-brand/60 aria-expanded:text-fg']}>
             <Icon name="sliders" size={15} />
             Filtros avanzados
-            <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums"></span>
+            <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.6875rem] leading-4.5 font-bold text-white tabular-nums"></span>
           </button>
         </div>
 
@@ -76,7 +76,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
                   </button>
                   <div data-ms-pop hidden class="absolute top-full left-0 z-40 mt-1 flex max-h-80 w-72 flex-col overflow-hidden rounded-xl border border-line-strong bg-panel shadow-2xl shadow-black/60">
                     <div class="shrink-0 border-b border-line-soft p-2">
-                      <input type="search" data-ms-buscar autocomplete="off" placeholder={`Buscar ${m.nombre.toLowerCase()}…`} aria-label={`Buscar ${m.nombre.toLowerCase()}`} class="h-8 w-full rounded-md border border-line bg-field px-2.5 text-xs text-fg outline-none focus:border-brand-ring" />
+                      <input type="search" data-ms-buscar autocomplete="off" placeholder={`Buscar ${m.nombre.toLowerCase()}…`} aria-label={`Buscar ${m.nombre.toLowerCase()}`} class="h-8 w-full rounded-md border border-line bg-field px-2.5 text-xs text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/20" />
                     </div>
                     <ul data-ms-lista class="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-1"></ul>
                     <div class="flex shrink-0 items-center justify-between border-t border-line-soft px-3 py-2 text-xs">
@@ -413,7 +413,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
         const fuera = excluida(o);
         const tono = fuera ? 'text-muted' : '';
         return `<tr data-orden="${esc(o.orden)}" class="cursor-pointer transition-colors hover:bg-white/[0.03] ${fuera ? 'opacity-70' : ''}">
-          <td class="px-3 py-2"><button type="button" data-ver class="cursor-pointer rounded font-mono text-xs font-semibold whitespace-nowrap text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(o.orden)}</button><span class="block text-[0.6875rem] whitespace-nowrap text-muted @[62rem]:hidden">${fechaCorta(o.fecha)}</span></td>
+          <td class="px-3 py-2"><button type="button" data-ver class="objetivo cursor-pointer rounded font-mono text-xs font-semibold whitespace-nowrap text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(o.orden)}</button><span class="block text-[0.6875rem] whitespace-nowrap text-muted @[62rem]:hidden">${fechaCorta(o.fecha)}</span></td>
           <td class="hidden px-3 py-2 text-xs whitespace-nowrap text-muted @[62rem]:table-cell">${fechaCorta(o.fecha)}</td>
           <td class="px-3 py-2">${chip(estatusReporte[o.estatus])}</td>
           <td class="max-w-48 px-3 py-2"><span class="block truncate ${tono || 'text-fg'}" title="${esc(o.origen)}">${esc(o.origen)}</span><span class="text-[0.6875rem] text-muted">${esc(o.ejecutivo)}</span></td>
@@ -513,11 +513,11 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     for (let i = 0; i <= 4; i++) {
       const v = paso * i;
       s += `<line x1="${izq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" class="text-line-soft" stroke-width="1"/>`;
-      s += `<text x="${izq - 8}" y="${y(v) + 3}" text-anchor="end" class="fill-muted text-[10px] tabular-nums">${corto(v)}</text>`;
+      s += `<text x="${izq - 8}" y="${y(v) + 3}" text-anchor="end" class="fill-muted text-[11px] tabular-nums">${corto(v)}</text>`;
     }
     barras.forEach((b, i) => {
       const cx = izq + ancho * i + ancho / 2;
-      s += `<text x="${cx}" y="${H - 3}" text-anchor="middle" class="fill-muted text-[10px]">${b.etiqueta}</text>`;
+      s += `<text x="${cx}" y="${H - 3}" text-anchor="middle" class="fill-muted text-[11px]">${b.etiqueta}</text>`;
       let base = y(0);
       const segs = visibles(b);
       segs.forEach((g, j) => {
@@ -680,7 +680,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     ] as [string, number][])
       dato(rep, t, m(v));
     const cuadra = Math.abs(d.diferencia) < 0.01;
-    q('[data-f-cuadra]').innerHTML = `<span class="ml-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold normal-case ${cuadra ? 'bg-ok/10 text-ok-fg' : 'bg-danger/10 text-danger-fg'}">${cuadra ? 'Cuadra' : 'No cuadra'}</span>`;
+    q('[data-f-cuadra]').innerHTML = `<span class="ml-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold normal-case ${cuadra ? 'bg-ok/10 text-ok-fg' : 'bg-danger/10 text-danger-fg'}">${cuadra ? 'Cuadra' : 'No cuadra'}</span>`;
 
     q<HTMLAnchorElement>('[data-f-ver]').href = rutaOrden(o.orden);
     if (!ficha.open) ficha.showModal();

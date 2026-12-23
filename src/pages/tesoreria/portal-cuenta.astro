@@ -49,7 +49,7 @@ const agregar = [botonPrimario, 'shrink-0'];
         <a href="/tesoreria/portal" class={botonSecundario}>Ver cuentas del portal</a>
       </div>
 
-      <div data-detalle class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]']}>
+      <div data-detalle class:list={[ancho, 'grid grid-cols-[minmax(0,1fr)] gap-3 escritorio:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]']}>
         <!-- Columna izquierda: lo que la cuenta tiene -->
         <div class="flex flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto escritorio:pr-1">
           <!-- Empresas del cliente -->
@@ -78,7 +78,7 @@ const agregar = [botonPrimario, 'shrink-0'];
               <p class={sub}>Las empresas y cuentas bancarias que el cliente verá al reportar un depósito. No ve ninguna otra.</p>
             </div>
             <ul data-depositos class="m-0 flex list-none flex-col divide-y divide-line-soft p-0"></ul>
-            <form data-form-deposito class:list={[soloAdministra, 'grid gap-2 border-t border-line-soft pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end']}>
+            <form data-form-deposito class:list={[soloAdministra, 'grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-line-soft pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end']}>
               <label class={labelClass}>
                 <span>Empresa que recibe</span>
                 <span class="relative">
@@ -104,7 +104,7 @@ const agregar = [botonPrimario, 'shrink-0'];
               <p class={sub}>Personas del cliente que entran al portal con esta cuenta. Son usuarios aparte de los de NORIA. Dar de alta o restablecer una contraseña lo aprueba una persona distinta de quien lo solicitó.</p>
             </div>
             <ul data-usuarios class="m-0 flex list-none flex-col divide-y divide-line-soft p-0"></ul>
-            <form data-form-usuario novalidate class:list={[soloAdministra, 'grid gap-2 border-t border-line-soft pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start']}>
+            <form data-form-usuario novalidate class:list={[soloAdministra, 'grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-line-soft pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start']}>
               <label class={labelClass}>
                 <span>Correo <span aria-hidden="true" class="text-danger-fg">*</span></span>
                 <input data-u-email type="email" autocomplete="off" placeholder="correo@cliente.com" aria-describedby="u-email-error" class={fieldClass} />

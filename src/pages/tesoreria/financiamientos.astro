@@ -514,7 +514,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
       form.className = 'flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-line-strong p-3';
       form.innerHTML = `<label class="flex min-w-0 flex-[1_1_9rem] flex-col gap-1 text-xs text-fg-2"><span>Monto del pago</span>
           <input data-monto type="number" step="0.01" min="0.01" max="${rest.toFixed(2)}" value="${rest.toFixed(2)}" required class="h-9 w-full rounded-lg border border-line-strong bg-field px-3 text-sm text-fg tabular-nums scheme-dark outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25" /></label>
-        <button type="submit" class="${boton} bg-brand text-white hover:bg-brand-soft">Registrar pago con comprobante</button>
+        <button type="submit" class="${boton} bg-brand text-white hover:bg-brand-hover">Registrar pago con comprobante</button>
         <p class="m-0 w-full text-[0.6875rem] text-muted">Restante: ${mxn(rest)}. El pago queda por aprobar.</p>`;
       form.addEventListener('submit', (e) => {
         e.preventDefault();

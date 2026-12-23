@@ -30,7 +30,7 @@ const kpis = [
             <span class="sr-only">Buscar grupo</span>
             <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
             <input type="search" data-buscar autocomplete="off" placeholder="Nombre, descripción o empresa" class={campoBusqueda} />
-            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.6875rem] text-muted sm:block">/</kbd>
           </label>
           <fieldset data-filtro-estado class="m-0 flex border-0 p-0">
             <legend class="sr-only">Estado</legend>
@@ -90,7 +90,7 @@ const kpis = [
         <td class="px-4 py-2.5 @max-3xl:p-0">
           <span class="flex items-center gap-2">
             <button type="button" data-ver class="cursor-pointer truncate rounded text-left text-[0.8125rem] font-semibold text-fg hover:text-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"></button>
-            <span data-principal hidden class="shrink-0 rounded border border-brand/50 bg-brand-tint px-1 text-[0.625rem] leading-4 text-brand-soft">Principal</span>
+            <span data-principal hidden class="shrink-0 rounded border border-brand/50 bg-brand-tint px-1 text-[0.6875rem] leading-4 text-brand-soft">Principal</span>
           </span>
         </td>
         <td data-descripcion class="max-w-0 truncate px-3 py-2.5 text-xs text-fg-2 @max-3xl:col-span-2 @max-3xl:row-start-2 @max-3xl:max-w-none @max-3xl:p-0 @max-3xl:text-muted"></td>
@@ -239,7 +239,7 @@ const kpis = [
   const chipHtml = (activo: boolean) =>
     `<span class="shrink-0 rounded-full border px-2 text-[0.6875rem] leading-5 font-semibold ${activo ? 'border-ok/50 bg-ok-bg text-ok-fg' : 'border-line-strong bg-chip text-muted'}">${activo ? 'Activo' : 'Inactivo'}</span>`;
   const principal = (g: Grupo) =>
-    g.nombre === GRUPO_PRINCIPAL ? '<span class="shrink-0 rounded border border-brand/50 bg-brand-tint px-1 text-[0.625rem] leading-4 text-brand-soft">Principal</span>' : '';
+    g.nombre === GRUPO_PRINCIPAL ? '<span class="shrink-0 rounded border border-brand/50 bg-brand-tint px-1 text-[0.6875rem] leading-4 text-brand-soft">Principal</span>' : '';
   const tarjetaGrupo = (g: Grupo) => {
     const n = empresasDe(g.nombre).length;
     return `<span class="flex min-w-0 items-center gap-2"><span class="min-w-0 truncate text-sm font-semibold text-fg">${esc(g.nombre)}</span>${principal(g)}<span class="ml-auto">${chipHtml(g.activo)}</span></span>
@@ -326,7 +326,7 @@ const kpis = [
       ...emps.map((e) => {
         const li = document.createElement('li');
         li.className = 'flex items-center justify-between gap-3 px-3 py-2 text-xs';
-        li.innerHTML = '<span class="min-w-0"><span class="block truncate font-semibold text-fg"></span><span class="block font-mono text-muted"></span></span><span class="shrink-0 rounded-md border px-1.5 text-[0.625rem] leading-5 font-semibold"></span>';
+        li.innerHTML = '<span class="min-w-0"><span class="block truncate font-semibold text-fg"></span><span class="block font-mono text-muted"></span></span><span class="shrink-0 rounded-md border px-1.5 text-[0.6875rem] leading-5 font-semibold"></span>';
         const [info, estadoChip] = li.children as unknown as HTMLElement[];
         info.children[0].textContent = e.nombre;
         info.children[1].textContent = [e.codigo, e.rfc].filter(Boolean).join(' · ');

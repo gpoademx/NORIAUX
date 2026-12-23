@@ -32,7 +32,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
               placeholder="Nombre, código, RFC, correo o teléfono"
               class={campoBusqueda}
             />
-            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+            <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.6875rem] text-muted sm:block">/</kbd>
           </label>
           <fieldset class="m-0 flex border-0 p-0">
             <legend class="sr-only">Estado</legend>
@@ -74,14 +74,14 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
               <thead class="@max-4xl:hidden">
                 <tr>
                   <th scope="col" data-col="nombre" aria-sort="ascending" class="sticky top-0 z-10 border-b border-line bg-panel-hi px-4 py-2">
-                    <button type="button" data-ordenar="nombre" class="group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg">
+                    <button type="button" data-ordenar="nombre" class="objetivo group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg">
                       Cliente<Icon name="sort" size={12} class="opacity-40 group-hover/o:opacity-100 in-aria-[sort=ascending]:text-brand-soft in-aria-[sort=ascending]:opacity-100 in-aria-[sort=descending]:text-brand-soft in-aria-[sort=descending]:opacity-100" />
                     </button>
                   </th>
                   {
                     tiposSaldo.map((t) => (
                       <th scope="col" data-col={t.clave} aria-sort="none" class="sticky top-0 z-10 w-[7.5rem] border-b border-line bg-panel-hi px-3 py-2 text-right">
-                        <button type="button" data-ordenar={t.clave} class="group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg">
+                        <button type="button" data-ordenar={t.clave} class="objetivo group/o inline-flex cursor-pointer items-center gap-1 text-xs font-medium whitespace-nowrap text-muted hover:text-fg">
                           {t.corto}
                           <Icon name="sort" size={12} class="opacity-40 group-hover/o:opacity-100 in-aria-[sort=ascending]:text-brand-soft in-aria-[sort=ascending]:opacity-100 in-aria-[sort=descending]:text-brand-soft in-aria-[sort=descending]:opacity-100" />
                         </button>
@@ -123,7 +123,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
           </button>
           <span class="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted">
             <span data-codigo class="font-mono whitespace-nowrap"></span>
-            <span data-inactivo hidden class="shrink-0 @4xl:hidden rounded border border-line-strong bg-chip px-1 text-[0.625rem] leading-4 font-semibold text-muted">Inactivo</span>
+            <span data-inactivo hidden class="shrink-0 @4xl:hidden rounded border border-line-strong bg-chip px-1 text-[0.6875rem] leading-4 font-semibold text-muted">Inactivo</span>
           </span>
         </td>
         {
@@ -131,7 +131,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
             <td
               data-saldo={t.clave}
               class:list={[
-                'px-3 py-2 text-right text-[0.8125rem] whitespace-nowrap tabular-nums data-[cero=true]:text-line-strong @max-4xl:order-last @max-4xl:rounded-md @max-4xl:bg-well @max-4xl:px-2 @max-4xl:py-0.5 @max-4xl:text-xs @max-4xl:data-[cero=true]:hidden text-fg-2',
+                'px-3 py-2 text-right text-[0.8125rem] whitespace-nowrap tabular-nums data-[cero=true]:text-muted @max-4xl:order-last @max-4xl:rounded-md @max-4xl:bg-well @max-4xl:px-2 @max-4xl:py-0.5 @max-4xl:text-xs @max-4xl:data-[cero=true]:hidden text-fg-2',
               ]}
             >
               <span class="hidden text-muted @max-4xl:inline">{t.corto} </span>
@@ -436,7 +436,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
       ...ords.map((o) => {
         const li = document.createElement('li');
         li.className = 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-3 py-2 text-xs';
-        li.innerHTML = '<span class="min-w-0"><span class="block font-semibold text-fg"></span><span class="block text-muted"></span></span><span class="font-semibold tabular-nums"></span><span class="rounded-full border px-2 text-[0.625rem] leading-5 font-semibold"></span>';
+        li.innerHTML = '<span class="min-w-0"><span class="block font-semibold text-fg"></span><span class="block text-muted"></span></span><span class="font-semibold tabular-nums"></span><span class="rounded-full border px-2 text-[0.6875rem] leading-5 font-semibold"></span>';
         const [info, monto, estadoChip] = li.children as unknown as HTMLElement[];
         info.children[0].textContent = `Orden ${o.orden}`;
         info.children[1].textContent = `${o.fecha} · ${o.ejecutivo}`;

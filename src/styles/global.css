@@ -52,7 +52,9 @@
   --color-muted: #9ba7bd;
 
   /* Marca y estados */
-  --color-brand: #2f6bff;
+  /* Botón principal: el texto blanco cumple 4.5:1 (WCAG AA) en reposo y al pasar el mouse */
+  --color-brand: #2b64f2;
+  --color-brand-hover: #2459e0;
   --color-brand-ring: #6b9bff;
   --color-brand-soft: #7fa8ff;
   --color-brand-tint: #121d38;
@@ -181,6 +183,17 @@ body {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.22s;
+}
+
+/* Área de clic más grande que lo que se ve (WCAG 2.5.8: mínimo 24 × 24 px), sin mover el diseño.
+   Para botones de solo texto: ordenar columnas, "Quitar filtros", folios, interruptores chicos. */
+@utility objetivo {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -0.4375rem -0.3125rem;
+  }
 }
 
 /* Respeta a quien pide menos movimiento en su sistema. */

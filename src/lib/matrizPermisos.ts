@@ -28,7 +28,7 @@ function sub(mapa: Mapa, m: Modulo) {
 
 /** Interruptor de "todo el módulo" (en NORIA: el switch de cada módulo) */
 const interruptor = (m: Modulo, on: boolean, deshabilitado: boolean) =>
-  `<button type="button" role="switch" data-todo="${m.clave}" aria-checked="${on}" aria-label="Todos los permisos de ${esc(m.nombre)}" title="${on ? 'Quitar todos' : 'Dar todos'}" ${deshabilitado ? 'disabled' : ''} class="relative h-4 w-7 shrink-0 cursor-pointer rounded-full bg-line-strong transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3 after:rounded-full after:bg-fg after:transition-transform focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40 aria-checked:bg-brand aria-checked:after:translate-x-3"></button>`;
+  `<button type="button" role="switch" data-todo="${m.clave}" aria-checked="${on}" aria-label="Todos los permisos de ${esc(m.nombre)}" title="${on ? 'Quitar todos' : 'Dar todos'}" ${deshabilitado ? 'disabled' : ''} class="objetivo h-4 w-7 shrink-0 cursor-pointer rounded-full bg-line-strong transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3 after:rounded-full after:bg-fg after:transition-transform focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40 aria-checked:bg-brand aria-checked:after:translate-x-3"></button>`;
 
 /** Renglones de la tabla, agrupados por sección. `editable`: si no, todo es de solo lectura con `motivo`. */
 export function filasPermisos(lista: Modulo[], mapa: Mapa, o: { editable: boolean; motivo?: string; interruptor?: boolean }) {

@@ -187,7 +187,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
           (u) => `<li><button type="button" data-usuario="${u.id}" aria-current="${u.id === elegido}" class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=true]:bg-brand-tint aria-[current=true]:shadow-[inset_0_0_0_1px] aria-[current=true]:shadow-brand/40 ${u.activo ? '' : 'opacity-60'}">
             <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-full bg-chip text-[0.6875rem] font-bold text-fg-2">${iniciales(u.nombre)}</span>
             <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(u.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${u.departamento} · ${u.rol}</span></span>
-            ${!u.activo ? '<span class="text-[0.625rem] font-semibold text-muted">Inactivo</span>' : u.personalizados ? '<span title="Permisos personalizados" class="size-2 shrink-0 rounded-full bg-violet-fg"></span>' : ''}
+            ${!u.activo ? '<span class="text-[0.6875rem] font-semibold text-muted">Inactivo</span>' : u.personalizados ? '<span title="Permisos personalizados" class="size-2 shrink-0 rounded-full bg-violet-fg"></span>' : ''}
           </button></li>`,
         )
         .join('') || '<li class="px-3 py-6 text-center text-xs text-muted">No hay usuarios que coincidan.</li>';

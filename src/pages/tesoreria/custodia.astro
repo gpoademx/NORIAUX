@@ -289,7 +289,7 @@ const campo = [fieldClass, 'h-10'];
       lado.innerHTML = `<p class="m-0 text-xs ${c.estado === 'conciliado' ? 'text-ok-fg' : 'text-muted'}">${c.estado === 'conciliado' ? '✓ Conciliado' : 'Anulado'}${c.cierre ? ` · ${fechaHora(c.cierre.fecha)} · ${esc(c.cierre.por)}` : ''}</p>`;
     } else if (puedeAdministrar()) {
       lado.innerHTML = `<p class="m-0 text-xs text-muted">Confirma que el saldo sí está en la cuenta del custodio para conciliarlo. Si no procede, anúlalo.</p>
-        <div class="mt-auto flex flex-wrap justify-end gap-2 border-t border-line-soft pt-3"><button type="button" data-anular class="${boton} border border-danger/50 text-danger-fg hover:bg-danger/10">Anular</button><button type="button" data-conciliar class="${boton} bg-brand text-white hover:bg-brand-soft">Conciliar</button></div>`;
+        <div class="mt-auto flex flex-wrap justify-end gap-2 border-t border-line-soft pt-3"><button type="button" data-anular class="${boton} border border-danger/50 text-danger-fg hover:bg-danger/10">Anular</button><button type="button" data-conciliar class="${boton} bg-brand text-white hover:bg-brand-hover">Conciliar</button></div>`;
       q('[data-conciliar]', lado).addEventListener('click', () => cerrarCus(c, 'conciliado'));
       q('[data-anular]', lado).addEventListener('click', () => cerrarCus(c, 'anulado'));
     } else {

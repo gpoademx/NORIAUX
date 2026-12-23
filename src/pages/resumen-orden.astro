@@ -156,7 +156,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
     const renglon = (titulo: string, detalle: string, monto: string, extra = '') =>
       `<div class="flex items-start justify-between gap-3 py-2"><span class="min-w-0"><span class="flex flex-wrap items-center gap-2 text-fg">${titulo}${extra}</span>${detalle ? `<span class="block truncate text-xs text-muted">${detalle}</span>` : ''}</span><span class="shrink-0 font-semibold text-fg tabular-nums">${monto}</span></div>`;
     const vacio = (texto: string) => `<p class="m-0 py-2 text-xs text-muted">${texto}</p>`;
-    const chipEstrategia = (k: string) => (colorEstrategia[k] ? `<span class="rounded-full border border-current/40 px-1.5 py-px text-[0.625rem] font-medium ${colorEstrategia[k].texto}">${colorEstrategia[k].corto}</span>` : '');
+    const chipEstrategia = (k: string) => (colorEstrategia[k] ? `<span class="rounded-full border border-current/40 px-1.5 py-px text-[0.6875rem] font-medium ${colorEstrategia[k].texto}">${colorEstrategia[k].corto}</span>` : '');
 
     q('[data-seccion="ingresos"]').innerHTML = r.ingresos.length
       ? r.ingresos.map((i) => renglon(esc(i.tipo), esc([i.detalle, i.fecha && fechaCorta(i.fecha)].filter(Boolean).join(' · ')), dinero(i.monto))).join('')
@@ -184,7 +184,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
       .join('');
     const diferencia = r.reparto[r.reparto.length - 1]![1];
     const cuadra = Math.abs(diferencia) < 0.01;
-    q('[data-cuadra]').innerHTML = `<span class="rounded-full px-2 py-0.5 text-[0.625rem] font-semibold normal-case tracking-normal ${cuadra ? 'bg-ok/10 text-ok-fg' : 'bg-danger/10 text-danger-fg'}">${cuadra ? 'Cuadra' : 'No cuadra'}</span>`;
+    q('[data-cuadra]').innerHTML = `<span class="rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold normal-case tracking-normal ${cuadra ? 'bg-ok/10 text-ok-fg' : 'bg-danger/10 text-danger-fg'}">${cuadra ? 'Cuadra' : 'No cuadra'}</span>`;
   }
 
   q('[data-imprimir]').addEventListener('click', () => print());

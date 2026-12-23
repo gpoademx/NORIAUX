@@ -37,7 +37,7 @@ const enc = 'text-xs font-medium whitespace-nowrap text-muted';
         <span class="sr-only">Buscar {que}</span>
         <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
         <input type="search" data-buscar autocomplete="off" placeholder={placeholder} class={campoBusqueda} />
-        <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.625rem] text-muted sm:block">/</kbd>
+        <kbd aria-hidden="true" class="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 font-sans text-[0.6875rem] text-muted sm:block">/</kbd>
       </label>
       <fieldset data-filtro-estado class="m-0 flex max-w-full min-w-0 border-0 p-0 max-sm:w-full">
         <legend class="sr-only">Estado</legend>
@@ -60,11 +60,11 @@ const enc = 'text-xs font-medium whitespace-nowrap text-muted';
             <summary class:list={[botonBarra, 'list-none group-open/f:border-brand/60 group-open/f:text-fg [&::-webkit-details-marker]:hidden']}>
               <Icon name="sliders" size={15} />
               Filtros
-              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-4.5 font-bold text-white tabular-nums" />
+              <span data-filtros-n hidden class="grid min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.6875rem] leading-4.5 font-bold text-white tabular-nums" />
             </summary>
             <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-72">
               <slot name="filtros" />
-              <button type="button" data-quitar-filtros class="cursor-pointer self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">
+              <button type="button" data-quitar-filtros class="objetivo cursor-pointer self-start rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">
                 Quitar filtros
               </button>
             </div>

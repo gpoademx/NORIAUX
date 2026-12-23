@@ -548,7 +548,7 @@ const opcion =
           .map((c, i) => {
             const lim = c.limites && Object.values(c.limites).some((v) => v != null);
             return `<li><button type="button" data-elegir="${i}" aria-current="${i === elegida}" class="flex w-full cursor-pointer flex-col gap-0.5 rounded-lg border border-transparent px-3 py-2 text-left transition hover:bg-white/[0.03] aria-[current=true]:border-brand/50 aria-[current=true]:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
-              <span class="flex items-center gap-2"><span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(nombreCuenta(c, i))}</span><span class="text-[0.625rem] font-semibold ${c.activa === false ? 'text-muted' : 'text-ok-fg'}">${c.activa === false ? 'Inactiva' : 'Activa'}</span></span>
+              <span class="flex items-center gap-2"><span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(nombreCuenta(c, i))}</span><span class="text-[0.6875rem] font-semibold ${c.activa === false ? 'text-muted' : 'text-ok-fg'}">${c.activa === false ? 'Inactiva' : 'Activa'}</span></span>
               <span class="flex items-center gap-2 text-[0.6875rem] text-muted"><span class="truncate">${esc(c.banco)} · ····${c.clabe.slice(-4)}</span><span class="rounded bg-white/[0.06] px-1">${c.moneda ?? 'MXN'}</span>${lim ? '<span class="text-warn-fg">Con límites</span>' : ''}${c.alias ? '' : '<span class="text-warn-fg">Sin alias</span>'}</span></button></li>`;
           })
           .join('')
@@ -790,7 +790,7 @@ const opcion =
       .slice(0, 60);
     q('[data-un-lista]').innerHTML = l
       .map(
-        (c) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-white/[0.03] has-checked:bg-brand-tint"><input type="radio" name="unificar" value="${c.codigo}" ${c.codigo === aUnificar ? 'checked' : ''} class="accent-brand" /><span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold text-fg">${esc(c.nombre)}</span><span class="block font-mono text-[0.6875rem] text-muted">${c.codigo}${c.rfc ? ` · ${c.rfc}` : ''} · ${c.cuentas.length} ${c.cuentas.length === 1 ? 'cuenta' : 'cuentas'}</span></span>${parecido(c) ? '<span class="rounded bg-warn/10 px-1.5 text-[0.625rem] font-semibold text-warn-fg">Parecida</span>' : ''}</label></li>`,
+        (c) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-white/[0.03] has-checked:bg-brand-tint"><input type="radio" name="unificar" value="${c.codigo}" ${c.codigo === aUnificar ? 'checked' : ''} class="accent-brand" /><span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold text-fg">${esc(c.nombre)}</span><span class="block font-mono text-[0.6875rem] text-muted">${c.codigo}${c.rfc ? ` · ${c.rfc}` : ''} · ${c.cuentas.length} ${c.cuentas.length === 1 ? 'cuenta' : 'cuentas'}</span></span>${parecido(c) ? '<span class="rounded bg-warn/10 px-1.5 text-[0.6875rem] font-semibold text-warn-fg">Parecida</span>' : ''}</label></li>`,
       )
       .join('');
   }
