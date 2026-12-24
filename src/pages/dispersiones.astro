@@ -67,9 +67,9 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
           </div>
 
           <!-- Instrucción visible: cómo vincular -->
-          <p data-drag-tip class="m-0 flex items-center gap-2.5 rounded-lg border border-brand/40 bg-brand-tint/60 px-3 py-2 text-[0.8125rem] text-[#c7d6ff]">
+          <p data-drag-tip class="m-0 flex items-center gap-2.5 rounded-lg border border-brand/40 bg-brand-tint/60 px-3 py-2 text-[0.8125rem] text-brand-soft">
             <span class="grid size-7 shrink-0 place-items-center rounded-md bg-brand/25 text-brand-soft"><Icon name="grip" size={14} /></span>
-            <span class="min-w-0 flex-1">Arrastra cada tarjeta hacia la <strong class="font-semibold text-white">cuenta de origen</strong> para vincularla.</span>
+            <span class="min-w-0 flex-1">Arrastra cada tarjeta hacia la <strong class="font-semibold text-fg">cuenta de origen</strong> para vincularla.</span>
             <Icon name="arrow-right" size={16} strokeWidth={2} class="hidden shrink-0 text-brand-soft md:block" />
           </p>
 
@@ -100,7 +100,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
             <div class="flex items-center gap-3 p-3">
               <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="columns" size={20} strokeWidth={1.8} /></span>
               <div class="min-w-0 flex-1">
-                <h4 data-acc-name class="m-0 truncate text-[0.875rem] font-bold uppercase"></h4>
+                <h4 data-acc-name class="m-0 truncate text-[0.875rem] font-semibold"></h4>
                 <p data-acc-bank class="m-0 truncate text-xs text-fg-2"></p>
               </div>
               <span data-acc-badge class="inline-flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2.5 py-1 text-[0.6875rem] text-ok-fg"><Icon name="check" size={11} strokeWidth={3} />Asignada</span>
@@ -253,7 +253,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
     <dialog
       data-dest-modal
       aria-labelledby="dest-title"
-      class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+      class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
     >
       <form data-dest-form novalidate class="flex flex-col gap-4 p-5 sm:p-6">
         <div class="flex items-start gap-3.5">
@@ -262,7 +262,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
             <h2 id="dest-title" data-dest-title class="m-0 text-lg font-bold">Nuevo destinatario</h2>
             <p data-dest-sub class="m-0 text-xs text-muted">Se agregará a la lista y quedará asignado a esta dispersión.</p>
           </div>
-          <button type="button" data-dest-close aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300">
+          <button type="button" data-dest-close aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg">
             <Icon name="x" size={20} strokeWidth={2.4} />
           </button>
         </div>
@@ -312,7 +312,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
       </p>
       <p data-toast hidden role="status" class="m-0 text-[0.8125rem] text-ok-fg"></p>
       <p data-hint class="m-0 text-xs text-muted">Vincula todas para enviar.</p>
-      <Button data-continue disabled>Enviar a aprobación</Button>
+      <Button data-continue disabled><span class="hidden in-data-[rol=ejecutivo]:inline">Enviar a aprobación</span><span class="in-data-[rol=ejecutivo]:hidden">Continuar a aprobación</span></Button>
     </footer>
   </AppShell>
 </Layout>
@@ -321,9 +321,10 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
   import { ordenSinDispersiones } from '../lib/catalogo';
   import { loadOrden as cargarOrden } from '../lib/orden';
   // Con Sin cruce la orden no lleva dispersiones: se pasa directo a Aprobación.
-  if (ordenSinDispersiones(cargarOrden())) location.replace('/aprobacion');
+  // El ejecutivo no ve el paso 6: regresa a Traslados, donde la envía.
+  if (ordenSinDispersiones(cargarOrden())) location.replace(document.documentElement.dataset.rol === 'ejecutivo' ? '/traslados' : '/aprobacion');
   import { q, qa, fillHeader, toast, setReady, setText, salir } from '../lib/ui';
-  import { loadOrden, saveOrden, ordenEjemplo, money, retornoCliente, saldoFinalTraslados, type ParteDispersion } from '../lib/orden';
+  import { loadOrden, saveOrden, ordenEjemplo, money, retornoCliente, saldoFinalTraslados, terminarCaptura, type ParteDispersion } from '../lib/orden';
   import { beneficiarios as catalogo, dispersionesDef } from '../data/orden';
 
   const orden = loadOrden() ?? structuredClone(ordenEjemplo);
@@ -914,10 +915,8 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
   document.addEventListener('pointercancel', () => terminarArrastre(false));
   document.addEventListener('keydown', (e) => e.key === 'Escape' && terminarArrastre(false));
 
-  q('[data-continue]').addEventListener('click', () => {
-    saveOrden(orden);
-    location.href = '/aprobacion';
-  });
+  // Ejecutivo: la envía a aprobación; aprobador/admin: siguen al paso 6
+  q('[data-continue]').addEventListener('click', () => terminarCaptura(orden));
 
   fillHeader(orden.orden, orden.cliente);
   render();

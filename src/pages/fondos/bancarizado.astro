@@ -1,0 +1,111 @@
+---
+/**
+ * Fondos · Bancarizado: el efectivo registrado a mano y cuánto ya se depositó al banco.
+ * No es un proceso nuevo: reúne en una lista lo que en NORIA se ve dentro de cada efectivo
+ * (monto, bancarizado, por bancarizar y los depósitos aprobados). Cada renglón abre el efectivo,
+ * donde se hace la bancarización con el proceso de siempre.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Pestanas from '../../components/fondos/Pestanas.astro';
+import Lista from '../../components/tesoreria/Lista.astro';
+
+const descripcion = 'El efectivo registrado y cuánto ya se depositó al banco.';
+const estados = [
+  { clave: 'porBancarizar', plural: 'Por bancarizar' },
+  { clave: 'parcial', plural: 'Parciales' },
+  { clave: 'bancarizado', plural: 'Bancarizados' },
+];
+---
+
+<Layout title="Bancarizado · Fondos · NORIA" description={descripcion}>
+  <AppShell>
+    <Pestanas actual="bancarizado" {descripcion} />
+
+    <Lista
+      que="efectivos por bancarizar"
+      placeholder="Cliente, efectivo o cuenta destino"
+      {estados}
+      kpis={[
+        { clave: 'por', nombre: 'Por bancarizar', punto: 'bg-warn' },
+        { clave: 'banc', nombre: 'Bancarizado', punto: 'bg-ok' },
+        { clave: 'total', nombre: 'Efectivo registrado', punto: 'bg-brand' },
+        { clave: 'depositos', nombre: 'Depósitos aprobados', punto: 'bg-sky' },
+      ]}
+      encabezados={[{ nombre: 'Cliente' }, { nombre: 'Cuenta destino' }, { nombre: 'Último depósito' }, { nombre: 'Avance' }, { nombre: 'Estado' }, { nombre: 'Por bancarizar', derecha: true }, { nombre: '' }]}
+      columnas="minmax(0,1.4fr) minmax(0,1.4fr) 8.5rem 9rem 8rem 9rem 1rem"
+    />
+  </AppShell>
+</Layout>
+
+<script>
+  import { montarLista, esc, chip, barra, type InfoEstado } from '../../lib/listaTesoreria';
+  import { leerEfectivos } from '../../lib/almacen';
+  import { porBancarizar, mxn, fechaCorta, fechaHora, type Efectivo } from '../../data/tesoreria';
+
+  type Estado = 'porBancarizar' | 'parcial' | 'bancarizado';
+  const estados: Record<Estado, InfoEstado> = {
+    porBancarizar: { nombre: 'Por bancarizar', plural: 'Por bancarizar', chip: 'bg-warn/10 text-warn-fg', punto: 'text-warn' },
+    parcial: { nombre: 'Parcial', plural: 'Parciales', chip: 'bg-sky/10 text-sky-fg', punto: 'text-sky' },
+    bancarizado: { nombre: 'Bancarizado', plural: 'Bancarizados', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
+  };
+
+  // Solo el efectivo registrado a mano se bancariza (se deposita al banco)
+  const efectivos: Efectivo[] = leerEfectivos().filter((e) => e.tipo === 'manual');
+  const banc = (e: Efectivo) => e.bancarizado ?? 0;
+  const estadoDe = (e: Efectivo): Estado => (porBancarizar(e) <= 0.005 ? 'bancarizado' : banc(e) > 0 ? 'parcial' : 'porBancarizar');
+  const ultimo = (e: Efectivo) => (e.bancarizaciones ?? []).map((b) => b.fecha).sort().at(-1);
+  const destino = (e: Efectivo) => [e.destino?.nombre ?? '—', `${e.destino?.banco ?? ''} ${e.destino?.cuenta ?? ''}`.trim()];
+  const avance = (e: Efectivo) => (e.monto ? banc(e) / e.monto : 0);
+  const icono = (tam = 'size-9') =>
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg bg-ok/12 text-ok-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M3 10l9-6 9 6z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span>`;
+  const orden: Record<Estado, number> = { porBancarizar: 0, parcial: 1, bancarizado: 2 };
+
+  const { render } = montarLista<Efectivo>({
+    claveVista: 'flujo:vista-fondos',
+    datos: () => efectivos,
+    id: (e) => e.id,
+    nombre: (e) => `el efectivo ${e.id} de ${e.cliente}`,
+    estado: estadoDe,
+    estados,
+    texto: (e) => [e.cliente, e.id, ...destino(e), e.lugar],
+    ordenar: (a, b) => orden[estadoDe(a)] - orden[estadoDe(b)] || b.fechaEntrega.localeCompare(a.fechaEntrega),
+    fila: (e) => {
+      const [dest, cta] = destino(e);
+      const u = ultimo(e);
+      return `
+      <span class="flex min-w-0 items-center gap-3">${icono()}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${e.id}</span></span></span>
+      <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(dest)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(cta)}</span></span>
+      <span class="hidden text-xs text-fg-2 @4xl:block">${u ? fechaCorta(u) : '<span class="text-muted">Sin depósitos</span>'}</span>
+      <span class="hidden @4xl:block">${barra(avance(e))}<span class="mt-1 block text-[0.6875rem] text-muted tabular-nums">${mxn(banc(e))} de ${mxn(e.monto)}</span></span>
+      <span class="hidden @4xl:block">${chip(estados[estadoDe(e)])}</span>
+      <span class="text-right text-sm font-semibold tabular-nums ${porBancarizar(e) ? 'text-fg' : 'text-muted'}">${mxn(porBancarizar(e))}</span>
+      <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chip(estados[estadoDe(e)])}<span class="min-w-0 flex-1">${barra(avance(e))}</span></span>`;
+    },
+    cuadro: (e) => {
+      const u = ultimo(e);
+      return `
+      <span class="flex items-center gap-3">${icono('size-10')}<span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-fg">${esc(e.cliente)}</span><span class="font-mono text-[0.6875rem] text-muted">${e.id}</span></span></span>
+      <span><span class="block text-[0.6875rem] text-muted">Por bancarizar</span><span class="block text-xl font-semibold tracking-tight tabular-nums text-fg">${mxn(porBancarizar(e))}</span></span>
+      <span>${barra(avance(e))}<span class="mt-1 block text-[0.6875rem] text-muted tabular-nums">Bancarizado ${mxn(banc(e))} de ${mxn(e.monto)}</span></span>
+      <span class="mt-auto flex items-center justify-between border-t border-line-soft pt-3">${chip(estados[estadoDe(e)])}<span class="text-[0.6875rem] text-muted">${u ? `Último ${fechaHora(u)}` : 'Sin depósitos'}</span></span>`;
+    },
+    mini: (e) => `
+      <span class="flex items-center gap-2.5">${icono('size-8')}<span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span></span>
+      ${barra(avance(e))}
+      <span class="flex justify-between gap-2 text-[0.6875rem] text-muted"><span>Por bancarizar</span><span class="tabular-nums text-fg-2">${mxn(porBancarizar(e))}</span></span>`,
+    kpis: (lista) => {
+      const por = lista.reduce((a, e) => a + porBancarizar(e), 0);
+      return {
+        por: `<span class="${por ? 'text-warn-fg' : ''}">${mxn(por)}</span>`,
+        banc: mxn(lista.reduce((a, e) => a + banc(e), 0)),
+        total: mxn(lista.reduce((a, e) => a + e.monto, 0)),
+        depositos: String(lista.reduce((a, e) => a + (e.bancarizaciones?.length ?? 0), 0)),
+      };
+    },
+    vacio: (t) => (t ? `Ningún efectivo coincide con “${t}”.` : 'No hay efectivos en este estado.'),
+    // La bancarización se hace en el efectivo, con el proceso de siempre
+    abrir: (id) => location.assign(`/fondos/efectivos?efectivo=${encodeURIComponent(id)}`),
+  });
+  render();
+</script>

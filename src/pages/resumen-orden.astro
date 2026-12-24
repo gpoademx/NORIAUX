@@ -1,8 +1,7 @@
 ---
 /**
  * Resumen de la orden (solo lectura). Como en NORIA, se muestra:
- * - al ejecutivo, en cuanto envía la orden a aprobación (?listo=enviada);
- * - al aprobador y al administrador, en cuanto la aprueban (?listo=aprobada);
+ * - en cuanto se aprueba la orden en el paso 6 (?listo=aprobada): es el desglose completo de la orden;
  * - y desde cualquier "Ver orden" (Historial, Reportes, Tesorería, Directorio).
  * Cambia la forma: avance de la orden, totales arriba, y lo demás por secciones; el reparto dice si cuadra.
  */
@@ -46,7 +45,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
 
       <div data-contenido hidden class="flex flex-col gap-3 *:animate-rise *:nth-2:[animation-delay:60ms] *:nth-3:[animation-delay:120ms] *:nth-4:[animation-delay:180ms]">
         <!-- Aviso al enviar o aprobar -->
-        <div data-listo hidden role="status" class="flex items-center gap-3 rounded-xl border px-4 py-3">
+        <div data-aviso-listo hidden role="status" class="flex items-center gap-3 rounded-xl border px-4 py-3">
           <span data-listo-icono class="grid size-9 shrink-0 place-items-center rounded-full text-white"><Icon name="check" size={18} strokeWidth={2.6} /></span>
           <p class="m-0 text-sm"><strong data-listo-titulo class="font-bold"></strong> <span data-listo-texto class="text-fg-2"></span></p>
         </div>
@@ -117,7 +116,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
     // Aviso al enviar / aprobar
     if (listo === 'enviada' || listo === 'aprobada') {
       const enviada = listo === 'enviada';
-      const caja = q('[data-listo]');
+      const caja = q('[data-aviso-listo]');
       caja.hidden = false;
       caja.classList.add(...(enviada ? ['border-brand/50', 'bg-brand-tint'] : ['border-ok', 'bg-ok-tint']));
       q('[data-listo-icono]').classList.add(enviada ? 'bg-brand' : 'bg-ok-strong');
@@ -172,8 +171,10 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
     const dato = (t: string, v: string) => `<div class="flex justify-between gap-3 py-1.5"><dt class="text-muted">${t}</dt><dd class="m-0 min-w-0 truncate text-right text-fg-2">${v}</dd></div>`;
     q('[data-datos]').innerHTML = [
       dato('Cliente', esc(r.cliente)),
-      dato('Empresa receptora', esc(r.destino || '—')),
       r.grupo ? dato('Grupo', esc(r.grupo)) : '',
+      r.origen
+        ? dato(r.origen.tipo === 'Sindicato' ? 'Sindicato de origen' : 'Empresa de origen', esc(r.origen.empresa)) + dato('Cuenta de origen', esc(r.origen.cuenta || '—'))
+        : dato('Empresa receptora', esc(r.destino || '—')),
       dato('Ejecutivo', esc(r.ejecutivo)),
       dato('Moneda', r.moneda),
       dato('Fecha', r.fecha ? fechaCorta(r.fecha) : '—'),

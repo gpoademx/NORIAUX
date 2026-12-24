@@ -23,7 +23,7 @@ const cabeza = 'flex shrink-0 items-start gap-3 border-b border-line-soft px-5 p
 <Layout title="Conciliación bancaria · Tesorería · NORIA" description={descripcion}>
   <AppShell>
     <Pestanas actual="conciliacion" {descripcion}>
-      <button type="button" data-abrir-importar class={botonPrimario}><Icon name="upload" size={16} />Importar estado de cuenta</button>
+      <button data-accion="principal" type="button" data-abrir-importar class={botonPrimario}><Icon name="upload" size={16} />Importar estado de cuenta</button>
     </Pestanas>
 
     <Lista
@@ -43,7 +43,7 @@ const cabeza = 'flex shrink-0 items-start gap-3 border-b border-line-soft px-5 p
         <label class:list={[labelClass, 'min-w-0 flex-[1_1_26rem]']}>
           <span>Cuenta bancaria</span>
           <select data-cuenta class:list={[fieldClass, 'h-10']}>
-            {cuentasBancarias.map((c) => <option value={c.id}>{c.empresa} · {c.alias} · {c.moneda}</option>)}
+            {cuentasBancarias.map((c) => <option value={c.id}>{c.empresa}, {c.alias} ({c.moneda})</option>)}
           </select>
         </label>
         <div class="flex min-h-10 flex-[1_1_16rem] items-center gap-3">
@@ -160,7 +160,7 @@ const cabeza = 'flex shrink-0 items-start gap-3 border-b border-line-soft px-5 p
 
   // ---------- Lista ----------
   const icono = (m: Movimiento, tam = 'size-9') =>
-    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${m.monto > 0 ? 'bg-ok/12 text-ok-fg' : 'bg-white/[0.05] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-[1.125rem]">${m.monto > 0 ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : '<path d="M12 5v14M6 13l6 6 6-6"/>'}</svg></span>`;
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${m.monto > 0 ? 'bg-ok/12 text-ok-fg' : 'bg-tinte/[0.05] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-[1.125rem]">${m.monto > 0 ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : '<path d="M12 5v14M6 13l6 6 6-6"/>'}</svg></span>`;
   const monto = (m: Movimiento) => `<span class="${m.monto > 0 ? 'text-ok-fg' : 'text-fg-2'}">${m.monto > 0 ? '+' : '−'}${mxn(Math.abs(m.monto))}</span>`;
 
   const { render } = montarLista<Movimiento>({
@@ -215,7 +215,7 @@ const cabeza = 'flex shrink-0 items-start gap-3 border-b border-line-soft px-5 p
     resultado.hidden = true;
     vistaPrevia.disabled = true;
     const c = cuenta();
-    q('[data-importar-cuenta]').textContent = `${c.empresa} · ${c.alias} · ${c.moneda}`;
+    q('[data-importar-cuenta]').textContent = `${c.empresa}, ${c.alias} (${c.moneda})`;
     dlgImportar.showModal();
   });
   const peso = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('es-MX', { maximumFractionDigits: 1 })} MiB`);
@@ -283,7 +283,7 @@ const cabeza = 'flex shrink-0 items-start gap-3 border-b border-line-soft px-5 p
     });
     if (!ok) return;
     m.estado = si ? 'aplicado' : 'porConciliar';
-    if (!si) m.factura = undefined;
+    if (!si) delete m.factura;
     guardar();
     llenarDetalle(m);
     render();

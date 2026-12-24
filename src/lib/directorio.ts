@@ -1,17 +1,18 @@
 /** Utilidades compartidas por las pantallas del Directorio (Clientes y Contrapartes). */
 import { q, qa, animar } from './ui';
+import { aparecer, desaparecer, DURACION, DISTANCIA } from './movimiento';
 
 export interface Cuenta {
   banco: string;
   clabe: string;
   /** A nombre de quién está (p. ej. "PAGOEFE SAPI") */
-  titular?: string;
+  titular?: string | undefined;
   /** Saldo de la cuenta según el sistema (no se edita a mano) */
   saldo?: number;
   /** Con esto se identifica la cuenta al dispersar (en NORIA: Alias) */
-  alias?: string;
+  alias?: string | undefined;
   /** false = Inactiva */
-  activa?: boolean;
+  activa?: boolean | undefined;
   moneda?: 'MXN' | 'USD';
   /** Límites de ingresos (opcionales): por operación, acumulado del mes y del año */
   limites?: { operacion?: number; mensual?: number; anual?: number };
@@ -35,6 +36,47 @@ export const formatoClabe = (c: string) => c.replace(/(\d{3})(\d{3})(\d{11})(\d)
 /** Crear, editar, desactivar y eliminar: solo aprobación y admins (el rol está en <html data-rol>, ver Layout). */
 export const puedeAdministrar = () => document.documentElement.dataset.rol !== 'ejecutivo';
 
+/**
+ * Pantallas y formularios de edición del Directorio: el aprobador y el admin editan; el ejecutivo ve la misma
+ * información en solo consulta. Aquí se bloquean los campos (también los que se pintan después) y se muestra el
+ * aviso; qué botones se ocultan (Guardar, Agregar, Quitar, Subir…) está en global.css, bajo [data-solo-lectura].
+ */
+export function soloConsulta(raiz: HTMLElement, aviso?: HTMLElement | null) {
+  raiz.dataset.soloLectura = '';
+  if (aviso) {
+    const p = document.createElement('p');
+    p.className = 'm-0 hidden items-center gap-1.5 text-xs text-muted in-data-[rol=ejecutivo]:flex';
+    p.innerHTML =
+      '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Solo consulta: para cambiar algo, pídeselo a un aprobador o a un admin.';
+    aviso.after(p);
+    aviso.classList.add('in-data-[rol=ejecutivo]:hidden');
+  }
+  const campos = () => raiz.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea');
+  const esTexto = (el: Element) => el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !['checkbox', 'radio', 'range', 'color', 'file'].includes(el.type));
+  function aplicar() {
+    const consulta = !puedeAdministrar();
+    for (const el of campos()) {
+      if (el.type === 'search' || el.type === 'file') continue; // los buscadores siguen sirviendo para filtrar
+      if (consulta) {
+        if (esTexto(el)) {
+          if (!(el as HTMLInputElement).readOnly) el.dataset.bloqueado = 'ro';
+          (el as HTMLInputElement).readOnly = true;
+        } else {
+          if (!el.disabled) el.dataset.bloqueado = 'dis';
+          el.disabled = true;
+        }
+      } else if (el.dataset.bloqueado) {
+        if (el.dataset.bloqueado === 'ro') (el as HTMLInputElement).readOnly = false;
+        else el.disabled = false;
+        delete el.dataset.bloqueado;
+      }
+    }
+  }
+  aplicar();
+  new MutationObserver(() => !puedeAdministrar() && aplicar()).observe(raiz, { childList: true, subtree: true });
+  document.addEventListener('flujo:rol', aplicar);
+}
+
 /** ¿Coincide el texto buscado con alguno de los campos (o con el teléfono, por dígitos)? */
 export function coincide(texto: string, campos: (string | undefined)[], telefono?: string) {
   if (!texto) return true;
@@ -46,13 +88,19 @@ export function coincide(texto: string, campos: (string | undefined)[], telefono
 
 // ---------- Aviso flotante ([data-aviso]) ----------
 let avisoTimer: number | undefined;
+let cancelarSalida: (() => void) | undefined;
 export function avisar(msg: string) {
   const aviso = q('[data-aviso]');
+  cancelarSalida?.(); // si se estaba yendo, regresa completo
   aviso.textContent = msg;
   aviso.hidden = false;
   animar(aviso, 'animate-toast');
   clearTimeout(avisoTimer);
-  avisoTimer = window.setTimeout(() => (aviso.hidden = true), 2600);
+  // Se va desvaneciéndose y bajando un poco (Motion, lib/movimiento.ts) en lugar de desaparecer de golpe
+  avisoTimer = window.setTimeout(() => {
+    aviso.classList.remove('animate-toast'); // su entrada (CSS) ya terminó; así no tapa la salida
+    cancelarSalida = desaparecer(aviso, () => (aviso.hidden = true));
+  }, 2600);
 }
 
 export async function copiar(texto: string, que: string) {
@@ -153,93 +201,6 @@ export function llenarCabecera(nombre: string, codigo: string, rfc: string, acti
   r.setAttribute('aria-label', `Copiar RFC ${rfc}`);
 }
 
-// ---------- Formulario: errores y cuentas bancarias ----------
-export function formulario(form: HTMLFormElement) {
-  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
-  const lista = q('[data-cuentas-form]', form);
-  const tpl = q<HTMLTemplateElement>('#tpl-cuenta');
-  let primero: HTMLElement | null = null;
-
-  function agregarCuenta(banco = '', clabe = '') {
-    const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
-    q<HTMLInputElement>('[name="banco"]', li).value = banco;
-    q<HTMLInputElement>('input', li).value = clabe;
-    q('[data-quitar-cuenta]', li).addEventListener('click', () => li.remove());
-    lista.append(li);
-    return li;
-  }
-  q('[data-agregar-cuenta]', form).addEventListener('click', () => q<HTMLInputElement>('[name="banco"]', agregarCuenta()).focus());
-
-  const csf = form.elements.namedItem('csf') as HTMLInputElement | null;
-  csf?.addEventListener('change', () => {
-    q('[data-csf-nombre]', form).textContent = csf.files?.[0]?.name ?? 'Subir PDF (opcional)';
-  });
-
-  // Al corregir un campo se quita su error
-  form.addEventListener('input', (e) => {
-    const el = e.target as HTMLElement;
-    const n = el.getAttribute('name');
-    if (!n || !el.hasAttribute('aria-invalid')) return;
-    el.removeAttribute('aria-invalid');
-    const err = form.querySelector<HTMLElement>(`[data-error-de="${n}"]`);
-    if (err) err.hidden = true;
-  });
-
-  return {
-    campo,
-    agregarCuenta,
-    limpiar() {
-      form.reset();
-      primero = null;
-      lista.replaceChildren();
-      for (const e of qa('[data-error-de]', form)) e.hidden = true;
-      for (const i of qa('[aria-invalid]', form)) i.removeAttribute('aria-invalid');
-      if (csf) q('[data-csf-nombre]', form).textContent = 'Subir PDF (opcional)';
-    },
-    /** Muestra el error de un campo; el primero con error recibe el foco al final. */
-    marcar(nombre: string, msg: string, el: HTMLElement) {
-      const e = q(`[data-error-de="${nombre}"]`, form);
-      e.textContent = msg;
-      e.hidden = false;
-      el.setAttribute('aria-invalid', 'true');
-      primero ??= el;
-    },
-    /** Lee las cuentas; las filas vacías se ignoran. Si una CLABE ya existía, conserva su titular y saldo. */
-    leerCuentas(previas: Cuenta[] = []): Cuenta[] {
-      const cuentas: Cuenta[] = [];
-      for (const li of qa('li', lista)) {
-        const banco = q<HTMLInputElement>('[name="banco"]', li);
-        const clabe = q<HTMLInputElement>('[name="clabe"]', li);
-        const num = digitos(clabe.value);
-        if (!banco.value && !num) continue;
-        if (!banco.value.trim()) this.marcar('cuentas', 'Escribe el banco de cada cuenta.', banco);
-        else if (num.length !== 18) this.marcar('cuentas', 'La CLABE debe tener 18 dígitos.', clabe);
-        else cuentas.push({ banco: banco.value.trim(), clabe: num });
-      }
-      return cuentas.map((cu) => ({ ...previas.find((p) => p.clabe === cu.clabe), ...cu }));
-    },
-    leerContacto(): Contacto | undefined {
-      const ct = { nombre: campo('contactoNombre').value.trim(), email: campo('email').value.trim(), telefono: campo('telefono').value.trim() };
-      return ct.nombre || ct.email || ct.telefono ? ct : undefined;
-    },
-    llenarContacto(ct?: Contacto) {
-      campo('contactoNombre').value = ct?.nombre ?? '';
-      campo('email').value = ct?.email ?? '';
-      campo('telefono').value = ct?.telefono ?? '';
-    },
-    /** Revisa el correo; devuelve true si hubo errores y enfoca el primero. */
-    hayErrores() {
-      const email = campo('email');
-      if (email.value.trim() && !email.checkValidity()) this.marcar('email', 'Revisa el correo.', email);
-      if (!primero) return false;
-      primero.focus();
-      animar(q('[type="submit"]', form), 'animate-shake');
-      primero = null;
-      return true;
-    },
-  };
-}
-
 // ---------- Celdas compartidas de las listas ----------
 /** Celda "Cuentas": hasta dos bancos (con titular) y "+N más", como en NORIA. */
 export function celdaCuentas(td: HTMLElement, cuentas: Cuenta[]) {
@@ -268,7 +229,7 @@ export function celdaCuentas(td: HTMLElement, cuentas: Cuenta[]) {
 export function celdaEstado(td: HTMLElement, activo: boolean, femenino = false) {
   const chip = document.createElement('span');
   chip.className = `inline-flex items-center gap-1.5 align-middle text-xs whitespace-nowrap ${activo ? 'text-fg-2' : 'text-muted'}`;
-  chip.innerHTML = `<span aria-hidden="true" class="size-1.5 rounded-full ${activo ? 'bg-ok shadow-[0_0_6px] shadow-ok' : 'bg-line-strong'}"></span>`;
+  chip.innerHTML = `<span aria-hidden="true" class="size-1.5 rounded-full ${activo ? 'bg-ok' : 'bg-line-strong'}"></span>`;
   chip.append((activo ? 'Activo' : 'Inactivo').replace(/o$/, femenino ? 'a' : 'o'));
   td.replaceChildren(chip);
 }
@@ -297,6 +258,8 @@ export function selectorVista(alCambiar: () => void, clave = CLAVE_VISTA) {
       caja.dataset.vista = vista;
       localStorage.setItem(clave, vista);
       alCambiar();
+      // La misma información cambia de forma: el contenido de la lista aparece con un fundido (no fila por fila)
+      aparecer([...caja.children].filter((c) => (c as HTMLElement).getClientRects().length) as HTMLElement[], { y: DISTANCIA.vista, escala: 0.985, duracion: DURACION.vista });
     });
   }
   return () => vista;
@@ -307,7 +270,7 @@ export type Estatus = 'movimientos' | 'sin' | 'inactivo';
 export const estatusInfo: Record<Estatus, { nombre: string; punto: string; chip: string }> = {
   movimientos: { nombre: 'Con movimientos', punto: 'text-ok', chip: 'bg-ok/10 text-ok-fg' },
   sin: { nombre: 'Sin movimientos', punto: 'text-warn', chip: 'bg-warn/10 text-warn-fg' },
-  inactivo: { nombre: 'Inactivo', punto: 'text-line-strong', chip: 'bg-white/5 text-muted' },
+  inactivo: { nombre: 'Inactivo', punto: 'text-line-strong', chip: 'bg-tinte/5 text-muted' },
 };
 const nombreEstatus = (e: Estatus, femenino = false) => (e === 'inactivo' && femenino ? 'Inactiva' : estatusInfo[e].nombre);
 
@@ -338,11 +301,11 @@ export interface DatosTarjeta {
   estatus: Estatus;
   femenino?: boolean;
   /** correo o teléfono */
-  contacto?: Contacto;
+  contacto?: Contacto | undefined;
   /** empresa/grupo/representante, con su ícono */
-  empresa?: { texto: string; icono: 'building' | 'user' };
+  empresa?: { texto: string; icono: 'building' | 'user' } | undefined;
   /** monto principal que se muestra al pie */
-  monto?: [string, number];
+  monto?: [string, number] | undefined;
 }
 
 /** Vista de tarjetas: logotipo, nombre, contacto, empresa y estatus. */
@@ -354,7 +317,7 @@ export function pintarTarjetas(cont: HTMLElement, items: DatosTarjeta[]) {
       li.className = 'min-w-0';
       const ct = o.contacto?.email || o.contacto?.telefono;
       li.innerHTML =
-        `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_8px_30px_-12px] hover:shadow-brand/40 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0 ${o.estatus === 'inactivo' ? 'opacity-60' : ''}">` +
+        `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0 ${o.estatus === 'inactivo' ? 'opacity-60' : ''}">` +
         `<span class="flex items-center gap-3">${logo(o.nombre)}<span class="min-w-0"><span data-n class="line-clamp-2 text-sm leading-snug font-semibold text-fg"></span><span data-c class="block font-mono text-[0.6875rem] text-muted"></span></span></span>` +
         `<span class="flex flex-col gap-1.5 text-xs text-fg-2">` +
         `<span class="flex min-w-0 items-center gap-2">${svg(o.contacto?.email ? ICONO.mail : ICONO.phone, 'text-muted')}<span data-ct class="truncate"></span></span>` +
@@ -386,9 +349,9 @@ export function pintarKanban(cont: HTMLElement, items: DatosTarjeta[]) {
     ...(Object.keys(estatusInfo) as Estatus[]).map((e) => {
       const deEste = items.filter((o) => o.estatus === e);
       const col = document.createElement('section');
-      col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-white/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
+      col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
       col.innerHTML =
-        `<h3 class="m-0 flex items-center gap-2 border-t-2 px-3.5 pt-3 pb-2.5 text-xs font-semibold text-fg-2 rounded-t-xl ${estatusInfo[e].punto} border-current"><span class="text-fg-2"></span><span class="ml-auto rounded-full bg-white/5 px-2 font-normal text-muted tabular-nums"></span></h3>` +
+        `<h3 class="m-0 flex items-center gap-2 border-t-2 px-3.5 pt-3 pb-2.5 text-xs font-semibold text-fg-2 rounded-t-xl ${estatusInfo[e].punto} border-current"><span class="text-fg-2"></span><span class="ml-auto rounded-full bg-tinte/5 px-2 font-normal text-muted tabular-nums"></span></h3>` +
         '<ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>';
       const [t, n] = q('h3', col).children as unknown as HTMLElement[];
       t.textContent = e === 'inactivo' ? (items[0]?.femenino ? 'Inactivas' : 'Inactivos') : estatusInfo[e].nombre;

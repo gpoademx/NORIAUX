@@ -117,7 +117,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
     const num = 'px-3 py-2.5 text-right tabular-nums';
     q('[data-filas]').innerHTML = l
       .map(
-        (r) => `<tr class="transition-colors hover:bg-white/[0.03]">
+        (r) => `<tr class="transition-colors hover:bg-tinte/[0.03]">
           <td class="px-3 py-2.5 font-medium text-fg">${esc(r.socio)}</td>
           <td class="px-3 py-2.5 font-mono text-xs text-fg-2">${esc(r.rfc)}</td>
           <td class="${num} text-fg-2">${r.fijadas}</td>
@@ -129,7 +129,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
       )
       .join('');
     q('[data-pie]').innerHTML = l.length
-      ? `<tr class="border-t border-line bg-white/[0.02] font-semibold"><td class="px-3 py-2.5" colspan="2">Total del mes</td><td class="${num}">${suma('fijadas')}</td><td class="${num}">${mxn(suma('baseBruta'))}</td><td class="${num}">${mxn(suma('isrFijado'))}</td><td class="${num}">${suma('pendientes')}</td><td class="${num}">${mxn(suma('isrPendiente'))}</td></tr>`
+      ? `<tr class="border-t border-line bg-tinte/[0.02] font-semibold"><td class="px-3 py-2.5" colspan="2">Total del mes</td><td class="${num}">${suma('fijadas')}</td><td class="${num}">${mxn(suma('baseBruta'))}</td><td class="${num}">${mxn(suma('isrFijado'))}</td><td class="${num}">${suma('pendientes')}</td><td class="${num}">${mxn(suma('isrPendiente'))}</td></tr>`
       : '';
     q('[data-vacio]').hidden = l.length > 0;
     q('[data-vacio-texto]').textContent = `Sin retenciones de ISR SCP en ${p}.`;

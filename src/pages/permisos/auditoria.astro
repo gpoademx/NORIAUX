@@ -128,7 +128,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
         html += `<tr><th colspan="5" class="sticky top-[2.3rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-semibold text-fg-2 first-letter:uppercase">${dia(d)} <span class="font-normal text-muted">· ${n} ${n === 1 ? 'entrada' : 'entradas'}</span></th></tr>`;
       }
       const cat = categorias[e.categoria];
-      html += `<tr class="border-b border-line-soft align-top transition-colors hover:bg-white/[0.02]">
+      html += `<tr class="border-b border-line-soft align-top transition-colors hover:bg-tinte/[0.02]">
         <td class="px-3 py-2.5 text-xs whitespace-nowrap text-fg-2 tabular-nums">${hora(e.fecha)}</td>
         <td class="px-3 py-2.5"><span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${cat.chip}"><span class="size-1.5 rounded-full bg-current"></span>${cat.nombre}</span></td>
         <td class="px-3 py-2.5"><span class="block font-medium text-fg">${esc(e.accion)}</span>${e.detalle ? `<span class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-2">${detalle(e.detalle)}</span>` : ''}</td>

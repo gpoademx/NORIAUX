@@ -10,12 +10,11 @@ import Icon from '../../components/Icon.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import FichaContacto from '../../components/directorio/FichaContacto.astro';
 import FichaPie from '../../components/directorio/FichaPie.astro';
-import CamposContacto from '../../components/directorio/CamposContacto.astro';
-import CamposFiscales from '../../components/directorio/CamposFiscales.astro';
+import FichaPestanas from '../../components/directorio/FichaPestanas.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, errorCampo, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 import { tiposContraparte, columnas, indicadores, tiposEmpresa, type InfoTipo } from '../../data/contrapartes';
 
 export function getStaticPaths() {
@@ -38,7 +37,7 @@ const iconoOrden =
 <Layout title={`${info.plural} · Directorio · NORIA`} description={info.descripcion}>
   <AppShell>
     <Pestanas actual={info.slug} descripcion={info.descripcion}>
-      <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />{nuevo}</button>
+      <button data-accion="principal" type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />{nuevo}</button>
     </Pestanas>
 
     <main data-tipo={info.clave} data-femenino={String(info.femenino)} class="flex-1 px-4 pt-3 pb-4 sm:px-6">
@@ -177,7 +176,8 @@ const iconoOrden =
           </div>
           <button type="button" data-cerrar aria-label="Cerrar ficha" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <div class="flex gap-2 px-5 pb-4">
+        <!-- El ejecutivo consulta todo en las pestañas: no ve Editar (y sin "Estado de cuenta" la fila se oculta) -->
+        <div class:list={['flex gap-2 px-5 pb-4', info.clave !== 'empresa' && soloAdministra]}>
           {
             info.clave === 'empresa' && (
               <a data-f-ver-estado href="/directorio/empresa" class:list={[botonPrimario, 'flex-1']}><Icon name="list" size={15} />Estado de cuenta</a>
@@ -186,7 +186,8 @@ const iconoOrden =
           <button type="button" data-f-editar class:list={[botonSecundario, 'flex-1', soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
         </div>
 
-        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
+        <FichaPestanas>
+        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos y movimientos</h3>
             <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
@@ -210,84 +211,10 @@ const iconoOrden =
 
           <FichaContacto />
         </div>
+        </FichaPestanas>
 
-        <FichaPie que={`est${a} ${info.nombre.toLowerCase()}`} />
+        <FichaPie que={`est${info.femenino ? "a" : "e"} ${info.nombre.toLowerCase()}`} />
       </div>
-    </dialog>
-
-    <!-- ============ Nuevo / editar ============ -->
-    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, fichaAncha]}>
-      <form data-form novalidate class={drawerCaja}>
-        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
-          <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg bg-chip', info.texto]}><Icon name={info.icono} size={20} /></span>
-          <div class="min-w-0 flex-1">
-            <h2 id="form-titulo" data-form-titulo class="m-0 text-lg font-bold">{nuevo}</h2>
-            <p class="m-0 text-xs text-muted">Los campos con <span class="text-danger">*</span> son obligatorios.</p>
-          </div>
-          <button type="button" data-cerrar aria-label="Cerrar sin guardar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
-        </div>
-
-        <div class:list={['flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
-          <CamposFiscales mayusculas={false} rfcObligatorio={info.clave === 'empresa'}>
-            {
-              info.clave === 'empresa' && (
-                <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
-                  <label class={labelClass}>
-                    <span>Grupo empresarial<span class="text-danger"> *</span></span>
-                    <input name="grupo" list="lista-grupos" autocomplete="off" class={fieldClass} aria-describedby="ayuda-grupo err-grupo" />
-                    <datalist id="lista-grupos" />
-                    <span id="ayuda-grupo" class="text-[0.6875rem] text-muted">Elige uno o escribe un nombre nuevo para crearlo.</span>
-                    <span id="err-grupo" data-error-de="grupo" hidden class={errorCampo} />
-                  </label>
-                  <label class={labelClass}>
-                    <span>Tipo</span>
-                    <select name="tipoEmpresa" class={fieldClass}>
-                      {tiposEmpresa.map((t) => <option>{t}</option>)}
-                    </select>
-                  </label>
-                </div>
-              )
-            }
-            {
-              info.clave === 'sindicato' && (
-                <label class={labelClass}>
-                  <span>Representante</span>
-                  <input name="representante" autocomplete="name" class={fieldClass} />
-                </label>
-              )
-            }
-            {
-              info.clave === 'comisionista' && (
-                <div class="grid gap-3">
-                  <label class={labelClass}>
-                    <span>Comisión habitual</span>
-                    <span class="relative block">
-                      <input name="comision" inputmode="decimal" placeholder="1" class:list={[fieldClass, 'pr-8']} aria-describedby="ayuda-comision err-comision" />
-                      <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.8125rem] text-muted">%</span>
-                    </span>
-                    <span id="ayuda-comision" class="text-[0.6875rem] text-muted">Se propone al agregarlo a una orden; ahí se puede ajustar.</span>
-                    <span id="err-comision" data-error-de="comision" hidden class={errorCampo} />
-                  </label>
-                  <fieldset class="m-0 border-0 p-0">
-                    <legend class="mb-1.5 p-0 text-[0.8125rem] text-fg-2">
-                      Clientes que lleva <span class="text-muted">(<span data-clientes-marcados>0</span>)</span>
-                    </legend>
-                    <input type="search" data-filtrar-clientes placeholder="Filtrar clientes…" aria-label="Filtrar clientes" class:list={[fieldClass, 'h-9 text-[0.8125rem]']} />
-                    <ul data-clientes-form class="m-0 mt-1.5 max-h-40 list-none overflow-y-auto rounded-lg border border-line-strong bg-field p-1" />
-                  </fieldset>
-                </div>
-              )
-            }
-          </CamposFiscales>
-
-          <CamposContacto />
-        </div>
-
-        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-3 sm:flex-row sm:justify-end">
-          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
-          <button type="submit" data-form-guardar class={botonPrimario}>Guardar</button>
-        </div>
-      </form>
     </dialog>
 
     <Aviso />
@@ -295,11 +222,12 @@ const iconoOrden =
 </Layout>
 
 <script>
-  import { q, qa, animar } from '../../lib/ui';
+  import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { abrirPagina } from '../../lib/drawerPagina';
-  import { avisar, copiar, coincide, normalizar, RFC_VALIDO, PARECE_RFC, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, formulario, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta } from '../../lib/directorio';
-  import { cargarContrapartes, guardarContrapartes, cargarGrupos, guardarGrupos, cargarClientes } from '../../lib/directorioDatos';
+  import { avisar, copiar, coincide, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta } from '../../lib/directorio';
+  import { iniciarPestanasFicha, irPestanaFicha, pintarPestanasFicha, siNo, porcentaje } from '../../lib/fichaPestanas';
+  import { cargarContrapartes, guardarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
   import { columnas, indicadores, infoTipo, fijaEn, estrategiasPorTipo, conTransacciones, comisionGrupo, colorTipoEmpresa, pct, mxn, GRUPO_PRINCIPAL, type Contraparte, type TipoContraparte, type TipoEmpresa } from '../../data/contrapartes';
 
   const main = q('main');
@@ -337,7 +265,6 @@ const iconoOrden =
     const nombres = grupos.map((g) => g.nombre).sort((a, b) => (a === GRUPO_PRINCIPAL ? -1 : b === GRUPO_PRINCIPAL ? 1 : a.localeCompare(b, 'es')));
     filtroGrupo.replaceChildren(new Option('Todos los grupos', ''), ...nombres.map((g) => new Option(g, g)));
     filtroGrupo.value = nombres.includes(actual) ? actual : '';
-    document.querySelector('#lista-grupos')?.replaceChildren(...nombres.filter((g) => grupoDe(g)?.activo).map((g) => new Option(g)));
   }
 
   const valorNum = (c: Contraparte, clave: string) => Number(cols.find((x) => x.clave === clave)!.valor(c)) || 0;
@@ -349,7 +276,7 @@ const iconoOrden =
     const tr = document.createElement('tr');
     tr.dataset.fila = '';
     tr.dataset.codigo = c.codigo;
-    tr.className = 'cursor-pointer border-b border-line-soft transition last:border-b-0 hover:bg-white/[0.03] @5xl:*:py-2.5 @max-5xl:flex @max-5xl:flex-wrap @max-5xl:items-center @max-5xl:gap-x-2 @max-5xl:gap-y-1.5 @max-5xl:border-b-0 @max-5xl:px-3 @max-5xl:py-2.5';
+    tr.className = 'cursor-pointer border-b border-line-soft transition last:border-b-0 hover:bg-tinte/[0.03] @5xl:*:py-2.5 @max-5xl:flex @max-5xl:flex-wrap @max-5xl:items-center @max-5xl:gap-x-2 @max-5xl:gap-y-1.5 @max-5xl:border-b-0 @max-5xl:px-3 @max-5xl:py-2.5';
 
     // Nombre: código · RFC · correo debajo
     const tdNombre = document.createElement('td');
@@ -535,8 +462,8 @@ const iconoOrden =
 
   // ---------- Ficha ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
-  const formDialogo = q<HTMLDialogElement>('[data-form-dialogo]');
-  cerrables(ficha, formDialogo);
+  cerrables(ficha);
+  iniciarPestanasFicha();
   let actual = '';
 
   function dato(dl: HTMLElement, etiqueta: string, valor: string | Node[], extra?: HTMLElement) {
@@ -604,6 +531,45 @@ const iconoOrden =
     llenarContacto(c.contacto);
     llenarCuentas(c.cuentas);
 
+    // Pestañas: lo mismo que la pantalla de Editar, solo como información
+    const comisionistas = todas.filter((x) => x.tipo === 'comisionista');
+    const filasCom = (c.comisionistasEmpresa ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: v.comision ? 'Cobra comisión en las órdenes' : 'Sin porcentaje: no cobra', valor: porcentaje(v.comision) }));
+    pintarPestanasFicha({
+      datos: [
+        [tipo === 'comisionista' ? 'Nombre completo' : 'Razón social', c.nombre],
+        ['RFC', c.rfc],
+        ...(tipo === 'empresa'
+          ? ([
+              ['Grupo empresarial', c.grupo],
+              ['Tipo de empresa', c.tipoEmpresa],
+              ['Representante legal', c.representanteLegal],
+              ['Régimen fiscal', c.regimen],
+              ['Giro', c.giro],
+            ] as [string, string | undefined][])
+          : []),
+        ...(tipo === 'sindicato' ? ([['Representante', c.representante]] as [string, string | undefined][]) : []),
+        ['Dirección', c.direccion],
+        ['Ciudad', c.ciudad],
+        ['Estado', c.estado],
+        ['Código postal', c.cp],
+        ['Contacto', c.contacto?.nombre],
+        ['Correo electrónico', c.contacto?.email],
+        ['Teléfono', c.contacto?.telefono],
+      ],
+      socios: c.socios ?? [],
+      cuentas: c.cuentas,
+      comisiones:
+        tipo === 'comisionista'
+          ? { titulo: 'Clientes que lleva', vacio: 'No lleva clientes.', filas: (c.clientes ?? []).map((n) => ({ nombre: n })), ajustes: [['Comisión habitual', porcentaje(c.comision) ?? 'Sin definir']] }
+          : {
+              titulo: tipo === 'empresa' ? 'Comisionistas de la empresa' : 'Comisionistas vinculados',
+              vacio: tipo === 'empresa' ? 'Sin relación configurada. La orden usará la comisión del grupo.' : 'Ningún comisionista vinculado.',
+              filas: filasCom,
+              ajustes: tipo === 'empresa' ? [['Bloquear comisiones de traslado', siNo(c.bloquearComisionTraslado)]] : undefined,
+            },
+      documentos: c.documentos ?? [],
+    });
+
     q('[data-f-activar]').textContent = c.activo ? 'Desactivar' : 'Reactivar';
     // Se elimina solo si no tiene transacciones; una empresa fija en una estrategia tampoco se desactiva.
     const motivo = fija.length ? `es la empresa fija en ${fija.join(', ')}` : conTransacciones(c) ? 'tiene transacciones' : '';
@@ -615,6 +581,7 @@ const iconoOrden =
   }
 
   function abrirFicha(codigo: string) {
+    if (actual !== codigo || !ficha.open) irPestanaFicha('resumen');
     actual = codigo;
     const verEstado = document.querySelector<HTMLAnchorElement>('[data-f-ver-estado]');
     if (verEstado) verEstado.href = `/directorio/empresa?codigo=${encodeURIComponent(codigo)}`;
@@ -664,143 +631,24 @@ const iconoOrden =
   });
 
   // ---------- Nuevo / editar ----------
-  const form = q<HTMLFormElement>('[data-form]');
-  const f = formulario(form);
-  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement | null;
-  let editando: string | null = null;
-
-  // Comisionistas: clientes con casillas y filtro
-  const ulClientes = document.querySelector<HTMLElement>('[data-clientes-form]');
-  const contarClientes = () => (q('[data-clientes-marcados]').textContent = String(qa('input:checked', ulClientes!).length));
-  function llenarClientes(marcados: string[]) {
-    if (!ulClientes) return;
-    const nombres = cargarClientes().filter((c) => c.activo).map((c) => c.nombre).sort((a, b) => a.localeCompare(b, 'es'));
-    ulClientes.replaceChildren(
-      ...[...new Set([...marcados, ...nombres])].map((n) => {
-        const li = document.createElement('li');
-        li.innerHTML = '<label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-fg-2 hover:bg-chip has-checked:text-fg"><input type="checkbox" class="size-3.5 accent-brand" /><span></span></label>';
-        const cb = q<HTMLInputElement>('input', li);
-        cb.value = n;
-        cb.checked = marcados.includes(n);
-        q('span', li).textContent = n;
-        return li;
-      }),
-    );
-    contarClientes();
-  }
-  ulClientes?.addEventListener('change', contarClientes);
-  document.querySelector<HTMLInputElement>('[data-filtrar-clientes]')?.addEventListener('input', (e) => {
-    const t = normalizar((e.target as HTMLInputElement).value);
-    for (const li of qa('li', ulClientes!)) li.hidden = !normalizar(li.textContent ?? '').includes(t);
-  });
-
+  // Se crean y editan con su pantalla de pestañas (Datos generales, Socios, Cuentas, Comisiones y Documentos), en un
+  // drawer. El ejecutivo la ve en solo consulta; no crea registros.
   function abrirForm(c?: Contraparte, sugerido = '') {
-    // Las empresas se crean y editan con su pantalla de pestañas (como en NORIA), en un drawer
-    if (tipo === 'empresa') {
-      abrirPagina(c ? `/directorio/empresa-editar?codigo=${encodeURIComponent(c.codigo)}` : `/directorio/empresa-editar${sugerido ? `?sugerido=${encodeURIComponent(sugerido)}` : ''}`, {
-        alGuardar: () => {
-          todas = cargarContrapartes();
-          render();
-          if (ficha.open && todas.some((x) => x.codigo === actual)) abrirFicha(actual);
-        },
-      });
-      return;
-    }
-    if (!puedeAdministrar()) return;
-    editando = c?.codigo ?? null;
-    f.limpiar();
-    llenarGrupos();
-    const filtro = document.querySelector<HTMLInputElement>('[data-filtrar-clientes]');
-    if (filtro) filtro.value = '';
-    q('[data-etiqueta-nombre]', form).textContent = tipo === 'comisionista' ? 'Nombre completo' : 'Razón social';
-    q('[data-form-titulo]').textContent = c ? `Editar ${info.nombre.toLowerCase()}` : `${fem ? 'Nueva' : 'Nuevo'} ${info.nombre.toLowerCase()}`;
-    q('[data-form-guardar]').textContent = c ? 'Guardar cambios' : 'Crear';
-    if (c) {
-      f.campo('nombre').value = c.nombre;
-      f.campo('rfc').value = c.rfc ?? '';
-      if (campo('grupo')) campo('grupo')!.value = c.grupo ?? '';
-      if (campo('tipoEmpresa')) campo('tipoEmpresa')!.value = c.tipoEmpresa ?? 'Receptora';
-      if (campo('representante')) campo('representante')!.value = c.representante ?? '';
-      if (campo('comision')) campo('comision')!.value = c.comision != null ? String(c.comision) : '';
-      f.llenarContacto(c.contacto);
-      for (const cu of c.cuentas) f.agregarCuenta(cu.banco, cu.clabe);
-    } else {
-      if (campo('grupo') && filtroGrupo?.value) campo('grupo')!.value = filtroGrupo.value;
-      if (campo('tipoEmpresa')) campo('tipoEmpresa')!.value = filtroTipo?.value || 'Receptora';
-      if (sugerido) {
-        if (PARECE_RFC.test(sugerido)) f.campo('rfc').value = sugerido.toUpperCase();
-        else f.campo('nombre').value = sugerido;
-      }
-    }
-    llenarClientes(c?.clientes ?? []);
-    formDialogo.showModal();
-    f.campo(c || !f.campo('nombre').value ? 'nombre' : 'rfc').focus();
+    if (!c && !puedeAdministrar()) return;
+    const ruta = tipo === 'empresa' ? '/directorio/empresa-editar?' : `/directorio/contraparte?tipo=${tipo}&`;
+    const extra = c ? `codigo=${encodeURIComponent(c.codigo)}` : sugerido ? `sugerido=${encodeURIComponent(sugerido)}` : '';
+    abrirPagina(`${ruta}${extra}`, {
+      alGuardar: () => {
+        todas = cargarContrapartes();
+        llenarGrupos();
+        render();
+        if (ficha.open && todas.some((x) => x.codigo === actual)) abrirFicha(actual);
+      },
+    });
   }
 
   q('[data-nuevo]').addEventListener('click', () => abrirForm());
   q('[data-crear-desde-busqueda]').addEventListener('click', () => abrirForm(undefined, buscar.value.trim()));
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const nombre = f.campo('nombre').value.trim().replace(/\s+/g, ' ');
-    const rfc = f.campo('rfc').value.trim().toUpperCase();
-    const grupoTxt = campo('grupo')?.value.trim().replace(/\s+/g, ' ') ?? '';
-    // Si el grupo ya existe con otra escritura (mayúsculas, acentos), se usa el existente
-    const grupo = grupos.find((g) => normalizar(g.nombre) === normalizar(grupoTxt))?.nombre ?? grupoTxt;
-    const comTxt = campo('comision')?.value.replace(',', '.').replace('%', '').trim() ?? '';
-    const comision = Number(comTxt);
-
-    if (!nombre) f.marcar('nombre', tipo === 'comisionista' ? 'Escribe el nombre.' : 'Escribe la razón social.', f.campo('nombre'));
-    else {
-      const dup = delTipo().find((c) => c.codigo !== editando && normalizar(c.nombre) === normalizar(nombre));
-      if (dup) f.marcar('nombre', `Ya existe con ese nombre (${dup.codigo}).`, f.campo('nombre'));
-    }
-    if (!rfc && tipo === 'empresa') f.marcar('rfc', 'Escribe el RFC.', f.campo('rfc'));
-    else if (rfc && !RFC_VALIDO.test(rfc)) f.marcar('rfc', 'El RFC no tiene un formato válido (p. ej. NCK120915281).', f.campo('rfc'));
-    else if (rfc) {
-      const dup = delTipo().find((c) => c.codigo !== editando && c.rfc === rfc);
-      if (dup) f.marcar('rfc', `Ese RFC ya es de ${dup.nombre} (${dup.codigo}).`, f.campo('rfc'));
-    }
-    if (tipo === 'empresa' && !grupo) f.marcar('grupo', 'Elige o escribe el grupo empresarial.', campo('grupo')!);
-    if (tipo === 'comisionista' && comTxt && (!(comision > 0) || comision > 100)) f.marcar('comision', 'Escribe un porcentaje entre 0 y 100, o déjalo vacío.', campo('comision')!);
-    const previo = editando ? buscarReg(editando) : undefined;
-    const cuentas = f.leerCuentas(previo?.cuentas);
-    if (f.hayErrores()) return;
-
-    const datos: Partial<Contraparte> = { nombre, rfc: rfc || undefined, contacto: f.leerContacto(), cuentas };
-    if (tipo === 'empresa') Object.assign(datos, { grupo, tipoEmpresa: campo('tipoEmpresa')!.value });
-    if (tipo === 'sindicato') datos.representante = campo('representante')!.value.trim() || undefined;
-    if (tipo === 'comisionista') Object.assign(datos, { comision: comTxt ? comision : undefined, clientes: qa<HTMLInputElement>('input:checked', ulClientes!).map((cb) => cb.value) });
-
-    // Grupo nuevo: se crea aquí mismo (comisión variable hasta que se defina en la pestaña Grupos)
-    const grupoNuevo = tipo === 'empresa' && !grupoDe(grupo);
-    if (grupoNuevo) {
-      grupos.push({ nombre: grupo, comision: null, activo: true });
-      guardarGrupos(grupos);
-    }
-
-    if (previo) {
-      Object.assign(previo, datos);
-      guardar();
-      llenarGrupos();
-      render();
-      formDialogo.close();
-      if (ficha.open) llenarFicha(previo);
-      avisar(grupoNuevo ? `Cambios guardados · Se creó el grupo ${grupo}` : 'Cambios guardados');
-    } else {
-      const max = Math.max(0, ...todas.filter((c) => c.tipo === tipo).map((c) => Number(c.codigo.split('-')[1])));
-      const nueva = { codigo: `${info.prefijo}-${String(max + 1).padStart(5, '0')}`, tipo, activo: true, montos: {}, ...datos } as Contraparte;
-      todas.push(nueva);
-      guardar();
-      llenarGrupos();
-      limpiarFiltros();
-      formDialogo.close();
-      const tr = tbody.querySelector<HTMLElement>(`[data-codigo="${nueva.codigo}"]`);
-      tr?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      animar(tr, 'animate-flash');
-      avisar(`${nombre} se creó como ${nueva.codigo}${grupoNuevo ? ` · Nuevo grupo: ${grupo}` : ''}`);
-    }
-  });
 
   llenarGrupos();
   render();
@@ -810,7 +658,6 @@ const iconoOrden =
   const aVer = pedido.get('ver');
   if (aEditar && todas.some((c) => c.codigo === aEditar && c.tipo === tipo)) {
     actual = aEditar;
-    if (puedeAdministrar()) abrirForm(buscarReg(aEditar));
-    else abrirFicha(aEditar);
+    abrirForm(buscarReg(aEditar)); // el ejecutivo la ve en solo consulta
   } else if (aVer && todas.some((c) => c.codigo === aVer && c.tipo === tipo)) abrirFicha(aVer);
 </script>

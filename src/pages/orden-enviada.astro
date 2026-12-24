@@ -1,0 +1,80 @@
+---
+/**
+ * Orden enviada a revisión. Es lo último que ve el ejecutivo: como en NORIA, él captura hasta Dispersiones y la
+ * envía; la revisión y aprobación (paso 6) es trabajo solo del aprobador o del admin.
+ * Sin una orden enviada en este navegador, regresa al inicio.
+ */
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import Icon from '../components/Icon.astro';
+import { tarjeta, botonPrimario, botonSecundario } from '../components/directorio/estilos';
+
+const paso = 'flex items-center gap-2 text-xs';
+---
+
+<Layout title="Orden enviada a revisión · NORIA" description="La orden quedó enviada al equipo de aprobación.">
+  <AppShell>
+    <main class="grid flex-1 place-items-center px-4 py-8 sm:px-6">
+      <section data-enviada hidden aria-labelledby="enviada-titulo" class:list={[tarjeta, 'animate-rise w-full max-w-xl px-6 py-8 text-center sm:px-10']}>
+        <span class="animate-pop mx-auto grid size-16 place-items-center rounded-full bg-brand-tint text-brand-soft ring-8 ring-brand/10">
+          <Icon name="check" size={30} strokeWidth={2.4} />
+        </span>
+        <h1 id="enviada-titulo" class="m-0 mt-5 text-xl font-bold tracking-tight sm:text-2xl">Tu orden fue enviada a revisión</h1>
+        <p class="m-0 mx-auto mt-2 max-w-md text-sm text-fg-2">
+          La orden <strong data-folio class="font-mono font-semibold text-fg"></strong> de <strong data-cliente class="font-semibold text-fg"></strong> ya está con el equipo de aprobación. Te avisaremos en Notificaciones cuando la aprueben o si necesita cambios.
+        </p>
+
+        <!-- Avance: capturada → en revisión (aquí) → aprobada -->
+        <ol class="m-0 mt-6 flex list-none items-center justify-center gap-2 p-0" aria-label="Avance de la orden">
+          <li class={paso}><span class="grid size-6 place-items-center rounded-full bg-ok-strong text-white"><Icon name="check" size={13} strokeWidth={2.6} /></span><span class="text-fg-2">Capturada</span></li>
+          <li aria-hidden="true" class="h-px w-8 bg-brand"></li>
+          <li class={paso} aria-current="step"><span class="grid size-6 place-items-center rounded-full bg-brand text-white"><Icon name="clock" size={13} strokeWidth={2.4} /></span><span class="font-semibold text-fg">En revisión</span></li>
+          <li aria-hidden="true" class="h-px w-8 bg-line-strong"></li>
+          <li class={paso}><span class="grid size-6 place-items-center rounded-full border border-line-strong text-muted"><Icon name="check-square" size={13} strokeWidth={2} /></span><span class="text-muted">Aprobada</span></li>
+        </ol>
+
+        <dl class="m-0 mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line text-left text-xs sm:grid-cols-4">
+          <div class="bg-well px-3.5 py-3"><dt class="text-muted">Total depósito</dt><dd data-total class="m-0 mt-1 text-sm font-semibold tabular-nums text-fg"></dd></div>
+          <div class="bg-well px-3.5 py-3"><dt class="text-muted">Retorno al cliente</dt><dd data-retorno class="m-0 mt-1 text-sm font-semibold tabular-nums text-brand-soft"></dd></div>
+          <div class="bg-well px-3.5 py-3"><dt class="text-muted">Ejecutivo</dt><dd data-ejecutivo class="m-0 mt-1 truncate text-sm font-semibold text-fg"></dd></div>
+          <div class="bg-well px-3.5 py-3"><dt class="text-muted">Enviada</dt><dd data-fecha class="m-0 mt-1 text-sm font-semibold tabular-nums text-fg"></dd></div>
+        </dl>
+
+        <!-- Si se continuó aunque el cliente quedaba casi en su máximo mensual -->
+        <p data-maximo hidden class="m-0 mt-4 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/8 px-3.5 py-2.5 text-left text-xs text-fg-2">
+          <span class="mt-px shrink-0 text-warn-fg"><Icon name="m-incidencias" size={14} strokeWidth={2} /></span>
+          <span data-maximo-texto></span>
+        </p>
+
+        <div class="mt-7 flex flex-col-reverse justify-center gap-2.5 sm:flex-row">
+          <a data-resumen href="/resumen-orden" class:list={[botonSecundario, 'no-underline']}><Icon name="doc" size={16} />Ver resumen</a>
+          <a href="/" class:list={[botonPrimario, 'no-underline']}><Icon name="home" size={16} />Ir al inicio</a>
+        </div>
+      </section>
+    </main>
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../lib/ui';
+  import { loadOrden, money, totalDeposito, retornoCliente, fechaCorta } from '../lib/orden';
+  import { rutaOrden } from '../lib/rutas';
+  import { sesion } from '../data/orden';
+
+  const orden = loadOrden();
+  if (!orden?.aprobacion?.enviada) location.replace('/');
+  else {
+    q('[data-folio]').textContent = orden.orden;
+    q('[data-cliente]').textContent = orden.cliente || 'el cliente';
+    q('[data-total]').textContent = money(totalDeposito(orden), orden.moneda);
+    q('[data-retorno]').textContent = money(retornoCliente(orden), orden.moneda);
+    q('[data-ejecutivo]').textContent = orden.ejecutivo || sesion.ejecutivo;
+    q('[data-fecha]').textContent = fechaCorta(orden.aprobacion.enviadaFecha ?? '');
+    q<HTMLAnchorElement>('[data-resumen]').href = rutaOrden(orden.orden);
+    if (orden.avisoMaximo) {
+      q('[data-maximo]').hidden = false;
+      q('[data-maximo-texto]').textContent = `Continuaste aunque con esta orden el cliente queda en ${orden.avisoMaximo.pct}% de su ingreso máximo mensual; el aprobador lo verá al revisarla.`;
+    }
+    q('[data-enviada]').hidden = false;
+  }
+</script>

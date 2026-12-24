@@ -58,7 +58,7 @@ export interface PasoFlujo {
   /** Paso sin opciones que elegir: siempre va a este destino (p. ej. el cambio de grupo siempre es a Grupo Río) */
   destinoFijo?: string;
   /** Empresa que siempre ocupa este paso; no se elige (p. ej. la última pagadora de SOFOM: Comercializadora) */
-  empresaFija?: string;
+  empresaFija?: string | undefined;
   /** Empresa de cuyo grupo salen los recursos en el cambio de grupo (p. ej. "empresa receptora") */
   origen?: string;
 }

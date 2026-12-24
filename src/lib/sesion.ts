@@ -36,8 +36,6 @@ export function iniciarSesion(u: Usuario) {
   const s: Sesion = { id: u.id, nombre: u.nombre, email: u.email, puesto: u.rol };
   localStorage.setItem(CLAVE_SESION, JSON.stringify(s));
   localStorage.setItem('flujo:rol', rolDeUsuario(u.rol));
-  // Cada entrada empieza con el menú abierto
-  localStorage.removeItem('flujo:menu');
 }
 
 export function cerrarSesion() {

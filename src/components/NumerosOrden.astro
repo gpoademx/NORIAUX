@@ -16,7 +16,7 @@ interface Props {
 
 const { paso } = Astro.props;
 const fila = 'flex items-baseline justify-between gap-3';
-const etiqueta = 'text-[0.6875rem] font-semibold tracking-wider text-fg-2 uppercase';
+const etiqueta = 'text-[0.6875rem] font-semibold text-fg-2';
 ---
 
 <aside data-numeros data-paso={paso} aria-label="Números de la orden" class="overflow-hidden rounded-xl border border-line-soft bg-panel md:sticky md:top-0">
@@ -48,7 +48,7 @@ const etiqueta = 'text-[0.6875rem] font-semibold tracking-wider text-fg-2 upperc
 
   <dl class="m-0 flex flex-col gap-1.5 border-t border-line-soft px-4 py-3.5 text-xs">
     <div class={fila}><dt class="text-muted">Fecha</dt><dd data-n="fecha" class="m-0 text-fg-2 tabular-nums">—</dd></div>
-    <div class={fila}><dt class="text-muted">Ejecutivo</dt><dd class="m-0 text-right text-fg-2">{sesion.ejecutivo}</dd></div>
+    <div class={fila}><dt class="text-muted">Ejecutivo</dt><dd data-n="ejecutivo" class="m-0 text-right text-fg-2">{sesion.ejecutivo}</dd></div>
     <div class={fila}><dt class="text-muted">Registrado por</dt><dd class="m-0 text-right text-fg-2">{sesion.registradoPor}</dd></div>
   </dl>
 
@@ -79,7 +79,7 @@ const etiqueta = 'text-[0.6875rem] font-semibold tracking-wider text-fg-2 upperc
 <dialog
   data-inc-modal
   aria-labelledby="inc-titulo"
-  class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+  class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
 >
   <form data-inc-form novalidate class="flex flex-col gap-4 p-5 sm:p-6">
     <div class="flex items-start gap-3.5">
@@ -88,7 +88,7 @@ const etiqueta = 'text-[0.6875rem] font-semibold tracking-wider text-fg-2 upperc
         <h2 id="inc-titulo" class="m-0 text-lg font-bold">Reportar incidencia</h2>
         <p class="m-0 text-[0.8125rem] text-muted">Describe qué no funciona en esta orden.</p>
       </div>
-      <button type="button" data-inc-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+      <button type="button" data-inc-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger">
         <Icon name="x" size={20} strokeWidth={2.4} />
       </button>
     </div>
@@ -148,6 +148,7 @@ const etiqueta = 'text-[0.6875rem] font-semibold tracking-wider text-fg-2 upperc
     n('retorno-nota').textContent = `Pendiente · paso ${!hayIngresos ? 1 : !hayEstrategias ? 2 : 3}`;
     n('retorno-nota').hidden = listo;
     n('fecha').textContent = o?.fecha ? fechaCorta(o.fecha) : '—';
+    if (o && 'ejecutivo' in o) n('ejecutivo').textContent = o.ejecutivo || '—';
     renderIncidencias(o?.orden ?? '');
   }
 

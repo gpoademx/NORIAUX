@@ -14,7 +14,7 @@ export const estadosInc: Record<EstadoInc, { nombre: string; plural: string; chi
   abierta: { nombre: 'Abierta', plural: 'Abiertas', chip: 'border-warn/50 bg-warn/10 text-warn-fg', punto: 'text-warn' },
   revision: { nombre: 'En revisión', plural: 'En revisión', chip: 'border-sky/50 bg-sky/10 text-sky-fg', punto: 'text-sky' },
   resuelta: { nombre: 'Resuelta', plural: 'Resueltas', chip: 'border-ok/50 bg-ok/10 text-ok-fg', punto: 'text-ok' },
-  cerrada: { nombre: 'Cerrada', plural: 'Cerradas', chip: 'border-line-strong bg-white/[0.04] text-muted', punto: 'text-line-strong' },
+  cerrada: { nombre: 'Cerrada', plural: 'Cerradas', chip: 'border-line-strong bg-tinte/[0.04] text-muted', punto: 'text-line-strong' },
 };
 export const activa = (e: EstadoInc) => e === 'abierta' || e === 'revision';
 
@@ -71,7 +71,7 @@ export interface Incidencia {
   descripcion: string;
   estado: EstadoInc;
   reporto: string;
-  correo?: string;
+  correo?: string | undefined;
   /** ISO con hora */
   fecha: string;
   responsable?: string;

@@ -13,7 +13,7 @@ import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
-import { tarjeta, ancho, botonSecundario, grupoSegmentos, segmento, conteo, chipCopiar, soloAdministra } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonSecundario, grupoSegmentos, segmento, conteo, chipCopiar } from '../../components/directorio/estilos';
 
 const kpis = [
   { clave: 'ingresos', titulo: 'Ingresos', nota: 'Entradas totales (internas y externas)', icono: 'trending', texto: 'text-ok-fg', fondo: 'bg-ok/10' },
@@ -26,7 +26,7 @@ const pestanas = [
   { id: 'cuenta', label: 'Por cuenta bancaria', nota: 'Capa ACCOUNT del ledger' },
   { id: 'ordenes', label: 'Órdenes relacionadas', nota: '' },
 ];
-const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem] font-medium tracking-wide whitespace-nowrap text-muted uppercase';
+const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem] font-medium whitespace-nowrap text-muted';
 ---
 
 <Layout title="Empresa · Directorio · NORIA" description="Estado de cuenta de la empresa.">
@@ -53,7 +53,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
             <label class={segmento}><input type="radio" name="moneda" value="USD" class="sr-only" />USD</label>
           </span>
         </fieldset>
-        <a data-editar href="/directorio/empresas" class:list={[botonSecundario, 'min-h-9', soloAdministra]}><Icon name="pencil" size={15} />Editar</a>
+        <a data-editar href="/directorio/empresas" class:list={[botonSecundario, 'min-h-9']}><span class="contents in-data-[rol=ejecutivo]:hidden"><Icon name="pencil" size={15} />Editar</span><span class="hidden in-data-[rol=ejecutivo]:contents"><Icon name="eye" size={15} />Ver información</span></a>
       </div>
     </header>
 
@@ -124,7 +124,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
                 <label class={segmento}><input type="radio" name="categoria" value="Egreso" class="sr-only" />Egresos</label>
               </span>
             </fieldset>
-            <p data-solo="global cuenta" class="m-0 py-2 text-right text-[0.6875rem] text-muted uppercase">
+            <p data-solo="global cuenta" class="m-0 py-2 text-right text-[0.6875rem] text-muted">
               Saldo <span data-saldo class="block text-sm font-bold text-ok-fg normal-case tabular-nums"></span>
             </p>
           </div>
@@ -278,7 +278,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
         q('[data-ordenes]').innerHTML = ordenesMoneda
           .map((o) => {
             const est = estatusReporte[o.estatus];
-            return `<tr class="border-t border-line-soft hover:bg-white/[0.02]"><td class="px-4 py-2.5 font-mono text-xs font-semibold text-fg">${esc(o.orden)}</td><td class="px-4 py-2.5 text-xs text-fg-2 tabular-nums">${fecha(o.fecha)}</td><td class="px-4 py-2.5 text-xs text-fg">${esc(o.cliente)}</td><td class="px-4 py-2.5 text-right text-xs font-semibold text-fg tabular-nums">${dinero(o.total, o.moneda)}</td><td class="px-4 py-2.5"><span class="rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${est.chip}">${est.nombre}</span></td><td class="px-4 py-2.5 text-right"><a href="${rutaOrden(o.orden)}" class="text-xs font-semibold text-brand-soft hover:underline">Ver</a></td></tr>`;
+            return `<tr class="border-t border-line-soft hover:bg-tinte/[0.02]"><td class="px-4 py-2.5 font-mono text-xs font-semibold text-fg">${esc(o.orden)}</td><td class="px-4 py-2.5 text-xs text-fg-2 tabular-nums">${fecha(o.fecha)}</td><td class="px-4 py-2.5 text-xs text-fg">${esc(o.cliente)}</td><td class="px-4 py-2.5 text-right text-xs font-semibold text-fg tabular-nums">${dinero(o.total, o.moneda)}</td><td class="px-4 py-2.5"><span class="rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${est.chip}">${est.nombre}</span></td><td class="px-4 py-2.5 text-right"><a href="${rutaOrden(o.orden)}" class="text-xs font-semibold text-brand-soft hover:underline">Ver</a></td></tr>`;
           })
           .join('');
         return;
@@ -298,7 +298,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
       q('[data-movs]').innerHTML = vista
         .map(
           ({ m, saldo: s }) =>
-            `<tr class="border-t border-line-soft hover:bg-white/[0.02]"><td class="px-4 py-2.5 text-xs text-fg-2 tabular-nums">${fecha(m.fecha)}</td><td class="px-4 py-2.5 text-xs"><span class="inline-flex items-center gap-1.5 ${m.importe < 0 ? 'text-danger-fg' : 'text-ok-fg'}"><span class="size-1.5 rounded-full bg-current"></span>${m.categoria}</span></td><td class="px-4 py-2.5 text-xs text-fg-2">${esc(m.entidad)}</td><td class="px-4 py-2.5"><span class="block font-mono text-xs text-fg">${esc(m.referencia)}</span><span class="block text-[0.6875rem] text-muted">${esc(m.tipoReferencia)}</span></td><td class="px-4 py-2.5"><span class="block text-xs text-fg">${esc(m.detalle)}</span><span class="block text-[0.6875rem] text-muted">${esc(m.estado)}</span></td><td class="px-4 py-2.5 text-right text-xs font-semibold tabular-nums ${m.importe < 0 ? 'text-danger-fg' : 'text-ok-fg'}">${dinero(m.importe, m.moneda)}</td><td class="px-4 py-2.5 text-right text-xs font-semibold text-fg tabular-nums">${dinero(s, m.moneda)}</td></tr>`,
+            `<tr class="border-t border-line-soft hover:bg-tinte/[0.02]"><td class="px-4 py-2.5 text-xs text-fg-2 tabular-nums">${fecha(m.fecha)}</td><td class="px-4 py-2.5 text-xs"><span class="inline-flex items-center gap-1.5 ${m.importe < 0 ? 'text-danger-fg' : 'text-ok-fg'}"><span class="size-1.5 rounded-full bg-current"></span>${m.categoria}</span></td><td class="px-4 py-2.5 text-xs text-fg-2">${esc(m.entidad)}</td><td class="px-4 py-2.5"><span class="block font-mono text-xs text-fg">${esc(m.referencia)}</span><span class="block text-[0.6875rem] text-muted">${esc(m.tipoReferencia)}</span></td><td class="px-4 py-2.5"><span class="block text-xs text-fg">${esc(m.detalle)}</span><span class="block text-[0.6875rem] text-muted">${esc(m.estado)}</span></td><td class="px-4 py-2.5 text-right text-xs font-semibold tabular-nums ${m.importe < 0 ? 'text-danger-fg' : 'text-ok-fg'}">${dinero(m.importe, m.moneda)}</td><td class="px-4 py-2.5 text-right text-xs font-semibold text-fg tabular-nums">${dinero(s, m.moneda)}</td></tr>`,
         )
         .join('');
     }

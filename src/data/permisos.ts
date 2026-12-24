@@ -105,7 +105,7 @@ export interface Usuario {
   rol: Rol;
   activo: boolean;
   /** Si tiene permisos propios; si no, hereda los de su departamento */
-  personalizados?: Mapa;
+  personalizados?: Mapa | undefined;
 }
 
 export const usuariosEjemplo: Usuario[] = [

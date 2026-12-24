@@ -20,7 +20,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
 <Layout title="Financiamientos · Tesorería · NORIA" description={descripcion}>
   <AppShell>
     <Pestanas actual="financiamientos" {descripcion}>
-      <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo financiamiento</button>
+      <button data-accion="principal" type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo financiamiento</button>
     </Pestanas>
 
     <Lista
@@ -295,7 +295,7 @@ const descripcion = 'Gestión de pagos, aprobaciones y movimientos entre grupos.
     const xs = ocs.filter((o) => !t || coincide(t, [o.orden, o.cliente, o.resguardo]));
     q('[data-nf-lista]').innerHTML = xs
       .map(
-        (o) => `<li><button type="button" data-nf-oc="${esc(o.orden)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line-soft bg-white/[0.015] px-3.5 py-2.5 text-left transition hover:border-brand/50 hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
+        (o) => `<li><button type="button" data-nf-oc="${esc(o.orden)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line-soft bg-tinte/[0.015] px-3.5 py-2.5 text-left transition hover:border-brand/50 hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
           <span class="min-w-0 flex-1"><span class="block text-[0.8125rem] font-semibold text-fg">OC #${esc(o.orden)} <span class="font-normal text-fg-2">· ${esc(o.cliente)}</span></span><span class="block truncate text-[0.6875rem] text-muted">${fechaCorta(o.fecha)} · Resguardo ${esc(o.resguardo)}</span></span>
           <span class="text-right"><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(o.monto)}</span><span class="block text-[0.6875rem] text-warn-fg">por bancarizar</span></span>
         </button></li>`,

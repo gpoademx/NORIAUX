@@ -8,7 +8,7 @@
 import Icon from './Icon.astro';
 
 const thumb =
-  '[&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_2px_6px_rgb(0_0_0/0.4)] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent';
+  '[&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_var(--color-line-strong)] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent';
 ---
 
 <div data-selector-color class="relative shrink-0">
@@ -36,11 +36,11 @@ const thumb =
       tabindex="0"
       role="slider"
       aria-label="Tono e intensidad. Flechas izquierda y derecha cambian el tono; arriba y abajo, la intensidad."
-      class="relative mx-auto size-52 shrink-0 cursor-crosshair touch-none rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+      class="relative mx-auto size-52 shrink-0 cursor-crosshair touch-none rounded-full shadow-[inset_0_0_0_1px_var(--color-line-strong)] outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
       style="background: radial-gradient(closest-side, #fff, rgb(255 255 255 / 0)), conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);"
     >
       <div data-sc-sombra class="pointer-events-none absolute inset-0 rounded-full bg-black" style="opacity:0"></div>
-      <span data-sc-punto class="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_2px_6px_rgb(0_0_0/0.5)]"></span>
+      <span data-sc-punto class="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_1px_var(--color-line-strong)]"></span>
     </div>
 
     <label class="flex flex-col gap-1.5 text-xs text-muted">
@@ -128,7 +128,7 @@ const thumb =
           b.type = 'button';
           b.title = c.toUpperCase();
           b.setAttribute('aria-label', `Usar ${c.toUpperCase()}`);
-          b.className = 'aspect-square cursor-pointer rounded-md border border-white/10 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-brand-ring';
+          b.className = 'aspect-square cursor-pointer rounded-md border border-tinte/10 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-brand-ring';
           b.style.background = c;
           b.addEventListener('click', () => {
             [h, s, v] = hexAHsv(c);

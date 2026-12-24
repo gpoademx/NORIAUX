@@ -29,7 +29,8 @@ const lista = clientes.filter((c) => !c.startsWith('['));
       name="cliente"
       list={`${id}-clientes`}
       autocomplete="off"
-      placeholder="Escribe el nombre del cliente…"
+      placeholder="Cliente (opcional)"
+      title="Puedes dejarlo vacío y elegir el cliente en el paso 1"
       aria-describedby={`${id}-error`}
       class:list={[fieldClass, 'pl-9']}
     />

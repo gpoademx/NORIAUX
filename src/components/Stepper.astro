@@ -17,12 +17,14 @@ const { current } = Astro.props;
       const n = i + 1;
       const active = n === current;
       const done = n < current;
+      // Aprobación (paso 6) es solo del aprobador y del admin: el ejecutivo no la ve
+      const soloRevisa = p.href === '/aprobacion' ? 'in-data-[rol=ejecutivo]:hidden' : '';
       const inner = (
         <>
-          <span class:list={['grid size-7 place-items-center rounded-full text-sm font-bold text-white', active || done ? 'bg-brand' : 'bg-step']}>
+          <span class:list={['grid size-7 place-items-center rounded-full text-sm font-bold', active || done ? 'bg-brand text-white' : 'bg-step text-white in-data-[tema=dia]:text-fg-2']}>
             {done ? <Icon name="check" size={14} strokeWidth={2.6} /> : n}
           </span>
-          <span class:list={['text-[0.8125rem] whitespace-nowrap', active ? 'font-semibold text-white' : done ? 'text-fg-2' : 'text-muted', !active && '@max-[62rem]:sr-only', active && 'truncate']}>
+          <span class:list={['text-[0.8125rem] whitespace-nowrap', active ? 'font-semibold text-fg' : done ? 'text-fg-2' : 'text-muted', !active && '@max-[62rem]:sr-only', active && 'truncate']}>
             {p.label}
             {done && <span class="sr-only"> (completado)</span>}
           </span>
@@ -30,8 +32,8 @@ const { current } = Astro.props;
       );
       return (
         <>
-          {i > 0 && <li aria-hidden="true" class:list={['h-px min-w-4 flex-1 basis-6 @max-[30rem]:min-w-2', n <= current ? 'bg-brand' : 'bg-line-strong']} />}
-          <li data-paso-href={p.href} title={p.label} aria-current={active ? 'step' : undefined} class:list={['flex py-1.5', active ? 'min-w-0 shrink border-b-2 border-brand' : 'shrink-0']}>
+          {i > 0 && <li aria-hidden="true" class:list={['h-px min-w-4 flex-1 basis-6 @max-[30rem]:min-w-2', n <= current ? 'bg-brand' : 'bg-line-strong', soloRevisa]} />}
+          <li data-paso-href={p.href} title={p.label} aria-current={active ? 'step' : undefined} class:list={['flex py-1.5', active ? 'min-w-0 shrink border-b-2 border-brand' : 'shrink-0', soloRevisa]}>
             {done && p.href ? (
               <a href={p.href} class="flex min-w-0 items-center gap-2.5 rounded-md no-underline hover:opacity-90">{inner}</a>
             ) : (

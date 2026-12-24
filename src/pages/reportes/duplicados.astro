@@ -24,7 +24,7 @@ const kpis = [
   { clave: 'cuenta', nombre: 'Sólo comparten cuenta bancaria', punto: 'bg-sky' },
 ];
 const modal =
-  'm-auto w-[calc(100%-2rem)] max-w-[34rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+  'm-auto w-[calc(100%-2rem)] max-w-[34rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
 ---
 
 <Layout title="Duplicados · Reportes · NORIA" description="Posibles registros duplicados en el directorio.">
@@ -135,7 +135,7 @@ const modal =
   const estatus = (e: Entidad) =>
     e.activo
       ? '<span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Activa</span>'
-      : '<span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
+      : '<span class="inline-flex items-center gap-1.5 rounded-full bg-tinte/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
   const valorTxt = (g: GrupoDuplicado) => (g.por === 'cuenta' ? g.valor.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4') : g.valor);
   const tipos = (g: GrupoDuplicado) => [...new Set(g.registros.map((r) => r.tipo))].join(' y ');
 
@@ -198,10 +198,10 @@ const modal =
     q('[data-opciones]').innerHTML = elegidos.length
       ? elegidos
           .map(
-            (r) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.03] has-checked:bg-brand-tint">
+            (r) => `<li><label class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-tinte/[0.03] has-checked:bg-brand-tint">
               <input type="radio" name="queda" value="${esc(r.folio)}" ${queda === r.folio ? 'checked' : ''} class="size-4 accent-brand" />
               <span class="min-w-0 flex-1 text-[0.8125rem]"><span class="font-semibold text-fg">${esc(r.nombre)}</span> <span class="font-mono text-xs text-fg-2">(${esc(r.folio)})</span> <span class="text-xs text-muted">· ${r.rfc ? `RFC ${esc(r.rfc)}` : 'Sin RFC'}</span></span>
-              ${manual ? `<button type="button" data-quitar="${esc(r.folio)}" aria-label="Quitar ${esc(r.nombre)}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">×</button>` : ''}
+              ${manual ? `<button type="button" data-quitar="${esc(r.folio)}" aria-label="Quitar ${esc(r.nombre)}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-tinte/[0.06] hover:text-fg">×</button>` : ''}
             </label></li>`,
           )
           .join('')
@@ -259,7 +259,7 @@ const modal =
     const encontrados = t ? entidades.filter((e) => !e.unificadaEn && !ya.has(e.folio) && coincide(t, [e.nombre, e.rfc, e.folio])).slice(0, 6) : [];
     q('[data-m-resultados]').innerHTML = encontrados
       .map(
-        (e) => `<li><button type="button" data-agregar="${esc(e.folio)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-brand-ring">
+        (e) => `<li><button type="button" data-agregar="${esc(e.folio)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-tinte/[0.05] focus-visible:outline-2 focus-visible:outline-brand-ring">
           <span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] text-fg">${esc(e.nombre)}</span><span class="block text-[0.6875rem] text-muted"><span class="font-mono">${esc(e.folio)}</span> · ${esc(e.rfc || 'Sin RFC')} · ${e.tipo}</span></span>
           <span class="text-xs font-semibold text-brand-soft">Agregar</span></button></li>`,
       )
@@ -286,7 +286,10 @@ const modal =
   q('[data-grupos]').addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     const c = t.closest<HTMLElement>('[data-copiar]');
-    if (c) return copiar(c.dataset.copiar!, 'Folio');
+    if (c) {
+      copiar(c.dataset.copiar!, 'Folio');
+      return;
+    }
     const u = t.closest<HTMLElement>('[data-unificar]');
     if (u) abrir(grupos.find((g) => g.id === u.dataset.unificar)!);
   });

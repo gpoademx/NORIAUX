@@ -43,7 +43,7 @@ export interface SaldoAFavor {
 
 export const estadosFondeo: Record<EstadoFondeo, { nombre: string; plural: string; chip: string; punto: string }> = {
   activo: { nombre: 'Activo', plural: 'Activos', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
-  anulado: { nombre: 'Anulado', plural: 'Anulados', chip: 'bg-white/[0.04] text-muted', punto: 'text-muted' },
+  anulado: { nombre: 'Anulado', plural: 'Anulados', chip: 'bg-tinte/[0.04] text-muted', punto: 'text-muted' },
 };
 
 export const paraFondeo: Record<ParaFondeo, { nombre: string; plural: string }> = {

@@ -1,0 +1,30 @@
+---
+/**
+ * Encabezado del apartado Fondos: el dinero de los clientes que se mueve, se guarda o se deposita.
+ * Reúne pantallas que antes estaban repartidas en Tesorería:
+ * - Fondeos: mover el saldo a favor de un sindicato a una empresa.
+ * - Efectivos: efectivo comprometido, aprobado para uso y entregado.
+ * - Saldos a favor: lo que un cliente ya tenía guardado (antes "Saldos iniciales → Custodia").
+ * - Bancarizado: el efectivo registrado y cuánto ya se depositó al banco.
+ */
+import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
+
+interface Props {
+  /** slug de la pantalla activa: fondeos, efectivos, saldos-a-favor, bancarizado */
+  actual: string;
+  descripcion?: string;
+}
+const { actual, descripcion } = Astro.props;
+
+const pestanas: (Pestana & { slug: string })[] = [
+  { slug: 'fondeos', href: '/fondos/fondeos', label: 'Fondeos', icono: 'coins', texto: 'text-brand-soft' },
+  { slug: 'efectivos', href: '/fondos/efectivos', label: 'Efectivos', icono: 'cash', texto: 'text-s-caja' },
+  { slug: 'saldos-a-favor', href: '/fondos/saldos-a-favor', label: 'Saldos a favor', icono: 'piggy', texto: 'text-violet-fg' },
+  { slug: 'bancarizado', href: '/fondos/bancarizado', label: 'Bancarizado', icono: 'landmark', texto: 'text-ok-fg' },
+];
+const activa = pestanas.find((p) => p.slug === actual) ?? pestanas[0];
+---
+
+<EncabezadoPestanas titulo="Fondos" etiqueta="Pantallas de fondos" {descripcion} {pestanas} actual={activa.href}>
+  <slot />
+</EncabezadoPestanas>

@@ -1,7 +1,7 @@
 ---
 /**
  * Configuración · Límites de depósito (en NORIA: Administración → "Configuración", pestaña "Límites de depósito").
- * Igual que NORIA: "Límites de depósito — empresas pagadoras": cuánto puede recibir una empresa pagadora; aplica a
+ * Igual que NORIA: "Límites de depósito de empresas pagadoras": cuánto puede recibir una empresa pagadora; aplica a
  * todas por igual y una empresa puede declarar el suyo en su ficha; los límites no bloquean nada (recomiendan a qué
  * pagadora mandar el dinero y avisan cuando el uso se acerca al tope). Límite por operación, mensual acumulado y
  * anual acumulado (vacío = sin límite); porcentajes de uso a los que se avisa (separados por coma, pueden pasar de
@@ -31,7 +31,7 @@ const limites = [
       <div class:list={[ancho, 'grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]']}>
         <form data-limites novalidate class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
           <div>
-            <h2 class="m-0 text-[0.9375rem] font-semibold text-fg">Límites de depósito — empresas pagadoras</h2>
+            <h2 class="m-0 text-[0.9375rem] font-semibold text-fg">Límites de depósito de empresas pagadoras</h2>
             <p class="m-0 mt-1 text-xs leading-relaxed text-muted">
               Cuánto puede <strong class="font-semibold text-fg-2">recibir</strong> una empresa pagadora. Aplica a todas por igual; una empresa puede declarar el suyo en su ficha y ése gana. Los límites <strong class="font-semibold text-fg-2">no bloquean nada</strong>: sirven para recomendar a qué pagadora mandar el dinero y para avisar cuando el uso se acerca al tope.
             </p>
@@ -142,7 +142,7 @@ const limites = [
         const avisos = limite === null || !datos.avisos.length
           ? `<span class="text-xs text-muted">${limite === null ? 'Sin límite: nunca avisa.' : 'No avisa: no hay porcentajes.'}</span>`
           : `<span class="flex flex-wrap gap-1.5">${datos.avisos
-              .map((p) => `<span class="rounded-full px-2 py-0.5 text-[0.6875rem] tabular-nums ${p > 100 ? 'bg-danger/10 text-danger-fg' : p === 100 ? 'bg-warn/10 text-warn-fg' : 'bg-white/[0.04] text-fg-2'}">${p}% · ${pesos((limite * p) / 100)}</span>`)
+              .map((p) => `<span class="rounded-full px-2 py-0.5 text-[0.6875rem] tabular-nums ${p > 100 ? 'bg-danger/10 text-danger-fg' : p === 100 ? 'bg-warn/10 text-warn-fg' : 'bg-tinte/[0.04] text-fg-2'}">${p}% · ${pesos((limite * p) / 100)}</span>`)
               .join('')}</span>`;
         return `<div class="flex flex-col gap-1.5 rounded-lg border border-line bg-well px-3 py-2.5">
           <span class="flex items-baseline justify-between gap-2"><span class="text-xs font-medium text-fg-2">${nombres[k]}</span><span class="text-[0.8125rem] font-semibold text-fg tabular-nums">${limite === null ? 'Sin límite' : pesos(limite)}</span></span>

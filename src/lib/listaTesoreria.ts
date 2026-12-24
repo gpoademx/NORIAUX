@@ -63,7 +63,7 @@ export function montarLista<T>(c: ConfigLista<T>) {
   function fila(t: T) {
     const li = document.createElement('li');
     li.dataset.id = c.id(t);
-    li.innerHTML = `<button type="button" data-ver class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-(--cols)">${c.fila(t)}${flecha}</button>`;
+    li.innerHTML = `<button type="button" data-ver class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left transition hover:bg-tinte/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-(--cols)">${c.fila(t)}${flecha}</button>`;
     etiqueta(li, t);
     return li;
   }
@@ -71,7 +71,7 @@ export function montarLista<T>(c: ConfigLista<T>) {
     const li = document.createElement('li');
     li.dataset.id = c.id(t);
     li.className = 'min-w-0';
-    li.innerHTML = `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_8px_30px_-12px] hover:shadow-brand/40 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0">${c.cuadro(t)}</button>`;
+    li.innerHTML = `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0">${c.cuadro(t)}</button>`;
     etiqueta(li, t);
     return li;
   }
@@ -80,8 +80,8 @@ export function montarLista<T>(c: ConfigLista<T>) {
       ...Object.entries(c.estados).map(([k, info]) => {
         const deEste = lista.filter((t) => c.estado(t) === k);
         const col = document.createElement('section');
-        col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-white/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
-        col.innerHTML = `<h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${info.punto}"><span class="text-fg-2">${info.plural}</span><span class="ml-auto rounded-full bg-white/5 px-2 font-normal text-muted tabular-nums">${deEste.length}</span></h3><ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>`;
+        col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
+        col.innerHTML = `<h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${info.punto}"><span class="text-fg-2">${info.plural}</span><span class="ml-auto rounded-full bg-tinte/5 px-2 font-normal text-muted tabular-nums">${deEste.length}</span></h3><ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>`;
         const ul = q('ul', col);
         if (!deEste.length) ul.innerHTML = '<li class="rounded-lg border border-dashed border-line-soft px-3 py-4 text-center text-xs text-muted">Nada por aquí</li>';
         for (const t of deEste) {

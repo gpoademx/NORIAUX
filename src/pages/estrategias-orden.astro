@@ -329,7 +329,7 @@ const first = lista[0];
       const extra = [condicional ? 'si aplica' : '', p.opcional ? 'opcional' : '', p.elegidas ? `${p.elegidas} ${p.nombre}` : ''].filter(Boolean).join(' · ');
       if (extra) {
         const nota = document.createElement('span');
-        nota.className = condicional ? 'text-xs text-violet-fg/80' : 'text-xs text-muted';
+        nota.className = condicional ? 'text-xs text-violet-fg' : 'text-xs text-muted';
         nota.textContent = `(${extra})`;
         li.append(nota);
       }

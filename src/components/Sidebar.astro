@@ -1,5 +1,9 @@
 ---
 import Icon, { type IconName } from './Icon.astro';
+import LogoNoria from './LogoNoria.astro';
+import TemaDiaNoche from './TemaDiaNoche.astro';
+import Buscador from './Buscador.astro';
+import Recorrido from './Recorrido.astro';
 
 /**
  * Menú principal, agrupado por lo que la persona viene a hacer.
@@ -9,51 +13,52 @@ import Icon, { type IconName } from './Icon.astro';
  * `solo`: la opción solo la ve ese rol (el rol está en <html data-rol>, ver Layout).
  * Pendientes: solo el aprobador.
  * Las opciones sin `href` aún no existen en FLUJO: se muestran tenues con "Pronto".
+ * `bloqueada`: la opción está congelada por el momento: se ve en gris con candado y no se puede abrir.
  */
-type Item = { label: string; icon: IconName; href?: string; solo?: 'aprobador' | 'admin' | 'revisa' };
+type Item = { label: string; icon: IconName; href?: string; solo?: 'aprobador' | 'admin' | 'revisa'; bloqueada?: boolean };
 const grupos: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'Operación',
     items: [
-      { label: 'Inicio', icon: 'home', href: '/' },
-      { label: 'Órdenes', icon: 'doc', href: '/orden' },
-      { label: 'Pendientes', icon: 'check-square', href: '/pendientes', solo: 'revisa' },
-      { label: 'Tesorería', icon: 'wallet', href: '/tesoreria' },
+      { label: 'Inicio', icon: 'm-inicio', href: '/' },
+      { label: 'Pendientes', icon: 'm-pendientes', href: '/pendientes', solo: 'revisa' },
+      { label: 'Tesorería', icon: 'm-tesoreria', href: '/tesoreria', bloqueada: true },
+      { label: 'Fondos', icon: 'coins', href: '/fondos' },
     ],
   },
   {
     titulo: 'Catálogos',
     items: [
-      { label: 'Directorio', icon: 'user', href: '/directorio' },
-      { label: 'Estrategias', icon: 'branch', href: '/estrategias' },
+      { label: 'Directorio', icon: 'm-directorio', href: '/directorio' },
+      { label: 'Estrategias', icon: 'm-estrategias', href: '/estrategias' },
     ],
   },
   {
     titulo: 'Seguimiento y accesos',
     items: [
-      { label: 'Incidencias', icon: 'lifebuoy', href: '/incidencias' },
-      { label: 'Reportes', icon: 'chart', href: '/reportes' },
-      { label: 'Auditoría contable', icon: 'shield', href: '/auditoria' },
-      { label: 'Historial de cambios', icon: 'clock', href: '/historial' },
-      { label: 'Permisos', icon: 'lock', href: '/permisos' },
+      { label: 'Incidencias', icon: 'm-incidencias', href: '/incidencias' },
+      { label: 'Reportes', icon: 'm-reportes', href: '/reportes' },
+      { label: 'Auditoría contable', icon: 'm-auditoria', href: '/auditoria' },
+      { label: 'Historial de cambios', icon: 'm-historial', href: '/historial' },
+      { label: 'Permisos', icon: 'm-permisos', href: '/permisos' },
     ],
   },
   {
     // Administración: las 2 pantallas de NORIA
     titulo: 'Administración',
     items: [
-      { label: 'Catálogos', icon: 'list', href: '/catalogos' },
-      { label: 'Configuración', icon: 'gear', href: '/configuracion' },
+      { label: 'Catálogos', icon: 'm-catalogos', href: '/catalogos' },
+      { label: 'Configuración', icon: 'm-configuracion', href: '/configuracion' },
     ],
   },
 ];
 const items = grupos.flatMap((g) => g.items);
 
 // Inicio es "/"; las secciones con página propia se reconocen por su ruta;
-// los pasos del proceso y el historial pertenecen a Órdenes; cualquier otra (p. ej. 404) no marca ninguna.
+// las órdenes ya no están en el menú (se entra con «Nueva orden»), así que sus pasos marcan Inicio; cualquier otra (p. ej. 404) no marca ninguna.
 const ruta = Astro.url.pathname.replace(/\/$/, '');
-const secciones = items.map((it) => it.href).filter((h): h is string => !!h && h !== '/' && h !== '/orden');
-const activa = ruta === '' ? '/' : (secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? (/^\/(orden|estrategias-orden|comisiones|traslados|dispersiones|aprobacion|ordenes)$/.test(ruta) ? '/orden' : ''));
+const secciones = items.filter((it) => !it.bloqueada).map((it) => it.href).filter((h): h is string => !!h && h !== '/');
+const activa = ruta === '' ? '/' : (secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? (/^\/(orden|estrategias-orden|comisiones|traslados|dispersiones|aprobacion|ordenes)$/.test(ruta) ? '/' : ''));
 
 // Clases literales para que Tailwind las genere.
 const soloClass = {
@@ -70,56 +75,76 @@ const roles = [
 ];
 
 const linkClass =
-  'group/link relative flex size-11 shrink-0 riel:size-10 riel:bajo:size-9 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring menu:h-10 menu:bajo:h-9 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
-const activoClass =
-  'bg-brand/10 text-fg hover:bg-brand/15 before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:rounded-full before:bg-brand-soft before:shadow-[0_0_12px] before:shadow-brand max-md:before:hidden riel:before:-left-3.5';
+  'group/link relative isolate flex size-11 shrink-0 riel:size-10 riel:bajo:size-9 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-tinte/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring menu:h-10 menu:bajo:h-9 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
+const activoClass = 'text-fg';
+/** Píldora de la opción activa (con su barrita a la izquierda). Es una pieza aparte con nombre de transición:
+ *  al cambiar de pantalla viaja deslizándose de la opción anterior a la nueva y se encoge con el menú (ver global.css). */
+const pastillaClass =
+  'pointer-events-none absolute inset-0 -z-10 rounded-lg bg-linear-to-r from-brand/22 to-brand/5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-brand-ring)_14%,transparent)] [view-transition-name:menu-activo] group-hover/link:from-brand/28 before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:rounded-full before:bg-brand-soft max-md:before:hidden riel:before:-left-3.5';
 ---
 
+<!-- Lugar del riel: el menú va encima (fijo) para que, al desplegarse, no empuje el contenido -->
+<div aria-hidden="true" data-lugar-menu class="hidden w-18 shrink-0 md:block"></div>
 <nav
   aria-label="Navegación principal"
-  class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-y-auto riel:gap-0.5 md:border-r md:border-b-0 md:px-0 md:py-5 menu:w-60 menu:items-stretch menu:px-3"
+  data-pastilla={pastillaClass}
+  class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:fixed md:inset-y-0 md:left-0 md:z-50 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-x-hidden md:overflow-y-auto md:transition-[width,box-shadow,background-color] md:duration-200 md:ease-out riel:gap-0.5 md:border-r md:border-b-0 md:px-0 md:py-5 menu:w-60 menu:items-stretch menu:bg-rail menu:backdrop-blur-none menu:px-3 menu:shadow-[12px_0_32px_-12px_color-mix(in_oklab,var(--color-sombra)_70%,transparent)]"
 >
-  <!-- Marca y flechita para ocultar / mostrar el menú (solo en escritorio; en tablet ya es un riel de íconos). Se recuerda. -->
+  <!-- Marca -->
   <div class="flex shrink-0 items-center justify-between gap-2 md:mb-5 riel:mb-3 menu:mb-4 bajo:mb-2 riel:flex-col riel:gap-2 menu:px-2">
   <!-- Logo de NORIA: completo con el menú abierto; solo el emblema cuando el menú está en íconos (y en celular) -->
   <a href="/" aria-label="NORIA · Inicio" class="flex shrink-0 items-center no-underline">
-    <img src="/noria-emblema.png" alt="" width="36" height="36" class="size-9 menu:hidden" />
-    <img src="/noria-logo.png" alt="" width="104" height="35" class="hidden h-8 w-auto menu:block" />
+    <!-- Riel de íconos: solo el isotipo -->
+    <img src="/noria-emblema.png" alt="" width="36" height="36" class="size-9 [view-transition-name:noria-isotipo] menu:hidden" />
+    <!-- Menú abierto: las letras con el hueco de la "o" y el isotipo encima, como pieza aparte. Así, al abrir o cerrar
+         el menú, el isotipo viaja girando a su lugar mientras las letras aparecen o se desvanecen (ver global.css). -->
+    <LogoNoria alto="2rem" transicion class="hidden menu:block" />
   </a>
-    <button
-      type="button"
-      data-menu-alternar
-      aria-label="Ocultar menú"
-      title="Ocultar menú"
-      class="hidden size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring min-[90rem]:grid"
-    >
-      <Icon name="chevron-left" size={16} strokeWidth={2.2} class="hidden menu:block" />
-      <Icon name="chevron-right" size={16} strokeWidth={2.2} class="hidden riel:block" />
-    </button>
   </div>
 
   {
     grupos.map((g, i) => (
       <div role="group" aria-label={g.titulo} class="contents menu:flex menu:flex-col menu:gap-0.5">
         {i > 0 && <span aria-hidden="true" class="hidden h-px w-7 shrink-0 bg-line-soft md:my-2 md:block riel:my-1.5 riel:bajo:my-1 menu:mx-3 menu:my-2 menu:w-auto" />}
-        {g.items.map((it) => (
+        {g.items.map((it) =>
+          it.bloqueada ? (
+            <span
+              role="link"
+              aria-disabled="true"
+              aria-label={`${it.label} (bloqueada por el momento)`}
+              title={`${it.label} · Bloqueada por el momento`}
+              class:list={[linkClass, 'relative cursor-not-allowed opacity-45 hover:bg-transparent', it.solo && soloClass[it.solo]]}
+            >
+              <Icon name={it.icon} class="icono-menu size-5 shrink-0" />
+              <span class="hidden flex-1 truncate menu:block">{it.label}</span>
+              <!-- Candado: en el riel, sobre la esquina del ícono; con el menú abierto, al final del nombre -->
+              <Icon name="lock" size={11} class="absolute top-1.5 right-1.5 menu:static menu:size-3.5" />
+            </span>
+          ) : (
           <a
             href={it.href ?? '#'}
             aria-label={it.label}
-            title={it.href ? it.label : `${it.label} · Próximamente`}
+            title={it.href ? undefined : `${it.label} · Próximamente`}
             aria-disabled={it.href ? undefined : 'true'}
             aria-current={it.href === activa ? 'page' : undefined}
             class:list={[linkClass, it.href === activa && activoClass, !it.href && 'opacity-55', it.solo && soloClass[it.solo]]}
           >
-            <Icon name={it.icon} class:list={['size-5 shrink-0', it.href === activa && 'text-brand-soft']} />
+            {it.href === activa && <span aria-hidden="true" class={pastillaClass} />}
+            <Icon name={it.icon} class:list={['icono-menu size-5 shrink-0', it.href === activa && 'text-brand-soft']} />
             <span class="hidden flex-1 truncate menu:block">{it.label}</span>
           </a>
-        ))}
+          ),
+        )}
       </div>
     ))
   }
 
   <div class="flex-1"></div>
+
+  <!-- Día / Noche -->
+  <div class="flex shrink-0 justify-center md:mb-3 menu:justify-start menu:px-2">
+    <TemaDiaNoche />
+  </div>
 
 
   <!-- Perfil de quien entró, en un renglón; al tocarlo: ver la app como otro rol o cerrar sesión -->
@@ -129,7 +154,7 @@ const activoClass =
       popovertarget="vista-rol"
       data-perfil
       aria-label="Tu perfil"
-      class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg text-left transition-colors [anchor-name:--perfil] focus-visible:outline-2 focus-visible:outline-brand-ring menu:w-full menu:p-2 menu:hover:bg-white/[0.04]"
+      class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg text-left transition-colors [anchor-name:--perfil] focus-visible:outline-2 focus-visible:outline-brand-ring menu:w-full menu:p-2 menu:hover:bg-tinte/[0.04]"
     >
       <span class="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong" data-iniciales></span>
       <span class="hidden min-w-0 flex-1 menu:block">
@@ -168,8 +193,12 @@ const activoClass =
   </div>
 </nav>
 
+<Buscador />
+<Recorrido />
+
 <script>
   import { cerrarSesion, iniciales, nombreActual } from '../lib/sesion';
+  import { aparecer, DISTANCIA } from '../lib/movimiento';
   // Perfil: nombre e iniciales de quien entró
   document.querySelector('[data-iniciales]')!.textContent = iniciales();
   document.querySelector('[data-nombre]')!.textContent = nombreActual();
@@ -186,63 +215,86 @@ const activoClass =
       document.dispatchEvent(new CustomEvent('flujo:rol', { detail: r.value }));
     });
   }
-  // Ocultar o mostrar el menú principal (escritorio). La preferencia se aplica antes de pintar (ver Layout).
-  const alternar = document.querySelector<HTMLButtonElement>('[data-menu-alternar]');
-  const pintarBoton = () => {
-    const oculto = html.dataset.menu === 'oculto';
-    const texto = oculto ? 'Mostrar menú' : 'Ocultar menú';
-    alternar?.setAttribute('aria-label', texto);
-    alternar?.setAttribute('aria-expanded', String(!oculto));
-  };
-  pintarBoton();
-  alternar?.addEventListener('click', () => {
-    const oculto = html.dataset.menu !== 'oculto';
-    if (oculto) html.dataset.menu = 'oculto';
-    else delete html.dataset.menu;
-    // Dentro del proceso de la orden se puede abrir un momento sin cambiar la preferencia guardada
-    if (!('proceso' in html.dataset)) localStorage.setItem('flujo:menu', oculto ? 'oculto' : 'visible');
-    pintarBoton();
-    dispatchEvent(new Event('resize')); // diagramas y gráficas se reacomodan al nuevo ancho
-  });
-  // Al abrir cualquier opción del menú, este se encoge a íconos (como en el proceso de la orden) para dar el ancho
-  // a la pantalla. La flechita lo vuelve a abrir.
+  // Menú dinámico (desde tablet, con mouse): en íconos; al pasar el mouse se despliega encima del contenido y al
+  // quitarlo se oculta. Una pausa corta evita que se abra al cruzarlo de paso o que parpadee al salir un instante.
+  // Con el teclado se despliega al entrar con Tab y se oculta al salir (o con Esc).
   const nav = document.querySelector<HTMLElement>('nav[aria-label="Navegación principal"]')!;
+  const perfilMenu = document.getElementById('vista-rol');
+  const conMouse = matchMedia('(hover: hover) and (min-width: 48rem)');
+  const ancho = matchMedia('(min-width: 48rem)');
+  let espera_: ReturnType<typeof setTimeout> | undefined;
+  const abrirMenu = () => nav.toggleAttribute('data-menu-abierto', true);
+  const cerrarMenu = () => {
+    if (perfilMenu?.matches(':popover-open')) return; // con "Ver la aplicación como" abierto, sigue desplegado
+    nav.removeAttribute('data-menu-abierto');
+  };
+  const luego = (fn: () => void, ms: number) => {
+    clearTimeout(espera_);
+    espera_ = setTimeout(fn, ms);
+  };
+  nav.addEventListener('mouseenter', () => conMouse.matches && luego(abrirMenu, 90));
+  nav.addEventListener('mouseleave', () => luego(cerrarMenu, 220));
+  nav.addEventListener('focusin', (e) => ancho.matches && (e.target as HTMLElement).matches(':focus-visible') && abrirMenu());
+  nav.addEventListener('focusout', (e) => !nav.contains(e.relatedTarget as Node) && luego(cerrarMenu, 0));
+  nav.addEventListener('keydown', (e) => e.key === 'Escape' && nav.hasAttribute('data-menu-abierto') && (nav.removeAttribute('data-menu-abierto'), (document.activeElement as HTMLElement)?.blur()));
+  perfilMenu?.addEventListener('toggle', (e) => {
+    const abierto = (e as ToggleEvent).newState === 'open';
+    // "Ver la aplicación como" aparece subiendo desde el perfil que lo abrió (Motion, lib/movimiento.ts)
+    if (abierto) aparecer(perfilMenu, { y: DISTANCIA.menu });
+    else if (!nav.matches(':hover')) cerrarMenu();
+  });
+  // Si la pantalla se abre con el mouse ya encima del menú
+  if (conMouse.matches && nav.matches(':hover')) abrirMenu();
+
   for (const a of nav.querySelectorAll<HTMLAnchorElement>('a[href]:not([aria-disabled="true"])')) {
     a.addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      localStorage.setItem('flujo:menu', 'oculto');
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      e.preventDefault();
+      // El ícono hace su animación (ver global.css: .icono-menu) …
+      delete a.dataset.anim;
+      void a.offsetWidth; // reinicia la animación si se vuelve a dar clic
+      a.dataset.anim = '';
+      const icono = espera(420);
+      // … y, como en la referencia Larder, la píldora se desliza aquí mismo a la opción elegida; luego se abre la pantalla.
+      const pastilla = a.getAttribute('aria-current') === 'page' ? Promise.resolve() : deslizarPastilla(a);
+      Promise.all([icono, pastilla]).then(() => location.assign(a.href));
     });
   }
 
-  // Con el menú en íconos, al pasar el mouse (o con el teclado) aparece el nombre de la opción a un lado.
-  // Va fuera del menú porque este se desplaza y recortaría la etiqueta.
-  const globo = document.createElement('div');
-  globo.setAttribute('aria-hidden', 'true');
-  globo.className =
-    'pointer-events-none fixed z-[60] -translate-y-1/2 rounded-md border border-line-strong bg-panel-hi px-2.5 py-1 text-xs font-medium whitespace-nowrap text-fg opacity-0 shadow-lg shadow-black/40 transition-opacity duration-100';
-  document.body.append(globo);
-  const enIconos = () => matchMedia('(min-width: 48rem)').matches && nav.offsetWidth < 120;
-  const mostrar = (el: HTMLElement) => {
-    if (!enIconos()) return;
-    const r = el.getBoundingClientRect();
-    // Los botones (flechita, perfil) cambian su nombre; las opciones dicen además "· Próximamente" si aún no existen
-    globo.textContent = el.tagName === 'A' ? (el.dataset.globo ?? '') : (el.getAttribute('aria-label') ?? '');
-    globo.style.left = `${r.right + 10}px`;
-    globo.style.top = `${r.top + r.height / 2}px`;
-    globo.style.opacity = '1';
-  };
-  const esconder = () => (globo.style.opacity = '0');
-  for (const el of nav.querySelectorAll<HTMLElement>('a[aria-label], button[aria-label]')) {
-    // El nombre sale del aria-label (o del title, que dice "· Próximamente"); se quita el title para no duplicar el globo del navegador
-    el.dataset.globo = el.title || el.getAttribute('aria-label') || '';
-    el.removeAttribute('title');
-    el.addEventListener('mouseenter', () => mostrar(el));
-    el.addEventListener('focus', () => el.matches(':focus-visible') && mostrar(el));
-    el.addEventListener('mouseleave', esconder);
-    el.addEventListener('blur', esconder);
-    el.addEventListener('click', esconder);
+  const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  /** Mueve la píldora (y el estado de "activa") a la opción `destino` con una animación FLIP. */
+  async function deslizarPastilla(destino: HTMLAnchorElement) {
+    const anterior = nav.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+    let pastilla = nav.querySelector<HTMLElement>('a[aria-current="page"] > span[aria-hidden="true"]:first-child');
+    const desde = pastilla?.getBoundingClientRect();
+    if (!pastilla) {
+      // Pantalla sin opción activa (p. ej. 404): la píldora aparece en la elegida
+      pastilla = document.createElement('span');
+      pastilla.setAttribute('aria-hidden', 'true');
+      pastilla.className = nav.dataset.pastilla ?? '';
+    }
+    // Estado de "activa": nombre en blanco e ícono en azul
+    anterior?.removeAttribute('aria-current');
+    anterior?.classList.remove('text-fg');
+    anterior?.querySelector('svg')?.classList.remove('text-brand-soft');
+    destino.setAttribute('aria-current', 'page');
+    destino.classList.add('text-fg');
+    destino.querySelector('svg')?.classList.add('text-brand-soft');
+    destino.prepend(pastilla);
+    const hasta = pastilla.getBoundingClientRect();
+    const anim = desde
+      ? pastilla.animate(
+          [
+            { transform: `translate(${desde.left - hasta.left}px, ${desde.top - hasta.top}px) scale(${desde.width / hasta.width}, ${desde.height / hasta.height})`, transformOrigin: 'top left' },
+            { transform: 'none', transformOrigin: 'top left' },
+          ],
+          { duration: 300, easing: 'cubic-bezier(0.3, 1.25, 0.5, 1)' },
+        )
+      : pastilla.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+    await anim.finished.catch(() => {});
   }
-  nav.addEventListener('scroll', esconder);
 
   // Las opciones que aún no existen no navegan.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('nav a[aria-disabled="true"]')) {

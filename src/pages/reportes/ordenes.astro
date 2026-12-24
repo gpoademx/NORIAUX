@@ -322,7 +322,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
       ? lista
           .map(
             ([v, n]) =>
-              `<li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-white/[0.04] ${n || set.has(v) ? 'text-fg' : 'text-muted'}"><input type="checkbox" value="${esc(v)}" ${set.has(v) ? 'checked' : ''} class="size-3.5 accent-brand" /><span class="min-w-0 flex-1 truncate">${esc(etiqueta(clave, v))}</span><span class="text-[0.6875rem] text-muted tabular-nums">${n}</span></label></li>`,
+              `<li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-tinte/[0.04] ${n || set.has(v) ? 'text-fg' : 'text-muted'}"><input type="checkbox" value="${esc(v)}" ${set.has(v) ? 'checked' : ''} class="size-3.5 accent-brand" /><span class="min-w-0 flex-1 truncate">${esc(etiqueta(clave, v))}</span><span class="text-[0.6875rem] text-muted tabular-nums">${n}</span></label></li>`,
           )
           .join('')
       : `<li class="px-3 py-6 text-center text-xs text-muted">Sin coincidencias.</li>`;
@@ -412,7 +412,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
       .map((o) => {
         const fuera = excluida(o);
         const tono = fuera ? 'text-muted' : '';
-        return `<tr data-orden="${esc(o.orden)}" class="cursor-pointer transition-colors hover:bg-white/[0.03] ${fuera ? 'opacity-70' : ''}">
+        return `<tr data-orden="${esc(o.orden)}" class="cursor-pointer transition-colors hover:bg-tinte/[0.03] ${fuera ? 'opacity-70' : ''}">
           <td class="px-3 py-2"><button type="button" data-ver class="objetivo cursor-pointer rounded font-mono text-xs font-semibold whitespace-nowrap text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(o.orden)}</button><span class="block text-[0.6875rem] whitespace-nowrap text-muted @[62rem]:hidden">${fechaCorta(o.fecha)}</span></td>
           <td class="hidden px-3 py-2 text-xs whitespace-nowrap text-muted @[62rem]:table-cell">${fechaCorta(o.fecha)}</td>
           <td class="px-3 py-2">${chip(estatusReporte[o.estatus])}</td>
@@ -482,7 +482,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     if (aislado && !presentes.some((s) => s.nombre === aislado)) aislado = '';
     q('[data-g-leyenda]').innerHTML = presentes
       .map(
-        (s) => `<li><button type="button" data-grupo="${esc(s.nombre)}" aria-pressed="${aislado === s.nombre}" class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[0.6875rem] font-medium text-fg-2 transition hover:bg-white/[0.05] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-pressed:bg-white/[0.08] aria-pressed:text-fg ${aislado && aislado !== s.nombre ? 'opacity-45' : ''}"><span aria-hidden="true" class="size-2 rounded-full" style="background:${s.color}"></span>${esc(s.nombre)}</button></li>`,
+        (s) => `<li><button type="button" data-grupo="${esc(s.nombre)}" aria-pressed="${aislado === s.nombre}" class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[0.6875rem] font-medium text-fg-2 transition hover:bg-tinte/[0.05] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-pressed:bg-tinte/[0.08] aria-pressed:text-fg ${aislado && aislado !== s.nombre ? 'opacity-45' : ''}"><span aria-hidden="true" class="size-2 rounded-full" style="background:${s.color}"></span>${esc(s.nombre)}</button></li>`,
       )
       .join('');
     q('[data-g-pista]').textContent = aislado ? 'Clic de nuevo para ver todos' : presentes.length > 1 ? 'Clic en un grupo para aislarlo' : '';
@@ -540,7 +540,10 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
 
   svg.addEventListener('pointermove', (e) => {
     const r = (e.target as Element).closest('[data-mes]');
-    if (!r) return (tip.hidden = true);
+    if (!r) {
+      tip.hidden = true;
+      return;
+    }
     const b = barras[Number(r.getAttribute('data-mes'))];
     const segs = serie.filter((s) => (!aislado || s.nombre === aislado) && b.valores[s.nombre]);
     const total = segs.reduce((a, s) => a + b.valores[s.nombre], 0);
@@ -620,7 +623,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     q('[data-f-moneda]').textContent = o.moneda;
     q('[data-f-excluida]').hidden = !excluida(o);
     const tarjetaMonto = (t: string, v: number, clase = 'text-fg', nota = '', borde = 'border-line') =>
-      `<div class="rounded-lg border ${borde} bg-well px-3 py-2"><dt class="text-[0.6875rem] text-muted uppercase">${t}</dt><dd class="m-0 text-sm font-semibold tabular-nums ${clase}">${m(v)}</dd>${nota ? `<dd class="m-0 text-[0.6875rem] text-muted">${nota}</dd>` : ''}</div>`;
+      `<div class="rounded-lg border ${borde} bg-well px-3 py-2"><dt class="text-[0.6875rem] text-muted">${t}</dt><dd class="m-0 text-sm font-medium tabular-nums ${clase}">${m(v)}</dd>${nota ? `<dd class="m-0 text-[0.6875rem] text-muted">${nota}</dd>` : ''}</div>`;
     q('[data-f-totales]').innerHTML = [
       tarjetaMonto('Total ingresado', o.total),
       tarjetaMonto('Subtotal', d.subtotal, 'text-fg', 'Sin IVA'),

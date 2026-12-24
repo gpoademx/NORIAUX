@@ -161,7 +161,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
   const dias = (f: string) => Math.max(0, Math.floor((hoy.getTime() - new Date(`${f.slice(0, 10)}T12:00:00`).getTime()) / 864e5));
   const chipDias = (f: string) => {
     const d = dias(f);
-    return `<span class="shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap ${d > DIAS_PRIORIDAD ? 'bg-warn/10 text-warn-fg' : 'bg-white/[0.05] text-muted'}" title="Lleva ${d} ${d === 1 ? 'día' : 'días'} esperando">${d === 0 ? 'Hoy' : `Hace ${d} ${d === 1 ? 'día' : 'días'}`}</span>`;
+    return `<span class="shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap ${d > DIAS_PRIORIDAD ? 'bg-warn/10 text-warn-fg' : 'bg-tinte/[0.05] text-muted'}" title="Lleva ${d} ${d === 1 ? 'día' : 'días'} esperando">${d === 0 ? 'Hoy' : `Hace ${d} ${d === 1 ? 'día' : 'días'}`}</span>`;
   };
   const svg = (d: string, t = 14) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const ICONOS = {
@@ -270,7 +270,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
     return [...ordenes, ...fins, ...deps];
   }
 
-  const renglon = (i: Item) => `<li class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 transition hover:bg-white/[0.02]">
+  const renglon = (i: Item) => `<li class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 transition hover:bg-tinte/[0.02]">
       <div class="min-w-0 flex-1">
         <p class="m-0 truncate text-[0.8125rem]">${i.linea1}</p>
         <p class="m-0 truncate text-[0.6875rem] text-muted">${i.linea2}</p>
@@ -359,7 +359,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
   }
   const renglonAut = (a: SolicitudAutorizacion) => {
     const { filas, acciones, encabezado } = datosAut(a);
-    return `<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-white/[0.02]">
+    return `<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-tinte/[0.02]">
       <div class="flex min-w-0 flex-1 flex-col gap-1">${encabezado}
         <p class="m-0 flex flex-wrap gap-x-6 gap-y-0.5 text-[0.6875rem] text-muted">${filas.join('')}</p>
       </div>

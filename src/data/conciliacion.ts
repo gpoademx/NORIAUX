@@ -34,7 +34,7 @@ export const estadosMovimiento: Record<EstadoMovimiento, { nombre: string; plura
   porConciliar: { nombre: 'Por conciliar', plural: 'Por conciliar', chip: 'bg-warn/10 text-warn-fg', punto: 'text-warn' },
   sugerencia: { nombre: 'Sugerencia por confirmar', plural: 'Sugerencias', chip: 'bg-sky/10 text-sky-fg', punto: 'text-sky' },
   aplicado: { nombre: 'Aplicado a factura', plural: 'Aplicados', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
-  cargo: { nombre: 'Cargo', plural: 'Cargos', chip: 'bg-white/[0.05] text-muted', punto: 'text-muted' },
+  cargo: { nombre: 'Cargo', plural: 'Cargos', chip: 'bg-tinte/[0.05] text-muted', punto: 'text-muted' },
 };
 
 /** Formatos y tamaño que acepta la importación */

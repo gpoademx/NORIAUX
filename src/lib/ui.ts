@@ -39,7 +39,7 @@ export function fillHeader(orden: string, cliente: string, showTag = true) {
   const tag = q('[data-order-tag]');
   tag.textContent = `Orden ${orden}`;
   tag.hidden = !showTag;
-  q('[data-client-name]').textContent = cliente;
+  q('[data-client-name]').textContent = cliente || 'Cliente por elegir';
 }
 
 let toastTimer: number | undefined;

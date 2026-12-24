@@ -1,19 +1,20 @@
 ---
 /**
  * Encabezado de Tesorería. En NORIA eran 11 pantallas sueltas; aquí se agrupan por lo que hace la persona:
- * - Pendientes: todo lo que espera una acción, de todas las pantallas.
- * - Salidas: lo que pagamos o movemos (órdenes por pagar, financiamientos, fondeos y liquidación a proveedores).
+ * (Pendientes de tesorería está congelada por el momento y no se muestra: ver pages/tesoreria/pendientes.astro.)
+ * - Salidas: lo que pagamos (órdenes por pagar, financiamientos y liquidación a proveedores).
  * - Entradas: lo que recibimos (control de ingresos, facturación CFDI, conciliación bancaria y el portal de clientes,
  *   desde donde el cliente reporta sus depósitos y ve su estado de cuenta).
- * - Efectivo y divisas.
- * - Saldos: saldos iniciales de cuentas y custodia (el dinero que ya estaba antes del sistema).
+ * - Divisas.
+ * - Saldos: saldos iniciales de cuentas (el dinero que ya estaba antes del sistema).
+ * Fondeos, efectivos, saldos a favor (custodia) y bancarizado están en el apartado Fondos (components/fondos/Pestanas.astro).
  * Cada sección muestra debajo sus pantallas como una segunda fila.
  */
 import EncabezadoPestanas, { type Pestana } from '../EncabezadoPestanas.astro';
 import { ancho } from '../directorio/estilos';
 
 interface Props {
-  /** slug de la pantalla activa: pendientes, pagos, financiamientos, fondeos, liquidacion, ingresos, facturacion, conciliacion, portal, efectivos, divisas, saldos, custodia */
+  /** slug de la pantalla activa: pagos, financiamientos, liquidacion, ingresos, facturacion, conciliacion, portal, divisas, saldos */
   actual: string;
   descripcion?: string;
 }
@@ -23,7 +24,6 @@ interface Seccion extends Pestana {
   pantallas: { slug: string; label: string }[];
 }
 const secciones: Seccion[] = [
-  { href: '/tesoreria/pendientes', label: 'Pendientes', icono: 'bell', texto: 'text-warn-fg', pantallas: [{ slug: 'pendientes', label: 'Pendientes' }] },
   {
     href: '/tesoreria/pagos',
     label: 'Salidas',
@@ -32,7 +32,6 @@ const secciones: Seccion[] = [
     pantallas: [
       { slug: 'pagos', label: 'Órdenes por pagar' },
       { slug: 'financiamientos', label: 'Financiamientos' },
-      { slug: 'fondeos', label: 'Fondeos' },
       { slug: 'liquidacion', label: 'Liquidación a proveedores' },
     ],
   },
@@ -49,24 +48,18 @@ const secciones: Seccion[] = [
     ],
   },
   {
-    href: '/tesoreria/efectivos',
-    label: 'Efectivo y divisas',
+    href: '/tesoreria/divisas',
+    label: 'Divisas',
     icono: 'cash',
     texto: 'text-s-caja',
-    pantallas: [
-      { slug: 'efectivos', label: 'Efectivos en proceso' },
-      { slug: 'divisas', label: 'Divisas' },
-    ],
+    pantallas: [{ slug: 'divisas', label: 'Divisas' }],
   },
   {
     href: '/tesoreria/saldos',
     label: 'Saldos',
     icono: 'piggy',
     texto: 'text-violet-fg',
-    pantallas: [
-      { slug: 'saldos', label: 'Saldos iniciales de cuentas' },
-      { slug: 'custodia', label: 'Custodia' },
-    ],
+    pantallas: [{ slug: 'saldos', label: 'Saldos iniciales de cuentas' }],
   },
 ];
 const seccion = secciones.find((s) => s.pantallas.some((p) => p.slug === actual)) ?? secciones[0];
@@ -85,8 +78,10 @@ const sub = seccion.pantallas.length > 1 ? seccion.pantallas : [];
             <a
               href={`/tesoreria/${p.slug}`}
               aria-current={p.slug === actual ? 'page' : undefined}
-              class="inline-flex h-8 items-center rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted no-underline transition hover:bg-white/[0.05] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=page]:bg-white/[0.08] aria-[current=page]:text-fg aria-[current=page]:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]"
+              class="relative isolate inline-flex h-8 items-center rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted no-underline transition hover:bg-tinte/[0.05] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=page]:text-fg"
             >
+              <!-- Pastilla de vidrio de la pantalla abierta: viaja a la nueva al cambiar de pantalla (ver global.css) -->
+              {p.slug === actual && <span aria-hidden="true" class="pastilla-vidrio pointer-events-none absolute inset-0 -z-10 rounded-md [view-transition-name:subpestana-activa]" />}
               {p.label}
             </a>
           </li>

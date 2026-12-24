@@ -1,95 +1,171 @@
+/* Hallmark · v2.0.0 · redesign: restyle · scope: app · theme: console (brand: NORIA blue replaces amber; ground tinted navy to keep NORIA identity) · seed: internal-treasury-payment-order-operations-0e2b·befea642·2026-12-23·r0
+   critique: grafito en tres escalones, líneas finas en lugar de sombras, Host Grotesk para texto y Atkinson Hyperlegible Mono para folios, CLABE, RFC y horas; el acento azul solo marca acción y selección.
+   waive: auroras del login (pedidas por la usuaria) · guion largo "—" como celda vacía en tablas · colores hex como dato elegido por el usuario (estrategias). */
 @import "tailwindcss";
+
+@font-face {
+  font-family: "Host Grotesk Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("/fonts/host-grotesk-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Host Grotesk Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("/fonts/host-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("/fonts/atkinson-hyperlegible-mono-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
 
 /* Desde tablet: el contenido ocupa exactamente la pantalla y nunca hace scroll la página;
    lo que no cabe hace scroll dentro de su propia caja. En celular la página hace scroll normal. */
 @custom-variant escritorio (@media (min-width: 48rem));
 
-/* Menú principal (Sidebar): desplegado con nombres en pantallas anchas (≥ 90rem = 1440 px) salvo que se oculte
-   (<html data-menu="oculto">, flechita junto al logo); riel de íconos en tablet, laptops o con el menú oculto.
+/* Menú principal (Sidebar): desde tablet es un riel de íconos que se despliega encima del contenido al pasar el
+   mouse (o al llegar con el teclado) y se vuelve a ocultar al salir. `menu`: desplegado; `riel`: en íconos.
+   El estado lo marca el propio menú con [data-menu-abierto] (ver Sidebar).
    `bajo`: pantallas de poca altura (laptops de 720–800 px), donde el menú se compacta para no desplazarse. */
 @custom-variant bajo (@media (max-height: 50rem));
 @custom-variant menu {
-  @media (width >= 90rem) {
-    &:where(html:not([data-menu='oculto']) *) {
+  @media (width >= 48rem) {
+    &:where([data-menu-abierto], [data-menu-abierto] *) {
       @slot;
     }
   }
 }
 @custom-variant riel {
-  @media (width >= 48rem) and (width < 90rem) {
-    @slot;
-  }
-  @media (width >= 90rem) {
-    &:where(html[data-menu='oculto'] *) {
+  @media (width >= 48rem) {
+    &:where(:not([data-menu-abierto], [data-menu-abierto] *)) {
       @slot;
     }
   }
 }
 
 @theme {
-  --font-sans: "Inter Variable", system-ui, sans-serif;
+  /* ---------- Tipografía (Hallmark · Console) ----------
+     Host Grotesk para lo que se lee; Atkinson Hyperlegible Mono para lo que el sistema registró
+     (folios, CLABE, RFC, horas): su cero con barra y su uno con cola evitan confusiones. */
+  --font-sans: "Host Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+  /* Tres pesos en todo el sistema: 400 texto, 500 etiquetas y controles, 600 títulos (nunca 700). */
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
 
-  /* Superficies */
-  --color-ink: #05070d;
-  --color-band: #080b14;
-  --color-rail: #070a12;
-  --color-panel-hi: #172135;
-  --color-panel: #111a2b;
-  --color-card: #131c2e;
-  --color-well: #0c1321;
-  --color-field: #0d1524;
-  --color-chip: #1f2a40;
+  /* ---------- Superficies: grafito en tres tonos, teñido hacia el azul de NORIA ----------
+     El fondo, un panel un tono arriba y el tono más hondo para campos y pozos. Sin brillos. */
+  --color-ink: oklch(18% 0.034 262);
+  --color-band: oklch(18% 0.034 262);
+  --color-rail: oklch(16.5% 0.032 262);
+  --color-panel: oklch(22.5% 0.04 262);
+  --color-card: oklch(23.5% 0.04 262);
+  --color-panel-hi: oklch(26% 0.045 262);
+  --color-well: oklch(16% 0.032 262);
+  --color-field: oklch(16% 0.032 262);
+  --color-chip: oklch(29.5% 0.045 262);
 
-  /* Bordes */
-  --color-line: #26324a;
-  --color-line-soft: #1e283b;
-  --color-line-strong: #36445f;
-  --color-line-open: #3a4d73;
+  /* Líneas finas: los paneles se cortan de una misma superficie */
+  --color-line: oklch(34% 0.045 262);
+  --color-line-soft: oklch(29.5% 0.042 262);
+  --color-line-strong: oklch(42% 0.05 262);
+  --color-line-open: oklch(49% 0.08 262);
 
   /* Texto */
-  --color-fg: #f5f7fb;
-  --color-fg-2: #d3dae7;
-  --color-muted: #9ba7bd;
+  --color-fg: oklch(96% 0.008 262);
+  --color-fg-2: oklch(86% 0.022 262);
+  --color-muted: oklch(75% 0.032 262);
 
-  /* Marca y estados */
-  /* Botón principal: el texto blanco cumple 4.5:1 (WCAG AA) en reposo y al pasar el mouse */
-  --color-brand: #2b64f2;
-  --color-brand-hover: #2459e0;
-  --color-brand-ring: #6b9bff;
-  --color-brand-soft: #7fa8ff;
-  --color-brand-tint: #121d38;
-  --color-step: #4a5670;
-  --color-ok: #3fa36b;
-  --color-ok-bg: #12301f;
-  --color-ok-fg: #8be5ae;
-  --color-ok-strong: #2b7f4f;
-  --color-ok-tint: #143523;
-  --color-danger: #f87171;
-  --color-danger-fg: #fca5a5;
-  --color-info-bg: #16233b;
-  --color-info-line: #34466a;
+  /* Marca (azul de NORIA): la acción principal, la selección y el foco; nada más */
+  --color-brand: oklch(54% 0.2 264);
+  --color-brand-hover: oklch(49% 0.2 264);
+  --color-brand-ring: oklch(70% 0.16 262);
+  --color-brand-soft: oklch(77% 0.12 258);
+  --color-brand-tint: oklch(30% 0.075 262);
+  --color-step: oklch(47% 0.02 255);
+
+  /* Estados: verde = listo, ámbar = pendiente, rojo = error; siempre con texto o ícono, nunca solo el color */
+  --color-ok: oklch(68% 0.15 150);
+  --color-ok-bg: oklch(25% 0.035 150);
+  --color-ok-fg: oklch(82% 0.13 150);
+  --color-ok-strong: oklch(50% 0.13 150);
+  --color-ok-tint: oklch(27% 0.04 150);
+  --color-danger: oklch(70% 0.17 25);
+  --color-danger-fg: oklch(78% 0.12 25);
+  --color-danger-bg: oklch(25% 0.045 25);
+  --color-info-bg: oklch(24% 0.03 258);
+  --color-info-line: oklch(38% 0.05 258);
 
   /* Significados fijos en Dispersiones: ámbar = pendiente, cielo = retorno (editable), violeta = utilidad (fija) */
-  --color-warn: #f5a524;
-  --color-warn-bg: #3a2a0c;
-  --color-warn-fg: #fcd34d;
-  --color-sky: #38bdf8;
-  --color-sky-bg: #0c2d44;
-  --color-sky-fg: #7dd3fc;
-  --color-violet-bg: #2a2150;
-  --color-violet-line: #6d5bd0;
-  --color-violet-fg: #c4b5fd;
+  --color-warn: oklch(79% 0.15 75);
+  --color-warn-bg: oklch(26% 0.05 75);
+  --color-warn-fg: oklch(86% 0.13 85);
+  --color-sky: oklch(75% 0.12 235);
+  --color-sky-bg: oklch(26% 0.05 235);
+  --color-sky-fg: oklch(84% 0.09 230);
+  --color-violet-bg: oklch(27% 0.06 290);
+  --color-violet-line: oklch(60% 0.15 290);
+  --color-violet-fg: oklch(84% 0.08 290);
 
-  /* Estrategias */
-  --color-s-transferencia: #38bdf8;
-  --color-s-efectivo: #4ade80;
-  --color-s-sindicato: #c084fc;
-  --color-s-caja: #fb923c;
-  --color-s-eleven: #22d3ee;
-  --color-s-sofom: #facc15;
-  --color-s-sincruce: #f472b6;
-  --color-s-scp: #818cf8;
-  --color-s-sobrenomina: #2dd4bf;
+  /* Estrategias (categorías en gráficas y etiquetas: cada una con su nombre al lado) */
+  --color-s-transferencia: oklch(78% 0.12 230);
+  --color-s-efectivo: oklch(80% 0.17 150);
+  --color-s-sindicato: oklch(74% 0.16 305);
+  --color-s-caja: oklch(75% 0.16 55);
+  --color-s-eleven: oklch(80% 0.12 200);
+  --color-s-sofom: oklch(86% 0.16 95);
+  --color-s-sincruce: oklch(73% 0.17 350);
+  --color-s-scp: oklch(68% 0.14 275);
+  --color-s-sobrenomina: oklch(79% 0.13 180);
+
+  /* Colores que antes iban escritos a mano en las pantallas */
+  --color-s-otros: oklch(50% 0.03 260);
+  --color-violet-claro: oklch(79% 0.12 300);
+  --color-punto: oklch(100% 0 0 / 0.08);
+  --color-sombra: oklch(9% 0.03 262);   /* sombra azul marino, nunca negra */
+  --color-brillo: oklch(100% 0 0);      /* reflejo de luz en el borde superior */
+  --color-tinte: oklch(100% 0 0);       /* tintes sutiles de hover y fondos (blanco de noche, azul marino de día) */
+
+  /* ---------- Forma: 6 px en controles, 10 px en paneles, 12 px en ventanas (concéntricos) ---------- */
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+
+  /* Sin sombras flotantes en oscuro: la profundidad es el tono más claro y una línea fina */
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+
+  /* Movimiento: micro 120 ms, corto 220 ms, largo 420 ms; llega desacelerando */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* ---------- Movimiento ---------- */
   --ease-salida: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -105,9 +181,9 @@
   --animate-flash: flash 0.7s ease-out;                  /* un valor cambió */
   --animate-toast: toast 0.3s var(--ease-salida) both;
   --animate-marcha: marcha 0.7s linear infinite;         /* línea punteada que "fluye" */
-  --animate-latido: latido 1.8s ease-in-out infinite;    /* algo listo para continuar */
-  --animate-campana: campana 4s ease-in-out infinite;    /* hay notificaciones sin leer: se balancea y descansa */
-  --animate-aviso: aviso 2s ease-out infinite;           /* onda que sale del contador de la campana */
+  --animate-latido: latido 1.8s ease-in-out 3;    /* algo listo para continuar */
+  --animate-campana: campana 4s ease-in-out 2;    /* hay notificaciones sin leer: se balancea y descansa */
+  --animate-aviso: aviso 2s ease-out 3;           /* onda que sale del contador de la campana */
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(10px); }
@@ -139,15 +215,15 @@
     75% { transform: translateX(-2px); }
   }
   @keyframes flash {
-    0% { background-color: rgb(106 162 255 / 0.28); }
+    0% { background-color: color-mix(in oklab, var(--color-brand) 28%, transparent); }
     100% { background-color: transparent; }
   }
   @keyframes marcha {
     to { stroke-dashoffset: -26; } /* 26 = largo de un guion + su espacio (stroke-dasharray 7 6, ×2) */
   }
   @keyframes latido {
-    0%, 100% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0.45); }
-    50% { box-shadow: 0 0 0 8px rgb(74 222 128 / 0); }
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-ok) 45%, transparent); }
+    50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--color-ok) 0%, transparent); }
   }
   @keyframes campana {
     0%, 14%, 100% { transform: none; }
@@ -158,8 +234,8 @@
     10% { transform: rotate(3deg); }
   }
   @keyframes aviso {
-    0% { box-shadow: 0 0 0 0 rgb(91 147 255 / 0.6); }
-    70%, 100% { box-shadow: 0 0 0 7px rgb(91 147 255 / 0); }
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand-ring) 60%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-brand-ring) 0%, transparent); }
   }
   @keyframes toast {
     from { opacity: 0; transform: translateY(6px); }
@@ -167,22 +243,620 @@
   }
 }
 
-/* Fondo: un brillo muy tenue de la marca arriba a la derecha (da profundidad sin distraer). */
-body {
+
+/* ---------- Acabado (ui-ux-pro-max): profundidad suave en azul marino ----------
+   Fondo con un velo azul arriba, tarjetas con luz en el borde superior y una sombra corta,
+   botones azules con relieve, campos hundidos, selección y barras de desplazamiento a juego.
+   Va en capas base/components para que cualquier clase utilitaria de la pantalla siga mandando. */
+@layer base {
+  body {
+    background-image: radial-gradient(120% 65% at 50% -12%, color-mix(in oklab, var(--color-brand) 13%, var(--color-ink)) 0%, var(--color-ink) 62%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand) 45%, transparent);
+    color: var(--color-fg);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  :is(h1, h2, h3) {
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+}
+@layer components {
+  :is(.rounded-xl, .rounded-2xl):is(.bg-panel, .bg-card) {
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-brillo) 2.5%, transparent), transparent 45%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-brillo) 5%, transparent),
+      0 1px 2px color-mix(in oklab, var(--color-sombra) 40%, transparent),
+      0 10px 28px -14px color-mix(in oklab, var(--color-sombra) 70%, transparent);
+  }
+  :is(button, a, label).bg-brand {
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-brillo) 11%, transparent), transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-brillo) 20%, transparent),
+      0 1px 2px color-mix(in oklab, var(--color-sombra) 60%, transparent);
+  }
+  :is(input, select, textarea):is(.bg-field, .bg-well) {
+    box-shadow: inset 0 1px 2px color-mix(in oklab, var(--color-sombra) 45%, transparent);
+  }
+}
+
+/* Cajas del contenido con un poco de transparencia: dejan asomar el fondo y sus partículas (components/Particulas.astro).
+   Se cambia el color de la superficie solo dentro del contenido; ventanas, menús emergentes y paneles flotantes
+   (dialog, popover, sombra grande) siguen opacos para leerse sobre lo que tapan. --panel-solido guarda el color
+   original de cada tema. Para ajustar la transparencia, cambiar el 70 %. */
+html {
+  --panel-solido: var(--color-panel);
+  --card-solido: var(--color-card);
+}
+#contenido {
+  --color-panel: color-mix(in oklab, var(--panel-solido) 70%, transparent);
+  --color-card: color-mix(in oklab, var(--card-solido) 70%, transparent);
+}
+#contenido :is(dialog, [popover], .shadow-2xl) {
+  --color-panel: var(--panel-solido);
+  --color-card: var(--card-solido);
+}
+
+/* Tarjetas, filas y kanban reaccionan al pasar el mouse (solo con mouse; nada se mueve con "reducir movimiento").
+   - Tarjetas (cuadrícula y kanban): se levantan y crecen apenas, el borde toma el azul de la marca y brillan.
+   - Filas de lista: sin crecer (son muchas); una barra azul a la izquierda y un tinte suave.
+   - En todas, una luz pequeña y tenue sigue al mouse por dentro (--mx / --my, los pone lib/animaciones.ts).
+   El gancho común es li:is([data-id], [data-codigo]) > [data-ver] (el botón que abre el detalle) y los contenedores de cada vista. */
+:where(#contenido) :is(li:is([data-id], [data-codigo]) > [data-ver], [data-tarjetas] > li > :is(a, button), [data-kanban] li > :is(a, button), [data-filas] > li > :is(a, button)) {
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease-out,
+    box-shadow 220ms ease-out,
+    background-color 200ms ease-out;
+}
+:where(#contenido) :is(li:is([data-id], [data-codigo]) > [data-ver], [data-tarjetas] > li > :is(a, button), [data-kanban] li > :is(a, button), [data-filas] > li > :is(a, button))::after {
+  /* Luz tenue y pequeña que sigue al mouse por dentro (--mx / --my, los pone lib/animaciones.ts) */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--color-brand) 7%, transparent), transparent 70%);
+  transition: opacity 220ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(#contenido) :is(li:is([data-id], [data-codigo]) > [data-ver], [data-tarjetas] > li > :is(a, button), [data-kanban] li > :is(a, button), [data-filas] > li > :is(a, button)):hover::after {
+    opacity: 1;
+  }
+  /* Tarjetas: con borde y esquinas redondeadas */
+  :where(#contenido) :is(li:is([data-id], [data-codigo]) > [data-ver], [data-tarjetas] > li > :is(a, button), [data-kanban] li > :is(a, button)):is(.rounded-xl, .rounded-lg, .rounded-2xl):is(.border):hover {
+    transform: translateY(-3px) scale(1.015);
+    border-color: color-mix(in oklab, var(--color-brand-ring) 60%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-brand-ring) 18%, transparent),
+      0 14px 32px -14px color-mix(in oklab, var(--color-brand) 45%, transparent),
+      0 4px 10px -4px color-mix(in oklab, var(--color-sombra) 50%, transparent);
+  }
+  /* Kanban: crece desde arriba, sin subir, para no meterse bajo el título de la columna */
+  :where(#contenido) [data-kanban] :is(li:is([data-id], [data-codigo]) > [data-ver], li > :is(a, button)):is(.rounded-xl, .rounded-lg, .rounded-2xl):is(.border):hover {
+    transform-origin: top center;
+    transform: scale(1.02);
+  }
+  /* Filas: barra azul a la izquierda y tinte suave, sin moverse */
+  :where(#contenido) :is(li:is([data-id], [data-codigo]) > [data-ver], [data-filas] > li > :is(a, button)):not(.border):hover {
+    background-color: color-mix(in oklab, var(--color-brand) 6%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-brand-ring);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(#contenido) :is(li:is([data-id], [data-codigo]) > [data-ver], [data-tarjetas] > li > :is(a, button), [data-kanban] li > :is(a, button)):hover {
+    transform: none !important;
+  }
+}
+
+/* Todo el sistema reacciona al mouse (solo con mouse fino; con "reducir movimiento" no se desplaza nada):
+   - Cajas (tarjetas de contenido con borde): el borde toma un tono azul y una luz pequeña y tenue sigue al mouse.
+     La luz va en el fondo de la propia caja (no en una capa encima), así no se mueve con el scroll interno.
+   - Renglones de cualquier lista o tabla: un tinte azul suave (sin moverse; son muchos).
+   - Botones y enlaces con borde o azules: suben 1 px y el borde toma el azul de la marca.
+   --mx / --my (posición del mouse dentro del elemento) los pone lib/animaciones.ts. */
+@property --luz {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+:where(#contenido) :is(.rounded-xl, .rounded-2xl):is(.border):is(.bg-panel, .bg-card):not(dialog, [popover]) {
   background-image:
-    radial-gradient(56rem 28rem at 100% -8%, rgb(47 107 255 / 0.09), transparent 65%),
-    radial-gradient(40rem 22rem at 0% 108%, rgb(34 211 238 / 0.04), transparent 60%);
-  background-attachment: fixed;
+    radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--color-brand) calc(var(--luz) * 5%), transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--color-brillo) 2.5%, transparent), transparent 45%);
+  transition:
+    --luz 260ms ease-out,
+    border-color 220ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease-out;
+}
+:where(#contenido) :is(ul, ol, tbody)[class*='divide-'] > :is(li, tr),
+:where(#contenido) tbody > tr {
+  transition: background-color 180ms ease-out;
+}
+:where(#contenido) :is(ul, ol)[class*='divide-'] > li:not([class^='px-'], [class*=' px-'], [class^='p-'], [class*=' p-']) {
+  position: relative;
+  isolation: isolate;
+}
+:where(#contenido) :is(ul, ol)[class*='divide-'] > li:not([class^='px-'], [class*=' px-'], [class^='p-'], [class*=' p-'])::before {
+  /* Renglones sin margen propio: el tinte se extiende un poco a los lados para no pegarse al texto */
+  content: '';
+  position: absolute;
+  inset: 0 -0.5rem;
+  z-index: -1;
+  border-radius: 0.5rem;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-brand) 7%, transparent);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+:where(#contenido) :is(a, button):is(.border, .bg-brand):not(:disabled, [aria-disabled='true'], [role='tab'], li > [data-ver], [data-tarjetas] > li > *, [data-kanban] li > *, [data-filas] > li > *) {
+  transition-property: color, background-color, border-color, box-shadow, translate, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(#contenido) :is(.rounded-xl, .rounded-2xl):is(.border):is(.bg-panel, .bg-card):not(dialog, [popover]):hover {
+    --luz: 1;
+    border-color: color-mix(in oklab, var(--color-brand-ring) 32%, var(--color-line));
+  }
+  :where(#contenido) :is(ul, ol)[class*='divide-'] > li:is([class^='px-'], [class*=' px-'], [class^='p-'], [class*=' p-']):not(:has(> :is(a, button)[data-ver], > [data-ver])):hover,
+  :where(#contenido) tbody > tr:hover {
+    background-color: color-mix(in oklab, var(--color-brand) 6%, transparent);
+  }
+  :where(#contenido) :is(ul, ol)[class*='divide-'] > li:not([class^='px-'], [class*=' px-'], [class^='p-'], [class*=' p-']):hover::before {
+    opacity: 1;
+  }
+  :where(#contenido) tbody > tr:hover > :first-child {
+    box-shadow: inset 3px 0 0 var(--color-brand-ring);
+  }
+  :where(#contenido) :is(a, button):is(.border, .bg-brand):not(:disabled, [aria-disabled='true'], [role='tab'], li > [data-ver], [data-tarjetas] > li > *, [data-kanban] li > *, [data-filas] > li > *):hover {
+    translate: 0 -1px;
+  }
+  :where(#contenido) :is(a, button).border:not(.bg-brand, :disabled, [aria-disabled='true'], [role='tab'], li > [data-ver], [data-tarjetas] > li > *, [data-kanban] li > *, [data-filas] > li > *):hover {
+    border-color: color-mix(in oklab, var(--color-brand-ring) 55%, var(--color-line));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(#contenido) :is(a, button):hover {
+    translate: none !important;
+  }
+}
+
+/* ---------- Directorio en solo consulta (ejecutivo) ----------
+   Las pantallas de edición (cliente, empresa, proveedor, sindicato, comisionista) se ven igual, pero sin acciones.
+   Los campos los bloquea soloConsulta() de lib/directorio.ts. */
+html[data-rol='ejecutivo'] [data-solo-lectura] :is(
+    [data-guardar], [data-unificar], [data-sucio], [data-form-guardar], [data-nuevo-socio], [data-agregar-cuenta],
+    [data-quitar-socio], [data-quitar-cuenta], [data-vincular], [data-desvincular], [data-quitar-doc], [data-autorizar],
+    [data-quitar-tr], [data-quitar-com], [data-agregar-com], [data-buscar-com], [data-buscar-tr], [data-csf],
+    label:has(> input[type='file']), div:has(> label > [data-csf]), [data-solo-edicion]
+  ) {
+  display: none !important;
+}
+html[data-rol='ejecutivo'] [data-solo-lectura] :is(input, textarea, select):is([data-bloqueado]) {
+  cursor: default;
+}
+html[data-rol='ejecutivo'] [data-solo-lectura] :is(input, textarea):read-only:focus {
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* ---------- Tema DÍA (botón Día/Noche en el menú; ver components/TemaDiaNoche.astro) ----------
+   Misma identidad: azul de NORIA, superficies blancas azuladas y texto azul marino.
+   Los estados y las estrategias se oscurecen para leerse sobre blanco (contraste ≥ 4.5:1). */
+html[data-tema='dia'] {
+  color-scheme: light;
+  --color-ink: oklch(97% 0.008 262);
+  --color-band: oklch(97% 0.008 262);
+  --color-rail: oklch(95.5% 0.013 262);
+  --color-panel: oklch(100% 0 0);
+  --color-card: oklch(99.2% 0.003 262);
+  --color-panel-hi: oklch(96.5% 0.01 262);
+  --color-well: oklch(96.8% 0.009 262);
+  --color-field: oklch(100% 0 0);
+  --color-chip: oklch(93% 0.016 262);
+  --color-line: oklch(89% 0.016 262);
+  --color-line-soft: oklch(92.5% 0.012 262);
+  --color-line-strong: oklch(82% 0.022 262);
+  --color-line-open: oklch(68% 0.07 262);
+  --color-fg: oklch(23% 0.045 262);
+  --color-fg-2: oklch(36% 0.04 262);
+  --color-muted: oklch(48% 0.035 262);
+  --color-brand-ring: oklch(58% 0.18 262);
+  --color-brand-soft: oklch(48% 0.19 264);
+  --color-brand-tint: oklch(94% 0.035 262);
+  --color-step: oklch(80% 0.02 255);
+  --color-ok: oklch(56% 0.14 150);
+  --color-ok-bg: oklch(95% 0.04 150);
+  --color-ok-fg: oklch(42% 0.12 150);
+  --color-ok-tint: oklch(96% 0.03 150);
+  --color-danger: oklch(56% 0.19 25);
+  --color-danger-fg: oklch(48% 0.17 25);
+  --color-danger-bg: oklch(95.5% 0.03 25);
+  --color-info-bg: oklch(95.5% 0.025 258);
+  --color-info-line: oklch(84% 0.05 258);
+  --color-warn: oklch(66% 0.15 70);
+  --color-warn-bg: oklch(95.5% 0.05 85);
+  --color-warn-fg: oklch(46% 0.11 65);
+  --color-sky: oklch(58% 0.13 235);
+  --color-sky-bg: oklch(95.5% 0.03 235);
+  --color-sky-fg: oklch(45% 0.11 235);
+  --color-violet-bg: oklch(95.5% 0.035 290);
+  --color-violet-line: oklch(62% 0.15 290);
+  --color-violet-fg: oklch(45% 0.15 290);
+  --color-s-transferencia: oklch(50% 0.13 235);
+  --color-s-efectivo: oklch(48% 0.13 150);
+  --color-s-sindicato: oklch(48% 0.17 305);
+  --color-s-caja: oklch(52% 0.15 55);
+  --color-s-eleven: oklch(48% 0.1 200);
+  --color-s-sofom: oklch(50% 0.11 85);
+  --color-s-sincruce: oklch(50% 0.18 350);
+  --color-s-scp: oklch(48% 0.16 275);
+  --color-s-sobrenomina: oklch(47% 0.1 180);
+  --color-violet-claro: oklch(48% 0.15 300);
+  --color-punto: oklch(30% 0.05 262 / 0.1);
+  --color-sombra: oklch(45% 0.06 262);
+  --color-tinte: oklch(30% 0.06 262);
+}
+/* El cuerpo y los campos usan scheme-dark: de día, calendario, barras y casillas del sistema en claro. */
+html[data-tema='dia'] .scheme-dark {
+  color-scheme: light;
+}
+/* De día el velo de la marca arriba es más tenue. */
+html[data-tema='dia'] body {
+  background-image: radial-gradient(120% 65% at 50% -12%, color-mix(in oklab, var(--color-brand) 6%, var(--color-ink)) 0%, var(--color-ink) 62%);
 }
 
 /* Transición entre pasos (navegadores que la soportan): la barra lateral, el encabezado y los
    pasos se quedan quietos; solo el contenido cambia con un desvanecido. */
 @view-transition {
   navigation: auto;
+  types: navegar;
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.22s;
+}
+/* El contenido nuevo llega enfocándose (de un leve desenfoque a nítido), como en la referencia Larder. */
+html:active-view-transition-type(navegar)::view-transition-new(root) {
+  animation: 0.32s var(--ease-out) both contenido-entra;
+}
+@keyframes contenido-entra {
+  from { opacity: 0; filter: blur(4px); }
+}
+
+/* Menú principal al abrirse, cerrarse o cambiar de opción (referencia: Larder).
+   - El ancho se cierra o abre sin estirar el dibujo: cada estado se recorta, no se deforma.
+   - Los nombres se desvanecen con un leve desenfoque al cerrar; al abrir llegan enfocándose.
+   - La píldora de la opción activa viaja deslizándose a la nueva opción y toma su tamaño. */
+::view-transition-group(menu-lateral) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(menu-lateral) {
+  overflow: clip;
+}
+::view-transition-old(menu-lateral),
+::view-transition-new(menu-lateral) {
+  inline-size: auto;
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-old(menu-lateral) {
+  animation: 0.18s var(--ease-in) both menu-sale;
+}
+::view-transition-new(menu-lateral) {
+  animation: 0.3s 0.06s var(--ease-out) both menu-entra;
+}
+@keyframes menu-sale {
+  to { opacity: 0; filter: blur(3px); }
+}
+@keyframes menu-entra {
+  from { opacity: 0; filter: blur(3px); }
+}
+/* Cambio Día / Noche: la página entera cambia de color con un fundido lento; el botón queda vivo encima
+   (sus pixeles y su perilla se animan solos, ver components/TemaDiaNoche.astro). */
+html:active-view-transition-type(tema)::view-transition-group(*) {
+  animation-duration: 0.5s;
+}
+html:active-view-transition-type(tema)::view-transition-old(*) {
+  animation: 0.5s var(--ease-in-out) both tema-sale;
+}
+html:active-view-transition-type(tema)::view-transition-new(*) {
+  animation: 0.5s var(--ease-in-out) both tema-entra;
+}
+@keyframes tema-sale {
+  to { opacity: 0; }
+}
+@keyframes tema-entra {
+  from { opacity: 0; }
+}
+html:active-view-transition-type(tema)::view-transition-group(tema-boton) {
+  animation: none;
+}
+html:active-view-transition-type(tema)::view-transition-old(tema-boton) {
+  display: none;
+}
+html:active-view-transition-type(tema)::view-transition-new(tema-boton) {
+  animation: none;
+}
+
+/* Al abrir o cerrar el menú con la flechita, el contenido se recorre como una sola pieza. */
+.vt-contenido {
+  view-transition-name: contenido;
+}
+::view-transition-group(contenido) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(contenido) {
+  overflow: clip;
+}
+::view-transition-old(contenido) {
+  display: none;
+}
+::view-transition-new(contenido) {
+  inline-size: auto;
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+  animation: none;
+}
+::view-transition-group(menu-activo) {
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.3, 1.25, 0.5, 1); /* llega con un rebote mínimo */
+}
+::view-transition-old(menu-activo),
+::view-transition-new(menu-activo) {
+  inline-size: 100%;
+  block-size: 100%;
+  animation-duration: 0.2s;
+}
+
+
+/* Logo de NORIA al abrir o cerrar el menú (transición de vista, en la misma página o al cambiar de pantalla):
+   el isotipo (la "o" de noria) viaja girando como rueda entre el logo completo y el riel de íconos;
+   las letras se encogen hacia él al cerrar y salen de él al abrir. */
+/* Logo en dos piezas (components/LogoNoria.astro): medidas proporcionales al alto --h. */
+@layer components {
+  .logo-noria {
+    display: block;
+    height: var(--h);
+    width: calc(var(--h) * 2.9322);
+  }
+}
+.logo-letras {
+  position: absolute;
+  inset: 0;
+  /* las letras toman el color del texto; el hueco circular es donde va el isotipo, encima como pieza aparte */
+  background: var(--color-fg);
+  mask-image:
+    radial-gradient(circle at 38.44% 61.58%, transparent calc(var(--h) * 0.345), #000 calc(var(--h) * 0.345 + 0.5px)),
+    url('/noria-logo.png');
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+.logo-isotipo {
+  position: absolute;
+  left: calc(var(--h) * 0.756);
+  top: calc(var(--h) * 0.244);
+  width: calc(var(--h) * 0.7375);
+  height: calc(var(--h) * 0.7375);
+}
+::view-transition-group(noria-isotipo) {
+  animation-duration: 0.55s;
+  animation-timing-function: var(--ease-out);
+}
+/* El giro solo al abrir o cerrar el menú con la flechita (tipo "menu"); al cambiar de pantalla el isotipo no gira. */
+html:active-view-transition-type(menu)::view-transition-old(noria-isotipo) {
+  animation: none;
+  opacity: 0;
+}
+html:active-view-transition-type(menu)::view-transition-new(noria-isotipo) {
+  animation: noria-giro 0.55s var(--ease-out) both;
+}
+::view-transition-old(noria-letras) {
+  transform-origin: 38% 62%;
+  animation: noria-letras-salen 0.3s var(--ease-in) both;
+}
+::view-transition-new(noria-letras) {
+  transform-origin: 38% 62%;
+  animation: noria-letras-entran 0.4s 0.12s var(--ease-out) both;
+}
+@keyframes noria-giro {
+  from { rotate: -240deg; }
+}
+
+/* ---------- Indicadores de selección: pestañas, filtros y selector de vista ----------
+   Vidrio: tinte translúcido, filo claro arriba y sombra corta. Se deslizan de la opción anterior a la nueva:
+   - Pestañas que cambian de pantalla (Directorio, Tesorería…): la marca viaja durante el cambio de pantalla
+     (view-transition-name pestana-activa / subpestana-activa). No retrasa el clic.
+   - Filtros, selector de vista y pestañas dentro de una pantalla: lib/indicadores.ts (Motion). Sin JavaScript se
+     ve el estilo normal de cada opción marcada. */
+.pestana-activa {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, white 9%, transparent), transparent 55%),
+    color-mix(in oklab, currentColor 16%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
+}
+.pastilla-vidrio {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, white 10%, transparent), transparent 60%),
+    color-mix(in oklab, var(--color-tinte) 9%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-strong),
+    inset 0 1px 0 color-mix(in oklab, white 16%, transparent),
+    0 2px 8px -3px color-mix(in oklab, var(--color-sombra) 55%, transparent);
+}
+::view-transition-group(pestana-activa),
+::view-transition-group(subpestana-activa) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* El color de la marca cambia de una pestaña a otra con un cruce suave mientras viaja */
+::view-transition-old(pestana-activa),
+::view-transition-new(pestana-activa),
+::view-transition-old(subpestana-activa),
+::view-transition-new(subpestana-activa) {
+  animation-duration: 0.38s;
+  height: 100%;
+}
+
+/* Motor de indicadores (lib/indicadores.ts): el grupo lleva una sola pastilla que se mueve entre sus opciones */
+.ind-grupo {
+  position: relative;
+  isolation: isolate;
+}
+.ind-pastilla {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: -1;
+  pointer-events: none;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+/* Destello de vidrio que cruza la pastilla mientras se desliza */
+.ind-pastilla > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in oklab, white 26%, transparent) 50%, transparent 70%);
+  opacity: 0;
+}
+/* Con la pastilla puesta, la opción marcada ya no pinta su propio fondo ni subrayado (los lleva la pastilla) */
+.ind-grupo > .ind-item:has(:checked),
+.ind-grupo > .ind-item[aria-selected='true'] {
+  background-color: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+
+/* Al desplegarse el menú, los nombres y el logo completo llegan con un leve desvanecido */
+@media (width >= 48rem) {
+  nav[data-menu-abierto] :is(.menu\:block, .menu\:inline) {
+    animation: menu-nombres 0.22s 0.04s var(--ease-out) both;
+  }
+}
+@keyframes menu-nombres {
+  from { opacity: 0; translate: -4px 0; }
+}
+@keyframes noria-letras-salen {
+  to { opacity: 0; scale: 0.55; filter: blur(2px); }
+}
+@keyframes noria-letras-entran {
+  from { opacity: 0; scale: 0.55; filter: blur(2px); }
+}
+
+/* Carga de archivos (lib/subida.ts): la miniatura recorre el campo dentro de un "bulto" del mismo contorno. */
+.subida-viajero {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.75rem;
+  translate: 0 -50%;
+  transition: left 0.14s linear;
+}
+.subida-bulto {
+  inset: 0;
+}
+label[data-subiendo] > :not([data-subida], input) {
+  visibility: hidden;
+}
+.subida-hoja {
+  width: 1.625rem;
+  height: 2.125rem;
+}
+
+
+/* ---------- Íconos del menú: cada uno se anima a su manera al dar clic (Sidebar pone data-anim en el enlace) ---------- */
+.icono-menu * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+a[data-anim] .icono-menu .a-techo { animation: ic-techo 0.42s var(--ease-rebote); transform-origin: 50% 100%; }
+a[data-anim] .icono-menu .a-pesos { animation: ic-girar-y 0.45s var(--ease-out); }
+a[data-anim] .icono-menu .a-arena { animation: ic-voltear 0.5s var(--ease-in-out); }
+a[data-anim] .icono-menu .a-columna { animation: ic-crecer 0.4s var(--ease-rebote) both; transform-origin: 50% 100%; }
+a[data-anim] .icono-menu .a-persona { animation: ic-brinco 0.42s var(--ease-rebote); }
+a[data-anim] .icono-menu .a-ruta { stroke-dasharray: 1; animation: ic-dibujar 0.5s var(--ease-out) both; }
+a[data-anim] .icono-menu .a-bandera { animation: ic-ondear 0.5s var(--ease-out); transform-origin: 0% 100%; }
+a[data-anim] .icono-menu .a-alerta { animation: ic-sacudir 0.45s var(--ease-out); transform-origin: 50% 90%; }
+a[data-anim] .icono-menu .a-barra { animation: ic-crecer 0.42s var(--ease-rebote) both; transform-origin: 50% 100%; }
+a[data-anim] .icono-menu .a-lupa { animation: ic-revisar 0.5s var(--ease-in-out); }
+a[data-anim] .icono-menu .a-manecillas { animation: ic-vuelta 0.5s var(--ease-in-out); transform-box: view-box; transform-origin: 12px 12px; }
+a[data-anim] .icono-menu .a-llave { animation: ic-llave 0.45s var(--ease-in-out); transform-origin: 33% 64%; }
+a[data-anim] .icono-menu .a-libro { animation: ic-acomodar 0.45s var(--ease-rebote); transform-origin: 50% 100%; }
+a[data-anim] .icono-menu .a-engrane { animation: ic-engrane 0.5s var(--ease-out); }
+a[data-anim] .icono-menu .a-2 { animation-delay: 0.05s; }
+a[data-anim] .icono-menu .a-3 { animation-delay: 0.1s; }
+a[data-anim] .icono-menu .a-4 { animation-delay: 0.15s; }
+@keyframes ic-techo { 40% { translate: 0 -2.5px; } }
+@keyframes ic-girar-y { from { rotate: y 0deg; } to { rotate: y 360deg; } }
+@keyframes ic-voltear { to { rotate: 180deg; } }
+@keyframes ic-crecer { from { scale: 1 0.1; } }
+@keyframes ic-brinco { 40% { translate: 0 -2.5px; scale: 1.08; } }
+@keyframes ic-dibujar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ic-ondear { 30% { rotate: -12deg; } 65% { rotate: 6deg; } }
+@keyframes ic-sacudir { 20% { rotate: -9deg; } 40% { rotate: 8deg; } 60% { rotate: -5deg; } 80% { rotate: 3deg; } }
+@keyframes ic-revisar { 30% { translate: -2.5px -1.5px; } 65% { translate: 1px -3px; } }
+@keyframes ic-vuelta { from { rotate: 0deg; } to { rotate: -360deg; } }
+@keyframes ic-llave { 45% { rotate: 35deg; } }
+@keyframes ic-acomodar { 50% { rotate: -14deg; } }
+@keyframes ic-engrane { to { rotate: 90deg; } }
+
+
+/* Inicio · caja "Nueva orden" del ejecutivo: una luz azul recorre el contorno sin parar y el "+" respira.
+   (Con "reducir movimiento" se queda quieta: ver la regla prefers-reduced-motion.) */
+@property --giro-borde {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.caja-nueva {
+  position: relative;
+  isolation: isolate;
+}
+.caja-nueva::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--giro-borde),
+    transparent 0 52%,
+    color-mix(in oklab, var(--color-brand-ring) 30%, transparent) 68%,
+    var(--color-brand-ring) 84%,
+    color-mix(in oklab, var(--color-brillo) 85%, var(--color-brand-ring)) 88%,
+    transparent 95%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: giro-borde 5s linear infinite;
+  pointer-events: none;
+}
+@keyframes giro-borde {
+  to { --giro-borde: 360deg; }
+}
+.caja-nueva-icono {
+  animation: respira 2.6s var(--ease-in-out) infinite;
+}
+@keyframes respira {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-brand) 0%, transparent); }
 }
 
 /* Área de clic más grande que lo que se ve (WCAG 2.5.8: mínimo 24 × 24 px), sin mover el diseño.
@@ -276,7 +950,7 @@ table.tabla-apilable[data-apilada] :is(td, th[scope='row']):not(.hidden) > * {
 }
 
 /* Pantalla cargada dentro de un drawer (src/lib/drawerPagina.ts): sin menú principal y con el fondo del drawer */
-html[data-embebido] nav[aria-label='Navegación principal'] {
+html[data-embebido] :is(nav[aria-label='Navegación principal'], [data-lugar-menu]) {
   display: none;
 }
 html[data-embebido] body {

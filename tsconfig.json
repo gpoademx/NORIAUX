@@ -1,5 +1,12 @@
 {
-  "extends": "astro/tsconfigs/strict",
+  // TypeScript en su modo más exigente (strictest de Astro).
+  "extends": "astro/tsconfigs/strictest",
+  "compilerOptions": {
+    // Excepción: obligaría a marcar como "puede faltar" cada lista[i] y objeto[clave] (≈270 sitios, la mayoría
+    // índices que ya se saben válidos: partículas, colores, catálogos fijos). Llenarlos de "!" no daría más
+    // seguridad real y sí más ruido.
+    "noUncheckedIndexedAccess": false
+  },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
 }

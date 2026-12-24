@@ -2,7 +2,7 @@
 /**
  * Configuración · Mantenimiento (en NORIA: Administración → "Configuración", pestaña "Mantenimiento").
  * Igual que NORIA, dos herramientas:
- * - "Reparar OC — Egresos Fantasma por Financiamiento": limpia el campo cuentaOrigenId huérfano en dispersiones de
+ * - "Reparar OC: egresos fantasma por financiamiento": limpia el campo cuentaOrigenId huérfano en dispersiones de
  *   OC con patrón disp-financing-* cuando el proceso de financiamiento ya no tiene dispersiones vinculadas; corrige
  *   egresos fantasma en balances de empresas; seguro de ejecutar varias veces. "Ejecutar reparación".
  * - "Reconciliación OC ↔ FP ↔ Ledger": detecta divergencias entre Firestore (OC y procesos de financiamiento) y el
@@ -19,7 +19,7 @@ import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/configuracion/Pestanas.astro';
 import { tarjeta, ancho } from '../../components/directorio/estilos';
 
-const codigo = 'rounded bg-white/[0.06] px-1 py-px font-mono text-[0.6875rem] text-fg-2';
+const codigo = 'rounded bg-tinte/[0.06] px-1 py-px font-mono text-[0.6875rem] text-fg-2';
 const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[0.8125rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-wait disabled:opacity-60';
 ---
 
@@ -34,7 +34,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
           <div class="flex items-start gap-3">
             <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-warn/10 text-warn-fg"><Icon name="gear" size={18} /></span>
             <div class="min-w-0 flex-1">
-              <h2 id="r-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Reparar OC — Egresos Fantasma por Financiamiento</h2>
+              <h2 id="r-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Reparar OC: egresos fantasma por financiamiento</h2>
               <p class="m-0 mt-1.5 flex flex-wrap gap-1.5">
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-warn/10 px-2 py-0.5 text-[0.6875rem] font-medium text-warn-fg"><span class="size-1.5 rounded-full bg-current"></span>Corrige datos</span>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span class="size-1.5 rounded-full bg-current"></span>Seguro de ejecutar varias veces</span>
@@ -71,7 +71,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
             <div class="min-w-0 flex-1">
               <h2 id="c-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Reconciliación OC ↔ FP ↔ Ledger</h2>
               <p class="m-0 mt-1.5 flex flex-wrap gap-1.5">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky/10 px-2 py-0.5 text-[0.6875rem] font-medium text-sky-fg"><span class="size-1.5 rounded-full bg-current"></span>Solo lectura — no modifica datos</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky/10 px-2 py-0.5 text-[0.6875rem] font-medium text-sky-fg">Solo lectura — no modifica datos</span>
               </p>
             </div>
           </div>
@@ -82,7 +82,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <button type="button" data-ejecutar class:list={[boton, 'border-line-strong bg-chip text-fg hover:bg-white/[0.08]']}><Icon name="info" size={15} /><span data-txt>Ejecutar reconciliación</span></button>
+            <button type="button" data-ejecutar class:list={[boton, 'border-line-strong bg-chip text-fg hover:bg-tinte/[0.08]']}><Icon name="info" size={15} /><span data-txt>Ejecutar reconciliación</span></button>
             <span data-ultima class="text-xs text-muted"></span>
           </div>
           <div data-resultado hidden class="flex min-h-0 flex-col gap-2 overflow-y-auto border-t border-line-soft pt-4"></div>

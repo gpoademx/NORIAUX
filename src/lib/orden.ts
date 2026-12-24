@@ -1,4 +1,6 @@
 /** Estado de la orden compartido entre pasos (se guarda en localStorage). */
+import { confirmarMaximo, usoPorNombre, casiAlMaximo, avisoDe, type AvisoMaximo } from './ingresoMaximo';
+import { confirmar } from './confirmar';
 
 export interface EstrategiaAgregada {
   id: number;
@@ -60,6 +62,11 @@ export interface Orden {
   fecha: string;
   monto: string;
   moneda: string;
+  /** Ejecutivo responsable (paso 1 · Datos) */
+  ejecutivo?: string;
+  /** Paso 1 · Origen: grupo del cliente y si el origen es una empresa (del grupo) o un sindicato */
+  grupo?: string;
+  origenTipo?: 'Empresa' | 'Sindicato' | undefined;
   origenEmpresa: string;
   origenCuenta: string;
   datosDone: boolean;
@@ -71,6 +78,8 @@ export interface Orden {
   dispersiones?: Record<string, EstadoDispersion>;
   /** Paso 6: `enviada` cuando el ejecutivo la manda a aprobación; `aprobada` cuando el aprobador o admin la aprueba */
   aprobacion?: { revisados: string[]; aprobada: boolean; fecha?: string; enviada?: boolean; enviadaFecha?: string };
+  /** Se continuó aunque el cliente estaba casi en su máximo mensual (lo ve el aprobador al revisar) */
+  avisoMaximo?: AvisoMaximo | undefined;
   /** Paso 5: el retorno se puede partir en varias dispersiones; la utilidad es una sola y fija. */
   partesDispersion?: ParteDispersion[];
 }
@@ -149,8 +158,11 @@ export const ordenEjemplo: Orden = {
   fecha: '2026-11-18',
   monto: '$2,300,000.00',
   moneda: 'MXN',
+  ejecutivo: 'Leonel Operación',
+  grupo: 'Grupo Río',
+  origenTipo: 'Empresa',
   origenEmpresa: 'Nereo Constructora',
-  origenCuenta: '[BANCO] · [CUENTA 1]',
+  origenCuenta: 'Santander · **** 9541',
   datosDone: true,
   origenDone: true,
   estrategias: [
@@ -209,8 +221,12 @@ export const fechaCorta = (iso: string) => {
   return y && m && d ? `${d}/${m}/${y}` : iso;
 };
 
-/** Guarda una orden en blanco para ese cliente (fecha de hoy) y abre el paso 1. */
-export function empezarOrden(cliente: string) {
+/** Guarda una orden en blanco para ese cliente (fecha de hoy) y abre el paso 1.
+ *  Si el cliente ya está casi en su máximo mensual, primero lo advierte y pregunta (el monto se revisa en el paso 1). */
+export async function empezarOrden(cliente: string) {
+  if (cliente && !(await confirmarMaximo(cliente))) return;
+  const uso = cliente ? usoPorNombre(cliente) : null;
+  const avisado = casiAlMaximo(uso) ? uso : null;
   const hoy = new Date();
   const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
   saveOrden({
@@ -220,6 +236,9 @@ export function empezarOrden(cliente: string) {
     fecha,
     monto: '',
     moneda: 'MXN',
+    ejecutivo: '',
+    grupo: '',
+    origenTipo: 'Empresa',
     origenEmpresa: '',
     origenCuenta: '',
     datosDone: false,
@@ -227,6 +246,41 @@ export function empezarOrden(cliente: string) {
     estrategias: [],
     ingresos: [],
     comisionistas: structuredClone(comisionistasEjemplo),
+    ...(avisado && { avisoMaximo: avisoDe(cliente, avisado) }),
   });
   location.href = '/orden';
+}
+
+/** Rol de quien usa la app (lo pone el Layout en <html data-rol>) */
+export const esEjecutivo = () => (document.documentElement.dataset.rol ?? 'ejecutivo') === 'ejecutivo';
+
+/**
+ * Fin de la captura (después de Dispersiones, o de Traslados si no hay dispersiones). Como en NORIA:
+ * - el ejecutivo no ve el paso 6: envía la orden a aprobación y ve la pantalla de enviada (/orden-enviada);
+ * - el aprobador y el admin siguen al paso 6 para revisarla y aprobarla.
+ */
+export async function terminarCaptura(o: Orden) {
+  if (!esEjecutivo()) {
+    saveOrden(o);
+    location.href = '/aprobacion';
+    return;
+  }
+  const ok = await confirmar({
+    titulo: `¿Enviar la orden ${o.orden} a aprobación?`,
+    mensaje: 'Revisa que los datos sean correctos: mientras esté en revisión ya no podrás modificarla.',
+    aceptar: 'Enviar a aprobación',
+    tono: 'enviar',
+    detalle: [
+      ['Cliente', o.cliente || '—'],
+      ['Total depósito', money(totalDeposito(o), o.moneda)],
+      ['Retorno al cliente', money(retornoCliente(o), o.moneda)],
+      ['Estrategias', o.estrategias.map((e) => e.label).join(', ') || '—'],
+      ...(o.avisoMaximo ? ([['Uso del máximo mensual', `${o.avisoMaximo.pct}%`]] as [string, string][]) : []),
+    ],
+    nota: 'Un aprobador la revisará; te avisaremos en Notificaciones cuando la aprueben o si necesita cambios.',
+  });
+  if (!ok) return;
+  o.aprobacion = { revisados: [], aprobada: false, ...o.aprobacion, enviada: true, enviadaFecha: new Date().toLocaleDateString('en-CA') };
+  saveOrden(o);
+  location.href = '/orden-enviada';
 }

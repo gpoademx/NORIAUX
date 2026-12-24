@@ -112,7 +112,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
       ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-violet-bg/60 px-2 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-violet-fg" title="Unificada en ${esc(e.unificadaEn)}"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Unificada</span>`
       : e.activo
         ? '<span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Activa</span>'
-        : '<span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
+        : '<span class="inline-flex items-center gap-1.5 rounded-full bg-tinte/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
 
   function filtradas() {
     const t = buscar.value.trim();
@@ -143,7 +143,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
     q('[data-total]').textContent = `${lista.length.toLocaleString('es-MX')} ${lista.length === 1 ? 'entidad' : 'entidades'}`;
     q('[data-filas]').innerHTML = lista
       .map(
-        (e) => `<tr class="transition-colors hover:bg-white/[0.03]">
+        (e) => `<tr class="transition-colors hover:bg-tinte/[0.03]">
           <td class="px-3 py-2"><button type="button" data-copiar="${esc(e.folio)}" title="Copiar folio" class="group/c inline-flex cursor-pointer items-center gap-1.5 rounded font-mono text-xs text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(e.folio)}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5 text-muted opacity-60 group-hover/c:opacity-100"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></td>
           <td class="max-w-[28rem] px-3 py-2"><span class="block truncate font-medium text-fg" title="${esc(e.nombre)}">${esc(e.nombre)}</span></td>
           <td class="px-3 py-2 text-fg-2">${e.tipo}</td>

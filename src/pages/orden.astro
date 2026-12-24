@@ -12,7 +12,11 @@ import IngresosDrawer from '../components/IngresosDrawer.astro';
 import Button from '../components/Button.astro';
 import Icon from '../components/Icon.astro';
 import NumerosOrden from '../components/NumerosOrden.astro';
-import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../data/orden';
+import { fieldClass, labelClass } from '../components/field';
+import { usuariosEjemplo } from '../data/permisos';
+
+// Ejecutivos activos (los que pueden ser responsables de una orden)
+const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutivo').map((u) => u.nombre);
 ---
 
 <Layout title="Gestión de orden · Paso 1 · Datos, origen e ingresos" description="Registro de una orden: datos generales, origen de los recursos e ingresos recibidos.">
@@ -22,18 +26,33 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
 
     <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:pb-4 md:*:max-h-full md:*:min-h-0 md:*:overflow-y-auto md:*:overscroll-contain">
       <div class="flex min-w-0 flex-col gap-3">
+        <!-- Uso del ingreso máximo mensual del cliente (lib/ingresoMaximo): aparece en amarillo desde 70 % y en rojo
+             desde 90 %, en cuanto se elige el cliente; con los ingresos registrados muestra en cuánto quedaría.
+             Es el primer aviso; el segundo es la alerta al continuar. -->
+        <div data-uso hidden role="status" data-tono="warn" class="group/u rounded-xl border border-warn/40 bg-warn/8 px-4 py-3 data-[tono=danger]:border-danger/45 data-[tono=danger]:bg-danger/8">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem]">
+            <p class="m-0 flex min-w-0 items-center gap-2">
+              <span class="shrink-0 text-warn-fg group-data-[tono=danger]/u:text-danger-fg"><Icon name="m-incidencias" size={16} strokeWidth={2} /></span>
+              <span data-uso-titulo class="text-fg"></span>
+            </p>
+            <p data-uso-resto class="m-0 font-semibold tabular-nums text-warn-fg group-data-[tono=danger]/u:text-danger-fg"></p>
+          </div>
+          <div class="relative mt-2.5 h-2 rounded-full bg-line/70" aria-hidden="true">
+            <span data-uso-base class="absolute inset-y-0 left-0 rounded-full bg-warn group-data-[tono=danger]/u:bg-danger"></span>
+            <span data-uso-nuevo class="absolute inset-y-0 rounded-full bg-[repeating-linear-gradient(135deg,var(--color-warn)_0_5px,color-mix(in_oklab,var(--color-warn)_50%,transparent)_5px_9px)] group-data-[tono=danger]/u:bg-[repeating-linear-gradient(135deg,var(--color-danger)_0_5px,color-mix(in_oklab,var(--color-danger)_50%,transparent)_5px_9px)]"></span>
+            <span data-uso-tope class="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-fg"></span>
+          </div>
+        </div>
+
         <!-- Datos de la orden -->
         <SectionCard id="datos" title="Datos de la orden" description="Información general de la operación." icon="list" open>
           <form data-form="datos" novalidate class="flex flex-col gap-4">
             <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
-              <TextField label="Orden" name="orden" value="20.20.20" required />
-              <SelectField label="Cliente" name="cliente" options={clientes} value="CONFORT TOTAL" required />
-              <SelectField label="Tipo de operación" name="tipo" options={tiposOperacion} value="Comisión" required />
-              <TextField label="Fecha de la orden" name="fecha" type="date" value="2026-11-19" required />
-              <TextField label="Monto de la orden" name="monto" value="$2,300,000.00" inputmode="decimal" required monto />
-              <SelectField label="Moneda" name="moneda" options={monedas} value="MXN" required />
+              <TextField label="Número de orden" name="orden" inputmode="numeric" placeholder="00.00.00" required />
+              <TextField label="Fecha de orden" name="fecha" type="date" required />
+              <SelectField label="Ejecutivo responsable" name="ejecutivo" options={ejecutivos} placeholder="Seleccionar ejecutivo…" required />
             </div>
-            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Completa todos los campos obligatorios.</p>
+            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Completa el número de orden (6 dígitos, p. ej. 22.33.44), la fecha y el ejecutivo responsable.</p>
             <div class="flex flex-wrap justify-end gap-3">
               <Button variant="ghost" data-cancel>Cancelar</Button>
               <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
@@ -42,13 +61,20 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
         </SectionCard>
 
         <!-- Origen -->
-        <SectionCard id="origen" title="Origen" description="Define la empresa y la cuenta bancaria de origen de los recursos." icon="columns">
+        <SectionCard id="origen" title="Origen" description="El cliente, su grupo y la empresa o sindicato con la cuenta de origen." icon="columns">
           <form data-form="origen" novalidate class="flex flex-col gap-4">
-            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
-              <SelectField label="Empresa de origen" name="origenEmpresa" options={empresas} placeholder="Selecciona una empresa" required />
-              <SelectField label="Cuenta bancaria" name="origenCuenta" options={cuentasOrigen} placeholder="Selecciona una cuenta" required />
+            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              <label class={labelClass}>
+                <span>Tipo de origen<span class="text-danger"> *</span></span>
+                <input class:list={[fieldClass, 'cursor-default border-line bg-line/45 text-fg-2 focus:border-line focus:ring-0']} name="origenTipoOrigen" value="Cliente" readonly />
+              </label>
+              <SelectField label="Seleccionar Cliente" name="cliente" options={[]} placeholder="Seleccionar cliente…" required />
+              <SelectField label="Grupo" name="grupo" options={[]} placeholder="Seleccionar grupo…" required />
+              <SelectField label="Empresa / Sindicato" name="origenTipo" options={['Empresa', 'Sindicato']} value="Empresa" required />
+              <SelectField label="Seleccionar empresa" name="origenEmpresa" options={[]} placeholder="Seleccionar empresa…" required />
+              <SelectField label="Cuenta" name="origenCuenta" options={[]} placeholder="Seleccionar cuenta…" required />
             </div>
-            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Selecciona la empresa y la cuenta de origen.</p>
+            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Completa el cliente, el grupo, la empresa o sindicato y la cuenta.</p>
             <div class="flex flex-wrap justify-end gap-3">
               <Button variant="ghost" data-cancel>Cancelar</Button>
               <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
@@ -72,7 +98,12 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
 
 <script>
   import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
-  import { loadOrden, saveOrden, toNum, comisionistasEjemplo, type Ingreso, type Orden } from '../lib/orden';
+  import { loadOrden, saveOrden, comisionistasEjemplo, type Ingreso, type Orden } from '../lib/orden';
+  import { confirmarMaximo, usoPorNombre, casiAlMaximo, enPesos, avisoDe, pctTexto, AVISO } from '../lib/ingresoMaximo';
+  import { mxn } from '../data/inicio';
+  import { cargarClientes, cargarContrapartes, cargarGrupos } from '../lib/directorioDatos';
+  import { leerSesion } from '../lib/sesion';
+  import { sesion as sesionEjemplo } from '../data/orden';
 
   const saved = loadOrden();
   const state = {
@@ -108,24 +139,35 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
   }
 
   // ---------- Datos ----------
-  const montoInput = field(datosForm, 'monto');
-  const monedaSelect = field<HTMLSelectElement>(datosForm, 'moneda');
-  const clienteSelect = field<HTMLSelectElement>(datosForm, 'cliente');
+  const clienteInput = field<HTMLSelectElement>(origenForm, 'cliente');
+  const grupoSelect = field<HTMLSelectElement>(origenForm, 'grupo');
+  const tipoSelect = field<HTMLSelectElement>(origenForm, 'origenTipo');
+  const empresaInput = field<HTMLSelectElement>(origenForm, 'origenEmpresa');
+  const cuentaSelect = field<HTMLSelectElement>(origenForm, 'origenCuenta');
+  const ejecutivoSelect = field<HTMLSelectElement>(datosForm, 'ejecutivo');
+  // La moneda ya no se captura en el paso 1 (como en NORIA): se conserva la de la orden
+  const moneda = saved?.moneda || 'MXN';
 
-  const fmtMonto = () => {
-    montoInput.value = '$' + toNum(montoInput.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-  montoInput.addEventListener('blur', fmtMonto);
-  montoInput.addEventListener('input', render);
-  monedaSelect.addEventListener('change', render);
-  clienteSelect.addEventListener('change', () => (q('[data-client-name]').textContent = clienteSelect.value));
+  // Número de orden: 6 dígitos en pares separados por punto (22.33.44); los puntos se ponen solos al escribir
+  const ordenInput = field(datosForm, 'orden');
+  ordenInput.maxLength = 8;
+  ordenInput.autocomplete = 'off';
+  const formatoOrden = (v: string) => (v.replace(/\D/g, '').slice(0, 6).match(/.{1,2}/g) ?? []).join('.');
+  const ordenValida = (v: string) => /^\d{2}\.\d{2}\.\d{2}$/.test(v);
+  ordenInput.addEventListener('input', () => {
+    // Conserva el cursor después del mismo dígito aunque se agreguen o quiten puntos
+    const digitosAntes = ordenInput.value.slice(0, ordenInput.selectionStart ?? 0).replace(/\D/g, '').length;
+    ordenInput.value = formatoOrden(ordenInput.value);
+    const pos = digitosAntes ? digitosAntes + Math.floor((digitosAntes - 1) / 2) : 0;
+    ordenInput.setSelectionRange(pos, pos);
+    fillHeader(ordenInput.value, clienteInput.value, state.datos);
+  });
 
   datosForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const ok = ['orden', 'cliente', 'tipo', 'fecha', 'moneda'].every((n) => field(datosForm, n).value.trim()) && toNum(montoInput.value) > 0;
+    const ok = ordenValida(ordenInput.value) && ['fecha', 'ejecutivo'].every((n) => field(datosForm, n).value.trim());
     q('[data-error]', datosForm).hidden = ok;
     if (!ok) return;
-    fmtMonto();
     state.datos = true;
     markDone('datos', true);
     setOpen(state.origen ? 'ingresos' : 'origen');
@@ -133,9 +175,47 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
   });
 
   // ---------- Origen ----------
+  // Listas del Directorio guardado en el navegador (clientes, grupos, empresas y sindicatos activos)
+  const clientesLista = cargarClientes().filter((c) => c.activo !== false).map((c) => c.nombre);
+  const contrapartes = cargarContrapartes().filter((c) => c.activo);
+  function llenarSelect(sel: HTMLSelectElement, valores: string[], vacio: string) {
+    const actual = sel.value;
+    sel.replaceChildren(Object.assign(document.createElement('option'), { value: '', textContent: vacio }), ...valores.map((v) => Object.assign(document.createElement('option'), { value: v, textContent: v })));
+    sel.value = valores.includes(actual) ? actual : '';
+  }
+  llenarSelect(clienteInput, clientesLista, 'Seleccionar cliente…');
+  llenarSelect(grupoSelect, cargarGrupos().filter((g) => g.activo).map((g) => g.nombre), 'Seleccionar grupo…');
+
+  /** Empresas del grupo elegido, o los sindicatos */
+  const opcionesEmpresa = () =>
+    tipoSelect.value === 'Sindicato' ? contrapartes.filter((c) => c.tipo === 'sindicato') : contrapartes.filter((c) => c.tipo === 'empresa' && c.grupo === grupoSelect.value);
+  const cuentaTexto = (c: { banco: string; clabe: string }) => `${c.banco} · **** ${c.clabe.slice(-4)}`;
+
+  /** Encadena: Empresa/Sindicato y Grupo → empresa → cuenta (cada una se habilita cuando la anterior está lista) */
+  function actualizarOrigen() {
+    const sindicato = tipoSelect.value === 'Sindicato';
+    q('label:has(> span > [name="origenEmpresa"]) > span:first-child').firstChild!.textContent = sindicato ? 'Seleccionar sindicato' : 'Seleccionar empresa';
+    const lista = opcionesEmpresa();
+    llenarSelect(empresaInput, lista.map((c) => c.nombre), sindicato ? 'Seleccionar sindicato…' : 'Seleccionar empresa…');
+    empresaInput.disabled = !sindicato && !grupoSelect.value;
+    const elegida = lista.find((c) => c.nombre === empresaInput.value);
+    const cuentas = (elegida?.cuentas ?? []).map(cuentaTexto);
+    llenarSelect(cuentaSelect, cuentas, elegida && !cuentas.length ? 'Sin cuentas registradas' : 'Seleccionar cuenta…');
+    cuentaSelect.disabled = !elegida || !cuentas.length;
+  }
+  for (const el of [grupoSelect, tipoSelect]) el.addEventListener('change', () => { empresaInput.value = ''; actualizarOrigen(); });
+  empresaInput.addEventListener('change', actualizarOrigen);
+  clienteInput.addEventListener('change', pintarUso);
+  clienteInput.addEventListener('change', () => fillHeader(field(datosForm, 'orden').value, clientesLista.includes(clienteInput.value) ? clienteInput.value : '', state.datos));
+
   origenForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const ok = !!field(origenForm, 'origenEmpresa').value && !!field(origenForm, 'origenCuenta').value;
+    const ok =
+      clientesLista.includes(clienteInput.value) &&
+      !!grupoSelect.value &&
+      !!tipoSelect.value &&
+      opcionesEmpresa().some((c) => c.nombre === empresaInput.value) &&
+      !!cuentaSelect.value;
     q('[data-error]', origenForm).hidden = ok;
     if (!ok) return;
     state.origen = true;
@@ -143,6 +223,54 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
     setOpen('ingresos');
     render();
   });
+
+  // ---------- Uso del máximo mensual (barrita arriba del paso 1) ----------
+  function pintarUso() {
+    const caja = q('[data-uso]');
+    const uso = clienteInput.value ? usoPorNombre(clienteInput.value, enPesos(state.ingresos.reduce((a, i) => a + i.monto, 0), moneda)) : null;
+    if (!uso?.maximo || uso.pct < AVISO) {
+      caja.hidden = true;
+      return;
+    }
+    caja.hidden = false;
+    caja.dataset.tono = uso.pct > 100 ? 'danger' : 'warn'; // amarillo mientras no exceda; rojo si lo pasa
+    const nombre = clienteInput.value;
+    q('[data-uso-titulo]').textContent = uso.orden
+      ? `${nombre} lleva ${pctTexto(uso.pctAntes)} de su máximo de ${uso.mes}; con esta orden, ${pctTexto(uso.pct)}.`
+      : `${nombre} lleva ${pctTexto(uso.pct)} de su ingreso máximo de ${uso.mes}.`;
+    const sobra = uso.maximo - uso.ingresos - uso.orden;
+    q('[data-uso-resto]').textContent = sobra < 0 ? `Excede por ${mxn(-sobra)}` : `Quedan ${mxn(sobra)}`;
+    // Escala: lo mayor entre el total y el máximo, para que la marca del máximo siempre quepa
+    const escala = Math.max(uso.ingresos + uso.orden, uso.maximo);
+    const pct = (n: number) => (n / escala) * 100;
+    const base = q('[data-uso-base]');
+    const nuevo = q('[data-uso-nuevo]');
+    base.style.width = `${pct(uso.ingresos)}%`;
+    nuevo.hidden = !uso.orden;
+    nuevo.style.left = `calc(${pct(uso.ingresos)}% + 2px)`;
+    nuevo.style.width = `max(0px, calc(${pct(uso.orden)}% - 2px))`;
+    q('[data-uso-tope]').style.left = `${pct(uso.maximo)}%`;
+  }
+
+  // ---------- Ingreso máximo mensual (lib/ingresoMaximo) ----------
+  // Al continuar se suma el depósito de esta orden (sus ingresos) a lo que el cliente ya lleva en el mes. Si con ella
+  // queda casi en su máximo (90 %) o lo rebasa, se advierte y se pregunta; si continúan, la orden lo guarda para que el
+  // aprobador vea la alerta. Si cancelan, se quedan en el paso 1.
+  let avisoMaximo: Orden['avisoMaximo'] | null | undefined; // undefined = sin cambios en esta visita
+  async function revisarMaximo(): Promise<boolean> {
+    const cliente = clienteInput.value;
+    const uso = usoPorNombre(cliente, enPesos(state.ingresos.reduce((a, i) => a + i.monto, 0), moneda));
+    if (!casiAlMaximo(uso)) {
+      avisoMaximo = null;
+      return true;
+    }
+    // Ya aceptado con el mismo cliente y monto: no se vuelve a preguntar
+    const previo = loadOrden()?.avisoMaximo;
+    if (previo && previo.cliente === cliente && previo.monto === uso.orden) return true;
+    if (!(await confirmarMaximo(cliente, uso.orden))) return false;
+    avisoMaximo = avisoDe(cliente, uso);
+    return true;
+  }
 
   // ---------- Ingresos (los maneja IngresosOrden; aquí solo se guardan) ----------
   addEventListener('ingresos:cambio', (e) => {
@@ -157,18 +285,22 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
     return {
       ...actual,
       orden: field(datosForm, 'orden').value,
-      cliente: clienteSelect.value,
-      tipo: field(datosForm, 'tipo').value,
       fecha: field(datosForm, 'fecha').value,
-      monto: montoInput.value,
-      moneda: monedaSelect.value,
-      origenEmpresa: field(origenForm, 'origenEmpresa').value,
-      origenCuenta: field(origenForm, 'origenCuenta').value,
+      ejecutivo: ejecutivoSelect.value,
+      cliente: clienteInput.value,
+      grupo: grupoSelect.value,
+      origenTipo: tipoSelect.value as Orden['origenTipo'],
+      origenEmpresa: empresaInput.value,
+      origenCuenta: cuentaSelect.value,
+      tipo: actual?.tipo ?? 'Comisión',
+      monto: actual?.monto ?? '',
+      moneda,
       datosDone: state.datos,
       origenDone: state.origen,
       estrategias: actual?.estrategias ?? [],
       ingresos: state.ingresos,
       comisionistas: actual?.comisionistas ?? structuredClone(comisionistasEjemplo),
+      avisoMaximo: avisoMaximo === undefined ? actual?.avisoMaximo : (avisoMaximo ?? undefined),
     };
   }
 
@@ -176,12 +308,17 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
     // También aplica valores vacíos: una orden nueva (desde Inicio) llega en blanco, salvo el cliente.
     const set = (form: HTMLFormElement, name: string, v: string | undefined) => (field(form, name).value = v ?? '');
     set(datosForm, 'orden', o.orden);
-    set(datosForm, 'cliente', o.cliente);
-    set(datosForm, 'tipo', o.tipo);
     set(datosForm, 'fecha', o.fecha);
-    set(datosForm, 'monto', o.monto);
-    set(datosForm, 'moneda', o.moneda);
+    // Ejecutivo: el de la orden; en una orden nueva, quien la captura si es ejecutivo
+    const yo = leerSesion()?.nombre ?? '';
+    set(datosForm, 'ejecutivo', o.ejecutivo ?? (o.orden ? sesionEjemplo.ejecutivo : ''));
+    if (!ejecutivoSelect.value && [...ejecutivoSelect.options].some((op) => op.value === yo)) ejecutivoSelect.value = yo;
+    set(origenForm, 'cliente', o.cliente);
+    set(origenForm, 'grupo', o.grupo);
+    set(origenForm, 'origenTipo', o.origenTipo ?? 'Empresa');
+    actualizarOrigen(); // llena las empresas del grupo antes de elegir la guardada
     set(origenForm, 'origenEmpresa', o.origenEmpresa);
+    actualizarOrigen(); // y luego sus cuentas
     set(origenForm, 'origenCuenta', o.origenCuenta);
     state.datos = o.datosDone;
     state.origen = o.origenDone;
@@ -192,14 +329,15 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
 
   // ---------- Render ----------
   function render() {
-    const moneda = monedaSelect.value;
+
     const n = state.ingresos.length;
     markDone('ingresos', n > 0, `${n} registrado${n === 1 ? '' : 's'}`);
 
 
     dispatchEvent(new CustomEvent('orden:moneda', { detail: moneda })); // la tabla de ingresos usa la misma moneda
-    fillHeader(field(datosForm, 'orden').value, clienteSelect.value, state.datos);
+    fillHeader(field(datosForm, 'orden').value, clienteInput.value, state.datos);
     setReady(state.datos && state.origen && n > 0);
+    pintarUso();
     saveOrden(toOrden());
   }
 
@@ -208,11 +346,13 @@ import { clientes, tiposOperacion, monedas, empresas, cuentasOrigen } from '../d
     saveOrden(toOrden());
     toast('Borrador guardado');
   });
-  q('[data-continue]').addEventListener('click', () => {
+  q('[data-continue]').addEventListener('click', async () => {
+    if (!(await revisarMaximo())) return;
     saveOrden(toOrden());
     location.href = '/estrategias-orden';
   });
 
   if (saved) restore(saved);
+  else actualizarOrigen();
   render();
 </script>

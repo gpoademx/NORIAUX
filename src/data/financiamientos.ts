@@ -34,7 +34,7 @@ export interface Financiamiento {
   /** Se asigna al aprobar la solicitud (cambio de grupo ya lo trae) */
   sindicato?: string;
   /** Empresa destino; NORIA la deja vacía en varios cambios de grupo */
-  destino?: { empresa: string; banco: string; clabe?: string };
+  destino?: { empresa: string; banco: string; clabe?: string } | undefined;
   /** ISO */
   creado: string;
   /** Quién lo pidió (en NORIA: "Solicitado por") */
@@ -64,8 +64,8 @@ export const estadosFin: Record<EstadoFin, { nombre: string; plural: string; chi
   autorizado: { nombre: 'Autorizado', plural: 'Autorizados', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
   porAprobar: { nombre: 'Pago por aprobar', plural: 'Por aprobar', chip: 'bg-violet-line/20 text-violet-fg', punto: 'text-violet-fg' },
   parcial: { nombre: 'Pago parcial', plural: 'Pago parcial', chip: 'bg-sky/10 text-sky-fg', punto: 'text-sky' },
-  liquidado: { nombre: 'Liquidado', plural: 'Liquidados', chip: 'bg-white/[0.06] text-fg-2', punto: 'text-fg-2' },
-  archivo: { nombre: 'Archivado', plural: 'Archivo', chip: 'bg-white/[0.04] text-muted', punto: 'text-muted' },
+  liquidado: { nombre: 'Liquidado', plural: 'Liquidados', chip: 'bg-tinte/[0.06] text-fg-2', punto: 'text-fg-2' },
+  archivo: { nombre: 'Archivado', plural: 'Archivo', chip: 'bg-tinte/[0.04] text-muted', punto: 'text-muted' },
 };
 
 export const tiposFin: Record<TipoFinanciamiento, string> = {

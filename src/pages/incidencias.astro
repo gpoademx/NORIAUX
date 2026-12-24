@@ -24,7 +24,7 @@ const filtros = [
   ...Object.entries(estadosInc).map(([k, e]) => ({ valor: k, nombre: e.plural })),
   { valor: 'todas', nombre: 'Todas' },
 ];
-const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
+const caja = 'rounded-xl border border-line-soft bg-tinte/[0.015] p-3.5';
 ---
 
 <Layout title="Incidencias · NORIA" description="Fallas del sistema reportadas por todo el equipo.">
@@ -36,7 +36,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
           <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Incidencias</h1>
           <p class="m-0 text-xs text-muted">Fallas del sistema reportadas por todo el equipo.</p>
         </div>
-        <button type="button" data-reportar class={botonPrimario}><Icon name="plus" size={16} />Reportar incidencia</button>
+        <button data-accion="principal" type="button" data-reportar class={botonPrimario}><Icon name="plus" size={16} />Reportar incidencia</button>
       </div>
     </header>
 
@@ -81,7 +81,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     </main>
 
     <!-- Reportar incidencia -->
-    <dialog data-nueva aria-labelledby="nueva-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
+    <dialog data-nueva aria-labelledby="nueva-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg scale-95 opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/55 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none">
       <form data-form-nueva method="dialog" class="flex max-h-[calc(100dvh-2rem)] flex-col">
         <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
           <div class="min-w-0 flex-1">
@@ -289,7 +289,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
   const filtro = () => q<HTMLInputElement>('input[name="estado"]:checked').value;
   const pasa = (i: Incidencia, f: string) => f === 'todas' || (f === 'activas' ? activa(i.estado) : i.estado === f);
 
-  const renglon = (i: Incidencia) => `<li data-id="${i.folio}"><button type="button" data-ver aria-label="Ver incidencia ${i.folio}" class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring">
+  const renglon = (i: Incidencia) => `<li data-id="${i.folio}"><button type="button" data-ver aria-label="Ver incidencia ${i.folio}" class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-4 py-3 text-left transition hover:bg-tinte/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring">
       <span class="flex min-w-0 flex-wrap items-center gap-1.5"><span class="font-mono text-[0.6875rem] text-muted">${i.folio}</span>${chipEstado(i.estado)}${chipTipo(i.tipo)}${chipPrioridad(i.prioridad)}<span class="text-[0.8125rem] font-semibold text-fg">${esc(i.modulo)}</span><span class="truncate text-xs text-fg-2">· ${esc(i.accion)}</span></span>
       <span class="row-span-2 self-center text-right text-[0.6875rem] text-muted"><span class="block text-fg-2">${esc(i.reporto)}</span>${fechaHora(i.fecha)}</span>
       <span class="truncate text-xs text-fg-2">${esc(i.descripcion)}</span>
@@ -421,7 +421,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
       const xs = t ? ordenesReporte.filter((o) => !actuales.includes(o.orden) && coincide(t, [o.orden, o.origen, o.ejecutivo])).slice(0, 8) : [];
       res.hidden = !t;
       res.innerHTML = xs.length
-        ? xs.map((o) => `<li><button type="button" data-o="${esc(o.orden)}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-white/[0.05]"><span class="font-mono font-semibold text-fg">${esc(o.orden)}</span><span class="min-w-0 flex-1 truncate text-fg-2">${esc(o.origen)}</span><span class="text-muted">${esc(o.ejecutivo)}</span></button></li>`).join('')
+        ? xs.map((o) => `<li><button type="button" data-o="${esc(o.orden)}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-tinte/[0.05]"><span class="font-mono font-semibold text-fg">${esc(o.orden)}</span><span class="min-w-0 flex-1 truncate text-fg-2">${esc(o.origen)}</span><span class="text-muted">${esc(o.ejecutivo)}</span></button></li>`).join('')
         : '<li class="px-2.5 py-2 text-xs text-muted">Ninguna orden coincide.</li>';
     });
     res.addEventListener('click', (e) => {
@@ -573,7 +573,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
       { a: 'abierta', texto: 'Regresar a abierta', clases: 'border border-line text-fg-2 hover:bg-chip', evento: 'regresó la incidencia a abierta' },
     ],
     resuelta: [
-      { a: 'cerrada', texto: 'Cerrar incidencia', clases: 'bg-white/[0.08] text-fg hover:bg-white/[0.12]', evento: 'cerró la incidencia' },
+      { a: 'cerrada', texto: 'Cerrar incidencia', clases: 'bg-tinte/[0.08] text-fg hover:bg-tinte/[0.12]', evento: 'cerró la incidencia' },
       { a: 'abierta', texto: 'Reabrir', clases: 'border border-line text-fg-2 hover:bg-chip', evento: 'reabrió la incidencia' },
     ],
     cerrada: [{ a: 'abierta', texto: 'Reabrir', clases: 'border border-line text-fg-2 hover:bg-chip', evento: 'reabrió la incidencia' }],
@@ -616,7 +616,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     const parecidas = incidencias.filter((x) => x !== i && ((x.modulo === i.modulo && x.accion === i.accion) || x.ordenes.some((o) => i.ordenes.includes(o))));
     q('[data-f-parecidas]').innerHTML = parecidas.length
       ? parecidas
-          .map((x) => `<li><button type="button" data-ir-inc="${x.folio}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-white/[0.04]"><span class="font-mono text-muted">${x.folio}</span>${chipEstado(x.estado)}<span class="min-w-0 flex-1 truncate text-fg-2">${esc(x.descripcion)}</span></button></li>`)
+          .map((x) => `<li><button type="button" data-ir-inc="${x.folio}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-tinte/[0.04]"><span class="font-mono text-muted">${x.folio}</span>${chipEstado(x.estado)}<span class="min-w-0 flex-1 truncate text-fg-2">${esc(x.descripcion)}</span></button></li>`)
           .join('')
       : '<li class="text-muted">Sin incidencias parecidas.</li>';
     q('[data-f-sugerencia]').hidden = true;
@@ -625,7 +625,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     q('[data-f-seguimiento]').innerHTML = i.seguimiento
       .map((ev) =>
         ev.comentario
-          ? `<li class="relative"><span aria-hidden="true" class="absolute top-2 -left-[1.15rem] size-2 rounded-full bg-brand"></span><p class="m-0 text-[0.6875rem] text-muted"><b class="font-semibold text-fg-2">${esc(ev.por)}</b> · ${fechaHora(ev.fecha)}</p><p class="m-0 mt-1 rounded-lg bg-white/[0.04] px-3 py-2 text-[0.8125rem] whitespace-pre-line text-fg">${esc(ev.texto)}</p></li>`
+          ? `<li class="relative"><span aria-hidden="true" class="absolute top-2 -left-[1.15rem] size-2 rounded-full bg-brand"></span><p class="m-0 text-[0.6875rem] text-muted"><b class="font-semibold text-fg-2">${esc(ev.por)}</b> · ${fechaHora(ev.fecha)}</p><p class="m-0 mt-1 rounded-lg bg-tinte/[0.04] px-3 py-2 text-[0.8125rem] whitespace-pre-line text-fg">${esc(ev.texto)}</p></li>`
           : `<li class="relative text-xs text-muted"><span aria-hidden="true" class="absolute top-1.5 -left-[1.1rem] size-1.5 rounded-full bg-line-strong"></span><b class="font-semibold text-fg-2">${esc(ev.por)}</b> ${esc(ev.texto)} · ${fechaHora(ev.fecha)}</li>`,
       )
       .join('');
@@ -696,7 +696,7 @@ const caja = 'rounded-xl border border-line-soft bg-white/[0.015] p-3.5';
     const xs = t ? usuarios.filter((u) => !enteradas.includes(u.nombre) && coincide(t, [u.nombre, u.email, u.departamento])).slice(0, 8) : [];
     personas.hidden = !t;
     personas.innerHTML = xs.length
-      ? xs.map((u) => `<li><button type="button" data-persona="${esc(u.nombre)}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-white/[0.05]"><span class="font-medium text-fg">${esc(u.nombre)}</span><span class="text-muted">${esc(u.departamento)}</span></button></li>`).join('')
+      ? xs.map((u) => `<li><button type="button" data-persona="${esc(u.nombre)}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-tinte/[0.05]"><span class="font-medium text-fg">${esc(u.nombre)}</span><span class="text-muted">${esc(u.departamento)}</span></button></li>`).join('')
       : '<li class="px-2.5 py-2 text-xs text-muted">Nadie coincide.</li>';
   });
   buscarPersona.addEventListener('blur', () => setTimeout(() => (personas.hidden = true), 150));

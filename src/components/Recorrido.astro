@@ -1,0 +1,178 @@
+---
+/**
+ * Recorrido de 1 minuto: resalta, paso a paso, dónde está cada cosa (menú, buscador, nueva orden,
+ * lo pendiente, avisos, más espacio, modo y perfil). Se salta los pasos que ese rol no tiene en pantalla.
+ * Se abre solo la primera vez que alguien llega al Inicio; después, con su botón junto a la campana o desde el buscador
+ * (evento "flujo:recorrido" o cualquier botón con data-recorrido). Fuera del Inicio, lleva al Inicio y ahí empieza.
+ */
+---
+
+<dialog
+  data-recorrido-dialogo
+  aria-labelledby="rc-titulo"
+  aria-describedby="rc-texto"
+  class="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden bg-transparent p-0 text-fg backdrop:bg-transparent"
+>
+  <!-- El hueco claro sobre lo que se explica; su sombra oscurece todo lo demás -->
+  <div
+    data-rc-hueco
+    aria-hidden="true"
+    class="pointer-events-none fixed rounded-xl shadow-[0_0_0_9999px_color-mix(in_oklab,oklch(12%_0.04_262)_62%,transparent)] outline-2 outline-offset-2 outline-brand-ring motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out"
+  >
+  </div>
+  <div data-rc-tarjeta class="fixed w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-line-strong bg-panel p-5 shadow-2xl shadow-black/50 motion-safe:transition-[top,left] motion-safe:duration-300 motion-safe:ease-out">
+    <div class="flex items-center gap-2">
+      <p class="m-0 flex-1 text-xs font-medium text-muted"><span>Recorrido de 1 minuto</span> · <span data-rc-n></span></p>
+      <span data-rc-puntos aria-hidden="true" class="flex gap-1"></span>
+    </div>
+    <h2 id="rc-titulo" class="m-0 mt-2 text-lg leading-tight font-bold"></h2>
+    <p id="rc-texto" class="m-0 mt-1.5 text-sm leading-relaxed text-fg-2"></p>
+    <div class="mt-4 flex items-center gap-2">
+      <button type="button" data-rc-saltar class="mr-auto min-h-10 cursor-pointer rounded-lg px-2 text-[0.8125rem] font-medium text-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">Saltar</button>
+      <button
+        type="button"
+        data-rc-anterior
+        class="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-line-strong px-3 text-[0.8125rem] font-semibold text-fg transition-colors hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring disabled:invisible"
+      >
+        Anterior
+      </button>
+      <button type="button" data-rc-siguiente class="inline-flex min-h-10 cursor-pointer items-center rounded-lg bg-brand px-4 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring">
+        Siguiente
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { aparecer, DISTANCIA, DURACION } from '../lib/movimiento';
+  const dlg = document.querySelector<HTMLDialogElement>('[data-recorrido-dialogo]')!;
+  const hueco = dlg.querySelector<HTMLElement>('[data-rc-hueco]')!;
+  const tarjeta = dlg.querySelector<HTMLElement>('[data-rc-tarjeta]')!;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => dlg.querySelector<T>(s)!;
+  const VISTO = 'flujo:recorrido';
+  const atajo = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+
+  type Paso = { sel: string[]; t: string; p: string };
+  const PASOS: Paso[] = [
+    {
+      sel: ['nav[aria-label="Navegación principal"]'],
+      t: 'El menú, por lo que vienes a hacer',
+      p: 'Operación (inicio, pendientes y fondos), Catálogos, Seguimiento y Administración. Pasa el mouse sobre los íconos y se despliega con sus nombres; al quitarlo se vuelve a ocultar.',
+    },
+    {
+      sel: ['[data-buscar]'],
+      t: 'Busca o escribe qué quieres hacer',
+      p: `Encuentra pantallas, órdenes y clientes, o escribe una acción como «nuevo fondeo» o «nuevo cliente» y te lleva directo. Desde cualquier pantalla: ${atajo}.`,
+    },
+    { sel: ['section[aria-labelledby="nueva-titulo"]', '[data-abrir-nueva]'], t: 'Nueva orden', p: 'Empieza una orden en un clic. El cliente lo puedes escribir aquí o elegirlo en el paso 1.' },
+    { sel: ['section[aria-labelledby="continua-titulo"]'], t: 'Continúa donde te quedaste', p: 'Tus órdenes en captura, con el paso en el que van. Ábrelas para seguir justo ahí.' },
+    { sel: ['section[aria-labelledby="cola-titulo"]'], t: 'Por aprobar', p: 'Las órdenes que esperan tu revisión. Ábrelas desde aquí o desde Pendientes en el menú.' },
+    { sel: ['[data-recorrido]'], t: 'Este recorrido', p: 'Vuelve a verlo cuando quieras desde este botón.' },
+    { sel: ['[data-campana]'], t: 'Avisos', p: 'Lo nuevo de tus órdenes: aprobadas, rechazadas o con algo por corregir. Se mueve cuando hay algo sin leer.' },
+    { sel: ['[data-tema-boton]'], t: 'Modo', p: 'Cambia entre modo noche y modo día; se recuerda para la próxima vez.' },
+    { sel: ['[data-perfil]'], t: 'Tu perfil', p: 'Tu nombre y tu rol; desde aquí cierras sesión.' },
+  ];
+
+  const visible = (el: Element | null): el is HTMLElement => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== 'hidden';
+  };
+  const disponibles = () =>
+    PASOS.map((p) => ({ ...p, el: p.sel.map((s) => document.querySelector(s)).find(visible) })).filter((p): p is Paso & { el: HTMLElement } => !!p.el);
+
+  let pasos: ReturnType<typeof disponibles> = [];
+  let i = 0;
+
+  const colocar = () => {
+    const p = pasos[i];
+    if (!p) return;
+    const r = p.el.getBoundingClientRect();
+    const pad = 6;
+    const top = Math.max(4, r.top - pad);
+    const left = Math.max(4, r.left - pad);
+    const w = Math.min(r.width + pad * 2, innerWidth - left - 4);
+    const h = Math.min(r.height + pad * 2, innerHeight - top - 4);
+    Object.assign(hueco.style, { top: `${top}px`, left: `${left}px`, width: `${w}px`, height: `${h}px` });
+    const cw = tarjeta.offsetWidth;
+    const ch = tarjeta.offsetHeight;
+    const gap = 14;
+    // A un lado si cabe (el menú ocupa todo el alto); si no, abajo o arriba
+    const lado = left + w + gap;
+    if (h > innerHeight * 0.5 && lado + cw < innerWidth - 8) {
+      tarjeta.style.left = `${lado}px`;
+      tarjeta.style.top = `${Math.min(Math.max(12, r.top + 40), innerHeight - ch - 12)}px`;
+      return;
+    }
+    let y = top + h + gap;
+    if (y + ch > innerHeight - 8) y = top - gap - ch;
+    if (y < 8) {
+      if (lado + cw < innerWidth - 8) {
+        tarjeta.style.left = `${lado}px`;
+        tarjeta.style.top = `${Math.min(Math.max(12, r.top), innerHeight - ch - 12)}px`;
+        return;
+      }
+      y = innerHeight - ch - 12;
+    }
+    tarjeta.style.top = `${y}px`;
+    tarjeta.style.left = `${Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), innerWidth - cw - 12)}px`;
+  };
+
+  const mostrar = (n: number) => {
+    i = n;
+    const p = pasos[i];
+    $('[data-rc-n]').textContent = `${i + 1} de ${pasos.length}`;
+    $('#rc-titulo').textContent = p.t;
+    $('#rc-texto').textContent = p.p;
+    $('[data-rc-puntos]').innerHTML = pasos.map((_, k) => `<span class="h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-brand-soft' : 'w-1.5 bg-line-strong'}"></span>`).join('');
+    $<HTMLButtonElement>('[data-rc-anterior]').disabled = i === 0;
+    $('[data-rc-siguiente]').textContent = i === pasos.length - 1 ? 'Listo' : 'Siguiente';
+    colocar();
+  };
+
+  const terminar = () => {
+    localStorage.setItem(VISTO, '1');
+    dlg.close();
+  };
+
+  const abrir = () => {
+    // El recorrido es del Inicio: desde otra pantalla, lleva ahí y empieza
+    if (location.pathname !== '/') return location.assign('/?recorrido');
+    for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close();
+    for (const p of document.querySelectorAll<HTMLElement>('[popover]')) if (p.matches(':popover-open')) p.hidePopover();
+    pasos = disponibles();
+    if (!pasos.length) return;
+    dlg.showModal();
+    mostrar(0);
+    // La tarjeta aparece subiendo junto a lo que señala (Motion, lib/movimiento.ts)
+    aparecer(tarjeta, { y: DISTANCIA.tarjeta, duracion: DURACION.tarjeta });
+    $('[data-rc-siguiente]').focus();
+  };
+
+  $('[data-rc-siguiente]').addEventListener('click', () => (i < pasos.length - 1 ? mostrar(i + 1) : terminar()));
+  $('[data-rc-anterior]').addEventListener('click', () => i > 0 && mostrar(i - 1));
+  $('[data-rc-saltar]').addEventListener('click', terminar);
+  dlg.addEventListener('cancel', () => localStorage.setItem(VISTO, '1'));
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') $('[data-rc-siguiente]').click();
+    if (e.key === 'ArrowLeft') $('[data-rc-anterior]').click();
+  });
+  addEventListener('resize', () => dlg.open && colocar());
+  document.addEventListener('flujo:recorrido', abrir);
+  document.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('[data-recorrido]')) abrir();
+  });
+
+  // ?recorrido lo abre al cargar; en el Inicio se abre solo la primera vez
+  const pedido = new URLSearchParams(location.search).has('recorrido');
+  if (pedido) {
+    const u = new URL(location.href);
+    u.searchParams.delete('recorrido');
+    history.replaceState(history.state, '', u);
+  }
+  if (location.pathname === '/' && (pedido || !localStorage.getItem(VISTO))) {
+    const empezar = () => setTimeout(abrir, 500);
+    if (document.readyState === 'complete') empezar();
+    else addEventListener('load', empezar, { once: true });
+  }
+</script>

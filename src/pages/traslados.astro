@@ -51,7 +51,7 @@ const badge =
         </div>
 
         <!-- El lienzo mide 750 × 440 y se escala para caber en el espacio disponible -->
-        <div data-fit class="overflow-x-auto bg-[radial-gradient(#ffffff12_1px,transparent_1px)] bg-size-[18px_18px] p-4 sm:p-6">
+        <div data-fit class="overflow-x-auto bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] p-4 sm:p-6">
           <div data-fit-box class="relative mx-auto h-110 w-187.5">
           <div data-canvas class="absolute top-0 left-0 h-110 w-187.5 origin-top-left">
             <!-- Conectores -->
@@ -89,8 +89,8 @@ const badge =
                   data-status="pending"
                   data-selectable={n.selectable ? 'true' : 'false'}
                   class:list={[
-                    'group absolute flex h-16.5 w-62.5 cursor-pointer items-center gap-3.5 rounded-xl border-2 border-line-strong bg-linear-to-b from-[#1a2438] to-card px-3 text-left transition',
-                    'data-[status=done]:border-ok data-[status=edit]:border-brand-ring data-[status=edit]:from-[#1a2a4a] data-[status=optional]:border-dashed data-[status=next]:border-s-efectivo data-[status=next]:from-[#14321f] data-[status=next]:animate-latido',
+                    'group absolute flex h-16.5 w-62.5 cursor-pointer items-center gap-3.5 rounded-xl border-2 border-line-strong bg-linear-to-b from-panel-hi to-card px-3 text-left transition',
+                    'data-[status=done]:border-ok data-[status=edit]:border-brand-ring data-[status=edit]:from-brand-tint data-[status=optional]:border-dashed data-[status=next]:border-s-efectivo data-[status=next]:from-ok-bg data-[status=next]:animate-latido',
                     'hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring data-[selected=true]:ring-3 data-[selected=true]:ring-brand-ring/40',
                     n.pos,
                   ]}
@@ -122,7 +122,7 @@ const badge =
             <h2 id="panel-title" class="m-0 text-base font-bold sm:text-lg">Configurar <span data-panel-name></span></h2>
             <p class="m-0 text-xs text-muted">Registra la empresa que recibirá el monto trasladado.</p>
           </div>
-          <button type="button" data-close-panel aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300">
+          <button type="button" data-close-panel aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg">
             <Icon name="x" size={20} strokeWidth={2.4} />
           </button>
         </div>
@@ -136,7 +136,7 @@ const badge =
           <div class="grid grid-cols-2 divide-x divide-line-strong rounded-xl border border-info-line bg-info-bg py-3">
             <div class="px-4 text-center">
               <p class="m-0 text-xs text-fg-2">Comisión de paso</p>
-              <p data-calc-comision class="m-0 text-lg font-bold text-[#c4a1ff] tabular-nums">$0.00</p>
+              <p data-calc-comision class="m-0 text-lg font-bold text-violet-claro tabular-nums">$0.00</p>
             </div>
             <div class="px-4 text-center">
               <p class="m-0 text-xs text-ok-fg">Saldo neto</p>
@@ -159,7 +159,7 @@ const badge =
 <script>
   import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
   import { ordenSinDispersiones } from '../lib/catalogo';
-  import { loadOrden, saveOrden, ordenEjemplo, money, toNum, totalDeposito, saldoNeto, type NodoTraslado, type Traslado } from '../lib/orden';
+  import { loadOrden, saveOrden, ordenEjemplo, money, toNum, totalDeposito, saldoNeto, terminarCaptura, type NodoTraslado, type Traslado } from '../lib/orden';
 
   const NOMBRES: Record<NodoTraslado, string> = {
     receptora: 'empresa receptora',
@@ -343,19 +343,27 @@ const badge =
     saveOrden(orden);
     toast('Borrador guardado');
   });
-  // Sin cruce: no hay dispersiones, así que se pasa directo a Aprobación y se oculta ese nodo.
+  // Sin cruce: no hay dispersiones, así que aquí termina la captura (el ejecutivo la envía a aprobación;
+  // el aprobador o el admin siguen al paso 6) y se oculta ese nodo.
   const sinDispersiones = ordenSinDispersiones(orden);
-  const siguientePaso = sinDispersiones ? '/aprobacion' : '/dispersiones';
   if (sinDispersiones) {
     q('[data-node="dispersiones"]').hidden = true;
     q('[data-edge-disp]').setAttribute('hidden', '');
     const boton = q('[data-continue]');
     const texto = [...boton.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
-    if (texto) texto.textContent = 'Continuar a aprobación';
+    if (texto) {
+      const etiquetas = document.createElement('span');
+      etiquetas.innerHTML = '<span class="hidden in-data-[rol=ejecutivo]:inline">Enviar a aprobación</span><span class="in-data-[rol=ejecutivo]:hidden">Continuar a aprobación</span>';
+      texto.replaceWith(etiquetas);
+    }
   }
   q('[data-continue]').addEventListener('click', () => {
+    if (sinDispersiones) {
+      void terminarCaptura(orden);
+      return;
+    }
     saveOrden(orden);
-    location.href = siguientePaso;
+    location.href = '/dispersiones';
   });
 
   // ---------- Escalado del diagrama ----------

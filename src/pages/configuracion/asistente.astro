@@ -59,7 +59,7 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
           </div>
           <div class="flex flex-col gap-1.5 rounded-lg border border-line bg-well px-3.5 py-3">
             <p class="m-0 flex items-baseline justify-between gap-2 text-xs"><span class="text-fg-2">Gastado este mes</span><span data-gasto class="font-semibold text-fg tabular-nums"></span></p>
-            <div aria-hidden="true" class="h-1.5 overflow-hidden rounded-full bg-line"><div data-barra class="h-full rounded-full bg-violet-fg transition-[width]"></div></div>
+            <div aria-hidden="true" class="h-1.5 overflow-hidden rounded-full bg-line"><div data-barra class="h-full w-full origin-left rounded-full bg-violet-fg transition-transform"></div></div>
             <p data-gasto-nota class="m-0 text-[0.6875rem] text-muted"></p>
           </div>
         </section>
@@ -130,7 +130,7 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
   function render() {
     const enc = campo('encendido').checked;
     // Estado: necesita estar encendido y tener llave
-    q('[data-chip]').innerHTML = !config.encendido ? chip('bg-white/[0.04] text-muted', 'Apagado') : config.llaveFinal ? chip('bg-ok/10 text-ok-fg', 'Encendido') : chip('bg-warn/10 text-warn-fg', 'Sin llave');
+    q('[data-chip]').innerHTML = !config.encendido ? chip('bg-tinte/[0.04] text-muted', 'Apagado') : config.llaveFinal ? chip('bg-ok/10 text-ok-fg', 'Encendido') : chip('bg-warn/10 text-warn-fg', 'Sin llave');
     q('[data-llave-titulo]').textContent = config.llaveFinal ? `Llave ····${config.llaveFinal} (de esta pantalla)` : 'Sin llave guardada';
     q<HTMLButtonElement>('[data-probar]').disabled = !config.llaveFinal;
     q<HTMLButtonElement>('[data-quitar]').disabled = !config.llaveFinal;
@@ -138,7 +138,7 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
     const tope = Number(campo('tope').value);
     q('[data-gasto]').textContent = tope > 0 ? `${usd(config.gastado)} de ${usd(tope)}` : usd(config.gastado);
     const pct = tope > 0 ? Math.min(100, (config.gastado / tope) * 100) : 0;
-    q<HTMLElement>('[data-barra]').style.width = `${tope > 0 ? Math.max(pct, 1) : 0}%`;
+    q<HTMLElement>('[data-barra]').style.transform = `scaleX(${tope > 0 ? Math.max(pct, 1) / 100 : 0})`;
     q('[data-gasto-nota]').textContent = tope > 0 ? `${pct.toFixed(1)}% del tope. Al llegar al tope el asistente deja de responder hasta el mes siguiente.` : 'Sin tope: no hay límite de gasto.';
     const cambio = enc !== config.encendido || Number(campo('tope').value) !== config.tope || Number(campo('tiempo').value) !== config.tiempo || campo('llave').value.trim() !== '';
     q<HTMLButtonElement>('button[type=submit]', form).disabled = !cambio;

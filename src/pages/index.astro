@@ -1,5 +1,4 @@
 ---
-import { drawer, drawerCaja } from '../components/directorio/estilos';
 import Layout from '../layouts/Layout.astro';
 import AppShell from '../components/AppShell.astro';
 import Icon from '../components/Icon.astro';
@@ -26,7 +25,7 @@ const conIncidencias = porAprobar.filter((o) => o.incidencias > 0).length;
 const maxEmbudo = Math.max(...embudo.map((e) => e.cantidad));
 const espera = (h: number) => (h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h`);
 const tonoEspera = (h: number) =>
-  h >= 48 ? 'border-transparent bg-danger/12 text-danger-fg' : h >= 24 ? 'border-transparent bg-warn/12 text-warn-fg' : 'border-transparent bg-white/5 text-fg-2';
+  h >= 48 ? 'border-transparent bg-danger/12 text-danger-fg' : h >= 24 ? 'border-transparent bg-warn/12 text-warn-fg' : 'border-transparent bg-tinte/5 text-fg-2';
 ---
 
 <Layout title="Inicio · NORIA" description="Empieza una orden nueva, retoma las que dejaste a medias y revisa tus notificaciones.">
@@ -42,6 +41,28 @@ const tonoEspera = (h: number) =>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Buscador directo a la acción (también con ⌘K desde cualquier pantalla) -->
+          <button
+            type="button"
+            data-buscar
+            aria-label="Buscar o hacer algo"
+            aria-keyshortcuts="Meta+K Control+K /"
+            class="flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-line-strong bg-well/60 px-3 text-muted transition-colors hover:border-line-open hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring sm:w-64 lg:w-80"
+          >
+            <Icon name="search" size={17} class="shrink-0" />
+            <span class="hidden flex-1 truncate text-left text-sm sm:block">Buscar o hacer…</span>
+            <kbd data-atajo-buscar class="hidden shrink-0 rounded border border-line-strong px-1.5 font-mono text-[0.6875rem] leading-5 sm:block">⌘K</kbd>
+          </button>
+          <!-- Recorrido de 1 minuto: muestra dónde está cada cosa -->
+          <button
+            type="button"
+            data-recorrido
+            aria-label="Recorrido de 1 minuto"
+            title="Recorrido de 1 minuto"
+            class="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3 text-sm font-medium text-fg-2 transition-colors hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"
+          >
+            <Icon name="target" size={17} class="shrink-0 text-brand-soft" /><span class="hidden xl:inline">Recorrido de 1 min</span>
+          </button>
           <!-- Campana: abre el drawer de notificaciones. Con pendientes se balancea cada pocos segundos. -->
           <button
             type="button"
@@ -69,10 +90,10 @@ const tonoEspera = (h: number) =>
       <!-- ================= VISTA EJECUTIVO ================= -->
       <div class:list={[ancho, 'flex flex-col gap-3 in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden escritorio:h-full *:animate-rise *:nth-2:[animation-delay:70ms]']}>
         <!-- Nueva orden: barra delgada; en pantallas anchas todo cabe en una línea -->
-        <section aria-labelledby="nueva-titulo" class="@container shrink-0 rounded-xl border border-brand/50 bg-linear-to-r from-brand-tint to-panel p-3 sm:px-4">
+        <section aria-labelledby="nueva-titulo" class="caja-nueva @container shrink-0 rounded-xl border border-brand/50 bg-linear-to-r from-brand-tint to-panel p-3 sm:px-4">
           <div class="flex flex-col gap-2.5 @3xl:flex-row @3xl:items-center @3xl:gap-4">
             <h2 id="nueva-titulo" class="m-0 flex shrink-0 items-center gap-2.5 text-[0.9375rem] font-bold">
-              <span class="grid size-8 place-items-center rounded-lg bg-brand text-white shadow-md shadow-brand/30"><Icon name="plus" size={18} strokeWidth={2.4} /></span>
+              <span class="caja-nueva-icono grid size-8 place-items-center rounded-lg bg-brand text-white shadow-md"><Icon name="plus" size={18} strokeWidth={2.4} /></span>
               Nueva orden
             </h2>
             <div class="min-w-0 flex-1">
@@ -98,7 +119,7 @@ const tonoEspera = (h: number) =>
                         <span class="truncate text-[0.8125rem] font-semibold">{b.cliente}</span>
                         <EtiquetasEstrategia estrategias={b.estrategias} />
                       </p>
-                      <p class="m-0 truncate text-xs text-muted">Orden {b.orden} · {mxn(b.monto)} · Editada {b.editado.toLowerCase()}</p>
+                      <p class="m-0 truncate text-xs text-muted">Orden {b.orden}, {mxn(b.monto)}, editada {b.editado.toLowerCase()}</p>
                     </div>
                     <div class="col-span-2 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
                       <div class="flex gap-0.5" aria-hidden="true">
@@ -157,7 +178,7 @@ const tonoEspera = (h: number) =>
           <section aria-labelledby="cola-titulo" class:list={[tarjeta, '@container p-3 sm:p-4 md:col-start-1 md:row-start-1']}>
             <div class="flex flex-wrap items-baseline gap-x-2">
               <h2 id="cola-titulo" class={titulo}><Icon name="check-square" size={16} class="text-muted" />Por aprobar</h2>
-              <p class="m-0 text-xs text-muted">· de la que más lleva esperando a la más reciente</p>
+              <p class="m-0 text-xs text-muted">De la que más lleva esperando a la más reciente</p>
             </div>
             <ul class="m-0 mt-1 list-none divide-y divide-line-soft p-0">
               {
@@ -178,7 +199,7 @@ const tonoEspera = (h: number) =>
                         )}
                       </span>
                       <span class="truncate text-xs text-muted">
-                        Orden {o.orden} · {o.ejecutivo}<span class="font-semibold text-fg-2 @3xl:hidden"> · {mxn(o.monto)}</span>
+                        Orden {o.orden}, {o.ejecutivo}<span class="font-semibold text-fg-2 @3xl:hidden">, {mxn(o.monto)}</span>
                       </span>
                     </span>
                     <span class="hidden @lg:block">
@@ -231,7 +252,7 @@ const tonoEspera = (h: number) =>
                     equipo.map((p) => (
                       <li class="flex items-center gap-2 py-0.5">
                         <span class="min-w-0 flex-1 truncate text-xs font-medium">{p.nombre}</span>
-                        {p.devueltas > 0 && <span class="shrink-0 rounded-full bg-[#3a1418] px-1.5 py-px text-[0.6875rem] text-danger-fg">{p.devueltas} devuelta{p.devueltas === 1 ? '' : 's'}</span>}
+                        {p.devueltas > 0 && <span class="shrink-0 rounded-full bg-danger-bg px-1.5 py-px text-[0.6875rem] text-danger-fg">{p.devueltas} devuelta{p.devueltas === 1 ? '' : 's'}</span>}
                         <span class="shrink-0 text-[0.6875rem] text-muted tabular-nums">{p.abiertas} abierta{p.abiertas === 1 ? '' : 's'}</span>
                       </li>
                     ))
@@ -275,7 +296,7 @@ const tonoEspera = (h: number) =>
   <dialog
     data-drawer-notif
     aria-labelledby="drawer-notif-titulo"
-    class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[26rem] translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-all transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+    class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[26rem] translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-[opacity,translate,scale,display,overlay] transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
   >
     <div class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
       <div class="flex items-center gap-3 px-5 pt-5 pb-3">
@@ -284,7 +305,7 @@ const tonoEspera = (h: number) =>
           <h2 id="drawer-notif-titulo" class="m-0 text-lg font-bold">Notificaciones</h2>
           <p class="m-0 text-xs text-muted">Avisos de tus órdenes y respuestas de soporte.</p>
         </div>
-        <button type="button" data-cerrar-notif aria-label="Cerrar notificaciones" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+        <button type="button" data-cerrar-notif aria-label="Cerrar notificaciones" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger">
           <Icon name="x" size={18} strokeWidth={2.4} />
         </button>
       </div>
@@ -297,25 +318,6 @@ const tonoEspera = (h: number) =>
     </div>
   </dialog>
 
-  <!-- Nueva orden desde la vista de aprobador -->
-  <dialog
-    data-dialogo-nueva
-    aria-labelledby="dialogo-nueva-titulo"
-    class:list={[drawer, 'sm:max-w-[34rem]']}
-  >
-    <div class={drawerCaja}>
-    <div class="flex items-center gap-3 border-b border-line-soft px-5 pt-5 pb-4">
-      <h2 id="dialogo-nueva-titulo" class="m-0 flex-1 text-lg font-bold">Nueva orden</h2>
-      <button type="button" data-cerrar-nueva aria-label="Cerrar" class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg">
-        <Icon name="x" size={18} strokeWidth={2} />
-      </button>
-    </div>
-    <div class="min-h-0 flex-1 overflow-y-auto p-5">
-      <p class="m-0 mb-3 text-[0.8125rem] text-fg-2">Elige el cliente y pasas directo a capturar datos, origen e ingresos.</p>
-      <NuevaOrdenForm id="nueva-aprobador" frecuentes={frecuentes} />
-    </div>
-    </div>
-  </dialog>
 </Layout>
 
 <script>
@@ -342,7 +344,7 @@ const tonoEspera = (h: number) =>
   // Las leídas se recuerdan en el navegador. Una misma notificación (p. ej. un ticket) puede estar en las
   // dos vistas: se marca en ambas a la vez.
   const LEIDAS = 'flujo:notif-leidas';
-  const leidas = new Set<string>(JSON.parse(localStorage.getItem(LEIDAS) ?? '[]'));
+  const leidas = new Set<string>(JSON.parse(localStorage.getItem(LEIDAS) ?? '[]') as string[]);
   const items = () => qa('[data-notificaciones] li[data-id]');
   for (const li of items()) if (leidas.has(li.dataset.id!)) li.dataset.leida = 'true';
 
@@ -428,6 +430,13 @@ const tonoEspera = (h: number) =>
       input.setAttribute('aria-invalid', 'true');
       input.focus();
     };
+    // Safari no envía el formulario con Enter cuando el campo tiene lista de sugerencias: se envía a mano
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
     input.addEventListener('input', () => {
       error.hidden = true;
       input.removeAttribute('aria-invalid');
@@ -435,7 +444,7 @@ const tonoEspera = (h: number) =>
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const texto = input.value.trim();
-      if (!texto) return mostrarError('Escribe o elige un cliente para empezar.');
+      if (!texto) return empezar(''); // sin cliente: lo elige en el Paso 1
       // Acepta el nombre aunque no respete mayúsculas o acentos exactos.
       const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim().toUpperCase();
       const cliente = conocidos.find((c) => norm(c) === norm(texto));
@@ -447,13 +456,8 @@ const tonoEspera = (h: number) =>
     }
   }
 
-  const dialogo = q<HTMLDialogElement>('[data-dialogo-nueva]');
-  q('[data-abrir-nueva]').addEventListener('click', () => {
-    dialogo.showModal();
-    q<HTMLInputElement>('input[name="cliente"]', dialogo).focus();
-  });
-  q('[data-cerrar-nueva]').addEventListener('click', () => dialogo.close());
-  dialogo.addEventListener('click', (e) => e.target === dialogo && dialogo.close()); // clic fuera la cierra
+  // Aprobador y admin: pasan directo al flujo de la orden y eligen el cliente en el Paso 1
+  q('[data-abrir-nueva]').addEventListener('click', () => empezar(''));
 
   // ---------- Abrir una orden de ejemplo ----------
   // Las órdenes de la lista son de ejemplo: se carga la orden de muestra con su número y cliente.

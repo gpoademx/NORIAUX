@@ -52,12 +52,12 @@ export interface UsuarioPortal {
 export const estadosUsuarioPortal: Record<EstadoUsuarioPortal, { nombre: string; chip: string }> = {
   pendiente: { nombre: 'Pendiente de aprobación', chip: 'bg-warn/10 text-warn-fg' },
   activo: { nombre: 'Activo', chip: 'bg-ok/10 text-ok-fg' },
-  inactivo: { nombre: 'Inactivo', chip: 'bg-white/[0.04] text-muted' },
+  inactivo: { nombre: 'Inactivo', chip: 'bg-tinte/[0.04] text-muted' },
 };
 
 export const estadosPortal: Record<EstadoCuentaPortal, { nombre: string; plural: string; chip: string; punto: string }> = {
   activa: { nombre: 'Activa', plural: 'Activas', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
-  inactiva: { nombre: 'Inactiva', plural: 'Inactivas', chip: 'bg-white/[0.04] text-muted', punto: 'text-muted' },
+  inactiva: { nombre: 'Inactiva', plural: 'Inactivas', chip: 'bg-tinte/[0.04] text-muted', punto: 'text-muted' },
 };
 
 // ---------- Datos de ejemplo (los de NORIA) ----------

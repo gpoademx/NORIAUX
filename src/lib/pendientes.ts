@@ -95,7 +95,7 @@ export function leerPendientes(): Pendiente[] {
         que: vobo ? 'Dar VoBo y cerrar la entrega' : `Cargar comprobante · ${tiposEfectivo[ef.tipo].nombre.toLowerCase()}`,
         monto: u.monto,
         desde: (vobo ? u.comprobanteFecha : u.fecha) ?? u.fecha,
-        href: `/tesoreria/efectivos?efectivo=${encodeURIComponent(ef.id)}`,
+        href: `/fondos/efectivos?efectivo=${encodeURIComponent(ef.id)}`,
       });
     }
   }
@@ -142,7 +142,7 @@ export function leerPendientes(): Pendiente[] {
       que: `Conciliar saldo en ${c.custodio}`,
       monto: c.monto,
       desde: c.fecha,
-      href: `/tesoreria/custodia?custodia=${encodeURIComponent(c.id)}`,
+      href: `/fondos/saldos-a-favor?custodia=${encodeURIComponent(c.id)}`,
     });
   }
 

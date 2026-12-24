@@ -10,8 +10,8 @@ import NumerosOrden from '../components/NumerosOrden.astro';
 
 /** Movimientos a revisar. Textos y montos se llenan en el navegador. */
 const movimientos: { id: string; icon: IconName; tag: string; tagClass: string; href: string; paso: string }[] = [
-  { id: 'resumen', icon: 'list', tag: 'MXN', tagClass: 'bg-brand-tint text-[#c7d6ff] border-brand/60', href: '/orden', paso: 'Ingresos' },
-  { id: 'traslado', icon: 'arrows', tag: 'Traslado', tagClass: 'bg-[#3b2a63] text-[#d6c4ff] border-[#7c5cc4]', href: '/traslados', paso: 'Traslados' },
+  { id: 'resumen', icon: 'list', tag: 'MXN', tagClass: 'bg-brand-tint text-brand-soft border-brand/60', href: '/orden', paso: 'Ingresos' },
+  { id: 'traslado', icon: 'arrows', tag: 'Traslado', tagClass: 'bg-violet-bg text-violet-claro border-violet-line', href: '/traslados', paso: 'Traslados' },
   { id: 'comision', icon: 'percent', tag: 'Comisión', tagClass: 'bg-ok-bg text-ok-fg border-ok', href: '/comisiones', paso: 'Comisiones' },
   { id: 'retorno', icon: 'pawn', tag: 'Retorno', tagClass: 'bg-ok-bg text-ok-fg border-ok', href: '/dispersiones', paso: 'Dispersiones' },
 ];
@@ -31,7 +31,7 @@ const outline =
       <section class="min-w-0 rounded-xl border border-line-soft bg-panel p-4 sm:p-6" aria-labelledby="rev-title">
         <!-- Encabezado -->
         <div class="flex items-center gap-4 border-b border-line-soft pb-4 sm:gap-5">
-          <span class="grid size-14 shrink-0 place-items-center rounded-xl bg-[#3a4559] text-fg"><Icon name="check-square" size={30} strokeWidth={2} /></span>
+          <span class="grid size-14 shrink-0 place-items-center rounded-xl bg-chip text-fg"><Icon name="check-square" size={30} strokeWidth={2} /></span>
           <div class="min-w-0">
             <h2 id="rev-title" class="m-0 text-xl font-bold sm:text-2xl">Revisión y aprobación</h2>
             <p data-subtitle class="m-0 text-[0.8125rem] text-muted">Revisa y confirma cada movimiento antes de enviar la orden a aprobación.</p>
@@ -45,13 +45,11 @@ const outline =
           <a data-ver-resumen href="/resumen-orden" class="shrink-0 rounded text-xs font-semibold text-ok-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Ver resumen</a>
         </div>
 
-        <!-- Enviada a aprobación (ejecutivo) -->
-        <div data-sent hidden role="status" class="animate-pop mt-4 flex items-center gap-3 rounded-xl border border-brand/50 bg-brand-tint px-4 py-3">
-          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white"><Icon name="check" size={18} strokeWidth={2.6} /></span>
-          <p class="m-0 flex-1 text-sm"><strong class="font-bold">Enviada a aprobación.</strong> <span data-sent-text class="text-fg-2"></span></p>
-          <a data-ver-resumen href="/resumen-orden" class="shrink-0 rounded text-xs font-semibold text-brand-soft underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Ver resumen</a>
+        <!-- Cliente casi en su máximo mensual (lib/ingresoMaximo): se ve siempre mientras siga así -->
+        <div data-alerta-maximo hidden role="alert" data-tono="warn" class="group/am mt-4 flex items-start gap-3 rounded-xl border border-warn/45 bg-warn/10 px-4 py-3 data-[tono=danger]:border-danger/50 data-[tono=danger]:bg-danger/10">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-warn/20 text-warn-fg group-data-[tono=danger]/am:bg-danger/20 group-data-[tono=danger]/am:text-danger-fg"><Icon name="m-incidencias" size={18} strokeWidth={2} /></span>
+          <p class="m-0 flex-1 text-sm"><strong data-alerta-maximo-titulo class="font-bold text-warn-fg group-data-[tono=danger]/am:text-danger-fg"></strong> <span data-alerta-maximo-texto class="text-fg-2"></span></p>
         </div>
-
         <!-- Movimientos -->
         <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 p-0 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
           {
@@ -83,7 +81,7 @@ const outline =
           <div class="flex min-w-48 flex-1 flex-col gap-2 md:max-w-sm">
             <p data-progress-text class="m-0 text-sm text-fg-2">0 de 4 movimientos confirmados</p>
             <div class="h-2 overflow-hidden rounded-full bg-chip" role="progressbar" aria-label="Movimientos revisados" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" data-progress>
-              <div data-progress-bar class="h-full w-0 rounded-full bg-ok transition-all duration-300"></div>
+              <div data-progress-bar class="h-full w-full origin-left scale-x-0 rounded-full bg-ok transition-transform duration-300"></div>
             </div>
           </div>
           <div class="ml-auto flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
@@ -106,9 +104,42 @@ const outline =
   import { dispersionesDef } from '../data/orden';
   import { ordenSinDispersiones } from '../lib/catalogo';
   import { rutaOrden } from '../lib/rutas';
+  import { usoPorNombre, casiAlMaximo, medidorUso, textoUso, enPesos } from '../lib/ingresoMaximo';
+  import { mxn as mxnMax } from '../data/inicio';
 
   const rol = () => document.documentElement.dataset.rol ?? 'ejecutivo';
   const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+
+  // El paso 6 es solo del aprobador y del admin: el ejecutivo ve su orden enviada, o regresa a terminarla
+  const fueraSiEjecutivo = () => rol() === 'ejecutivo' && location.replace(orden.aprobacion?.enviada ? '/orden-enviada' : '/dispersiones');
+  fueraSiEjecutivo();
+  document.addEventListener('flujo:rol', fueraSiEjecutivo);
+
+  // ---------- Cliente casi en su máximo mensual ----------
+  // Banda fija en la revisión y, para quien aprueba, una alerta al abrir la orden (si aún no está aprobada).
+  {
+    const uso = usoPorNombre(orden.cliente, enPesos(totalDeposito(orden), orden.moneda));
+    if (casiAlMaximo(uso)) {
+      const { titulo, frase } = textoUso(orden.cliente, uso);
+      const rebasado = uso.pct > 100;
+      q('[data-alerta-maximo]').dataset.tono = rebasado ? 'danger' : 'warn';
+      const continuo = orden.avisoMaximo ? ' Quien capturó la orden fue avisado y eligió continuar.' : '';
+      q('[data-alerta-maximo]').hidden = false;
+      q('[data-alerta-maximo-titulo]').textContent = `${titulo}.`;
+      q('[data-alerta-maximo-texto]').textContent = `${frase} Total: ${mxnMax(uso.ingresos + uso.orden)} de ${mxnMax(uso.maximo)} en ${uso.mes}.${continuo}`;
+      if (rol() !== 'ejecutivo' && !orden.aprobacion?.aprobada)
+        confirmar({
+          titulo: rebasado ? 'Esta orden deja al cliente arriba de su máximo mensual' : 'Esta orden deja al cliente casi en su máximo mensual',
+          mensaje: frase,
+          aceptar: 'Revisar la orden',
+          tono: 'aviso',
+          medidor: medidorUso(uso),
+          nota: `${continuo.trim()} Tenlo en cuenta al revisar la orden.`.trim(),
+        }).then((seguir) => {
+          if (!seguir) location.href = '/pendientes';
+        });
+    }
+  }
   const ap = (orden.aprobacion ??= { revisados: [], aprobada: false });
   const fmt = (n: number) => money(n, orden.moneda);
   const fmtCode = (n: number) => `${fmt(n)} ${orden.moneda}`;
@@ -174,20 +205,16 @@ const outline =
     ap.revisados = ids.filter((id) => box(id).checked);
 
     q('[data-progress-text]').textContent = `${n} de ${total} movimientos ${full ? 'aprobados' : 'confirmados'}`;
-    q('[data-progress-bar]').style.width = `${(n / total) * 100}%`;
+    q('[data-progress-bar]').style.transform = `scaleX(${n / total})`;
     q('[data-progress]').setAttribute('aria-valuenow', String(n));
-    // El ejecutivo la envía a aprobación; el aprobador o el admin la aprueban
-    const ejecutivo = rol() === 'ejecutivo';
-    q('[data-subtitle]').textContent = ejecutivo || !full ? 'Revisa y confirma cada movimiento antes de enviar la orden a aprobación.' : 'Revisa y confirma cada movimiento antes de aprobar la orden.';
+    // Como en NORIA: el paso 6 es la aprobación misma; al aprobar se muestra el desglose completo de la orden.
+    q('[data-subtitle]').textContent = 'Revisa y confirma cada movimiento antes de aprobar la orden.';
     const btn = q<HTMLButtonElement>('[data-approve]');
-    if (!ap.aprobada) btn.textContent = ejecutivo ? (ap.enviada ? 'Orden enviada' : 'Enviar a aprobación') : 'Aprobar orden';
-    btn.disabled = ap.aprobada || (ejecutivo && !!ap.enviada);
+    if (!ap.aprobada) btn.textContent = 'Aprobar orden';
+    btn.disabled = ap.aprobada;
 
     q('[data-confirm-all]').hidden = full;
     q('[data-approve]').hidden = !full;
-    q('[data-sent]').hidden = !(ap.enviada && !ap.aprobada);
-    if (ap.enviada) q('[data-sent-text]').textContent = `Orden ${orden.orden} enviada el ${fechaCorta(ap.enviadaFecha ?? '')}. Espera a que un aprobador la revise.`;
-    if (ejecutivo && ap.enviada) for (const c of ids.map(box)) c.disabled = true;
 
     // Orden ya aprobada: se bloquea la revisión.
     q('[data-approved]').hidden = !ap.aprobada;
@@ -208,26 +235,15 @@ const outline =
     render();
     q<HTMLButtonElement>('[data-approve]').focus();
   });
-  // Al enviar o aprobar se muestra el resumen de la orden
+  // Al aprobar se muestra el desglose completo de la orden
   q('[data-approve]').addEventListener('click', async () => {
-    const ejecutivo = rol() === 'ejecutivo';
-    const ok = await confirmar(
-      ejecutivo
-        ? { titulo: `¿Enviar la orden ${orden.orden} a aprobación?`, mensaje: 'Un aprobador la revisará. Mientras, ya no podrás cambiar la revisión.', aceptar: 'Enviar a aprobación', tono: 'normal' }
-        : { titulo: `¿Aprobar la orden ${orden.orden}?`, mensaje: 'Después ya no se podrá modificar la revisión.', aceptar: 'Aprobar orden', tono: 'normal' },
-    );
+    const ok = await confirmar({ titulo: `¿Aprobar la orden ${orden.orden}?`, mensaje: 'Quedará aprobada y ya no se podrá modificar la revisión. Después verás el desglose completo de la orden.', aceptar: 'Aprobar orden', tono: 'normal' });
     if (!ok) return;
-    const hoy = new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD con la fecha local
-    if (ejecutivo) {
-      ap.enviada = true;
-      ap.enviadaFecha = hoy;
-    } else {
-      ap.aprobada = true;
-      ap.fecha = hoy;
-      ap.enviada ??= true;
-    }
+    ap.aprobada = true;
+    ap.fecha = new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD con la fecha local
+    ap.enviada ??= true;
     render();
-    location.href = `${rutaOrden(orden.orden)}&listo=${ejecutivo ? 'enviada' : 'aprobada'}`;
+    location.href = `${rutaOrden(orden.orden)}&listo=aprobada`;
   });
   document.addEventListener('flujo:rol', render);
 

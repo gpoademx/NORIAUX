@@ -51,15 +51,15 @@ export interface Contraparte {
   tipo: TipoContraparte;
   nombre: string;
   /** En NORIA algunos sindicatos y comisionistas no tienen RFC */
-  rfc?: string;
+  rfc?: string | undefined;
   activo: boolean;
   /** Empresas */
   grupo?: string;
   tipoEmpresa?: TipoEmpresa;
   /** Sindicatos */
-  representante?: string;
+  representante?: string | undefined;
   /** Comisionistas: porcentaje habitual y clientes que lleva */
-  comision?: number;
+  comision?: number | undefined;
   clientes?: string[];
   numPagos?: number;
   /** Proveedores */
@@ -76,18 +76,20 @@ export interface Contraparte {
   regimen?: string;
   giro?: string;
   /** A qué intermediarias puede trasladar: sin valor = cualquiera del grupo; lista = sólo esas (códigos) */
-  trasladosA?: string[];
+  trasladosA?: string[] | undefined;
   /** Comisionistas de la empresa y su porcentaje */
-  comisionistasEmpresa?: { codigo: string; comision?: number }[];
+  comisionistasEmpresa?: { codigo: string; comision?: number | undefined }[] | undefined;
   /** Bloquear comisiones de traslado: no se queda con la comisión de paso al mandar fondos a otra empresa */
-  bloquearComisionTraslado?: boolean;
+  bloquearComisionTraslado?: boolean | undefined;
+  /** Socios (como en el cliente): se dan de alta en la pestaña Socios */
+  socios?: { id: string; nombre: string; rfc?: string | undefined }[];
   documentos?: { id: string; nombre: string; tamano: number; fecha: string }[];
   cuentas: Cuenta[];
 }
 
 export interface Grupo {
   nombre: string;
-  descripcion?: string;
+  descripcion?: string | undefined;
   /** Comisión del grupo en %; null = "Variable" */
   comision: number | null;
   activo: boolean;
@@ -205,6 +207,7 @@ export const estrategiasPorTipo: Partial<Record<TipoContraparte, string[]>> = {
 
 // ---------- Datos de ejemplo ----------
 export const gruposDirectorio: Grupo[] = [
+  { nombre: 'GRUPO DE PRUEBA', descripcion: 'Para probar el flujo de una orden.', comision: 1.5, activo: true },
   { nombre: 'Grupo Río', descripcion: 'Grupo principal: sus órdenes se ejecutan sin cambio de grupo.', comision: 1.5, activo: true },
   { nombre: 'Grupo Vértice', comision: 1.5, activo: true },
   { nombre: 'Grupo Altamar', comision: 1.5, activo: true },
@@ -220,6 +223,8 @@ const cta = (banco: string, clabe: string, saldo = 0, titular?: string): Cuenta 
 
 export const contrapartesDirectorio: Contraparte[] = [
   // ----- Empresas -----
+  // De prueba (siempre aparecen en el paso 1 de la orden; ver lib/directorioDatos)
+  { codigo: 'EMP-09001', tipo: 'empresa', nombre: 'EMPRESA DE PRUEBA', rfc: 'EPR201201AB1', activo: true, grupo: 'GRUPO DE PRUEBA', tipoEmpresa: 'Receptora', cuentas: [cta('BBVA', '012580000000001111', 150000), cta('Banorte', '072580000000002222', 80000)], montos: {} },
   { codigo: 'EMP-00001', tipo: 'empresa', nombre: 'Grupo Río', rfc: 'SRF100827E38', activo: true, grupo: 'Grupo Río', tipoEmpresa: 'Receptora', contacto: { nombre: 'Tesorería Grupo Río', email: 'tesoreria@gruporio.mx', telefono: '81 1000 2000' }, cuentas: [cta('BBVA', '012580027384395906', 245000), cta('Banorte', '072580203569829158', 81200)], montos: { ingresos: 1250000, egresos: 610000, comisionRetenida: 18750 } },
   { codigo: 'EMP-00002', tipo: 'empresa', nombre: 'Nereo Constructora', rfc: 'URZ120908GW5', activo: true, grupo: 'Grupo Río', tipoEmpresa: 'Pagadora', cuentas: [cta('Santander', '014580835304629541', 52000)], montos: { ingresos: 480000, egresos: 215000, comisionRetenida: 7200 } },
   { codigo: 'EMP-00003', tipo: 'empresa', nombre: 'Kuspit', rfc: 'ZTW150414C31', activo: true, grupo: 'Grupo Río', tipoEmpresa: 'Intermediaria', cuentas: [cta('ACTINVER', '133580002420761220')], montos: {} },
@@ -258,6 +263,7 @@ export const contrapartesDirectorio: Contraparte[] = [
   { codigo: 'PRV-00024', tipo: 'proveedor', nombre: 'Materiales Cumbre', rfc: 'VLV1808211K0', activo: false, cuentas: [], movimientos: 0, montos: {} },
 
   // ----- Sindicatos -----
+  { codigo: 'SIN-09001', tipo: 'sindicato', nombre: 'SINDICATO DE PRUEBA', activo: true, cuentas: [cta('Santander', '014580000000003333')], montos: {} },
   { codigo: 'SIN-00001', tipo: 'sindicato', nombre: 'SINDICATO 0216', activo: true, cuentas: [cta('Banorte', '072580016459702556')], montos: {} },
   { codigo: 'SIN-00017', tipo: 'sindicato', nombre: 'SINDICATO 0232', activo: true, cuentas: [cta('AFIRME', '062580600745880003')], montos: { ingresos: 163448.27, egresos: 163448.27 } },
   { codigo: 'SIN-00010', tipo: 'sindicato', nombre: 'SINDICATO 0672', activo: true, cuentas: [cta('Banorte', '072580938575008571')], montos: { ingresos: 172241.38, egresos: 86120.69 } },

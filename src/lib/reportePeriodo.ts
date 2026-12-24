@@ -60,8 +60,8 @@ export function montarReportePeriodo<T>(c: ConfigPeriodo<T>) {
     const k = c.kpis(actuales, os);
     for (const [clave, v] of Object.entries(k)) q(`[data-kpi="${clave}"]`).innerHTML = v;
     q('[data-resumen]').innerHTML = `<span class="font-semibold text-fg">${actuales.length} ${actuales.length === 1 ? 'resultado' : 'resultados'}</span> · ${moneda.value} · ${nombreEstado()} · ${desde.value ? corta(desde.value) : 'inicio'} a ${hasta.value ? corta(hasta.value) : 'hoy'}`;
-    q('[data-filas]').innerHTML = actuales.map((t) => `<tr class="transition-colors hover:bg-white/[0.03]">${c.fila(t, dinero)}</tr>`).join('');
-    q('[data-pie]').innerHTML = c.pie && actuales.length > 1 ? `<tr class="border-t border-line bg-white/[0.02] font-semibold">${c.pie(actuales, dinero)}</tr>` : '';
+    q('[data-filas]').innerHTML = actuales.map((t) => `<tr class="transition-colors hover:bg-tinte/[0.03]">${c.fila(t, dinero)}</tr>`).join('');
+    q('[data-pie]').innerHTML = c.pie && actuales.length > 1 ? `<tr class="border-t border-line bg-tinte/[0.02] font-semibold">${c.pie(actuales, dinero)}</tr>` : '';
     q('[data-vacio]').hidden = actuales.length > 0;
     q('[data-vacio-texto]').textContent = buscar.value.trim() ? `No hay resultados para “${buscar.value.trim()}” en este período.` : 'No hay resultados en este período con estos filtros.';
     const n = [moneda.value !== 'MXN', estado.value !== 'aprobadas', !!entidad.value].filter(Boolean).length;

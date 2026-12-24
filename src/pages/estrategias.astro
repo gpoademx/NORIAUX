@@ -23,11 +23,11 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
         <span class="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong text-brand-soft"><Icon name="branch" size={20} strokeWidth={1.8} /></span>
         <div class="flex flex-col gap-0.5">
           <h1 class="m-0 text-xl font-bold tracking-tight sm:text-[1.375rem]">Estrategias</h1>
-          <p class="m-0 text-[0.8125rem] tracking-wide text-muted">Catálogo de estrategias disponibles para las órdenes</p>
+          <p class="m-0 text-[0.8125rem] text-muted">Catálogo de estrategias disponibles para las órdenes</p>
           <p class="m-0 mt-1 hidden items-center gap-1.5 text-xs text-muted in-data-[rol=ejecutivo]:flex"><Icon name="eye" size={13} />Solo lectura: las estrategias las editan aprobadores y administradores.</p>
         </div>
       </div>
-      <Button data-nueva-abrir class="in-data-[rol=ejecutivo]:hidden"><Icon name="plus" size={14} strokeWidth={2.4} />Nueva estrategia</Button>
+      <Button data-accion="principal" data-nueva-abrir class="in-data-[rol=ejecutivo]:hidden"><Icon name="plus" size={14} strokeWidth={2.4} />Nueva estrategia</Button>
     </header>
 
     <main class="*:animate-rise flex-1 px-4 pt-4 pb-6 sm:px-6 md:flex md:flex-col md:overflow-hidden md:pb-4">
@@ -114,7 +114,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
     <dialog
       data-nueva
       aria-labelledby="nueva-titulo"
-      class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full md:w-[min(48vw,60rem)] md:min-w-[40rem] max-w-none translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-all transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+      class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full md:w-[min(48vw,60rem)] md:min-w-[40rem] max-w-none translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-[opacity,translate,scale,display,overlay] transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
     >
       <form data-nueva-form novalidate class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
         <div class="flex items-start gap-4 px-5 pt-5 pb-4 sm:px-6">
@@ -123,7 +123,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
             <h2 id="nueva-titulo" data-panel-titulo class="m-0 text-xl font-bold">Nueva estrategia</h2>
             <p data-panel-sub class="m-0 text-[0.8125rem] text-muted">Aparecerá en el catálogo y en el paso 2 de las órdenes.</p>
           </div>
-          <button type="button" data-nueva-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+          <button type="button" data-nueva-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger">
             <Icon name="x" size={20} strokeWidth={2.4} />
           </button>
         </div>
@@ -132,7 +132,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
           <!-- Vista previa (como se verá en el paso 2) -->
           <div class="flex items-center gap-4 rounded-xl border border-line bg-well p-3.5">
             <span data-vista class="flex h-16 w-21 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-brand-ring bg-brand-tint text-[0.6875rem] font-medium">
-              <span data-vista-icono class="flex text-sky-400"><Icon name="arrows" size={24} /></span>
+              <span data-vista-icono class="flex text-sky-fg"><Icon name="arrows" size={24} /></span>
               <span data-vista-nombre class="max-w-19 truncate">Nombre</span>
             </span>
             <p class="m-0 text-[0.8125rem] text-muted">Así se verá al elegirla en una orden.</p>
@@ -193,7 +193,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
                     class:list={['flex w-full cursor-grab items-center gap-2.5 border-2 bg-card px-2.5 py-2 text-left text-[0.8125rem] font-semibold transition hover:brightness-125 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-ring', t === 'cambio' ? 'rounded-full border-violet-line bg-violet-bg text-violet-fg' : t === 'intermediaria' ? 'rounded-xl border-dashed border-line-strong' : 'rounded-xl border-line-strong']}
                   >
                     <span class:list={['grid size-8 shrink-0 place-items-center', t === 'cambio' ? 'rounded-full' : 'rounded-lg bg-chip']}><Icon name={bloquesFlujo[t].icon} size={16} /></span>
-                    <span class="min-w-0 flex-1 leading-tight">{bloquesFlujo[t].titulo}{t === 'intermediaria' && <span class="block text-[0.6875rem] font-normal text-muted">opcional</span>}{t === 'cambio' && <span class="block text-[0.6875rem] font-normal text-violet-fg/80">a Grupo Río</span>}</span>
+                    <span class="min-w-0 flex-1 leading-tight">{bloquesFlujo[t].titulo}{t === 'intermediaria' && <span class="block text-[0.6875rem] font-normal text-muted">opcional</span>}{t === 'cambio' && <span class="block text-[0.6875rem] font-normal text-violet-fg">a Grupo Río</span>}</span>
                     <Icon name="plus" size={14} strokeWidth={2.4} class="shrink-0 text-muted" />
                   </button>
                 ))}
@@ -206,7 +206,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
                   <button type="button" data-armado-vaciar class="min-h-8 cursor-pointer rounded-md px-2 text-xs font-medium text-muted hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">Vaciar</button>
                 </span>
               </div>
-              <div data-armado-zona data-sobre="false" class="flex min-h-72 flex-col rounded-xl border-2 border-dashed border-line-strong bg-[radial-gradient(#ffffff12_1px,transparent_1px)] bg-size-[18px_18px] p-3 transition-colors data-[sobre=true]:border-brand-ring data-[sobre=true]:bg-brand-tint/30">
+              <div data-armado-zona data-sobre="false" class="flex min-h-72 flex-col rounded-xl border-2 border-dashed border-line-strong bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] p-3 transition-colors data-[sobre=true]:border-brand-ring data-[sobre=true]:bg-brand-tint/30">
                 <p data-armado-vacio class="m-auto max-w-56 py-6 text-center text-[0.8125rem] text-muted">
                   <Icon name="grip" size={20} class="mx-auto mb-2 text-muted" />
                   Arrastra aquí los bloques para armar el flujo. Si lo dejas vacío, quedará <strong class="text-fg-2">por definir</strong>.
@@ -238,7 +238,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
     <!-- Flujo de la estrategia (solo lectura), con el mismo diagrama de Traslados -->
     <dialog
       data-flujo-modal
-      class="m-auto max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100%-2rem))] scale-95 overflow-y-auto md:h-[min(50rem,calc(100dvh-2rem))] md:overflow-hidden overscroll-contain rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+      class="m-auto max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100%-2rem))] scale-95 overflow-y-auto md:h-[min(50rem,calc(100dvh-2rem))] md:overflow-hidden overscroll-contain rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
     >
       {
         lista.map((e) => (
@@ -252,7 +252,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
                 </h2>
                 <p class="m-0 text-sm text-muted">{e.variantes ? `Tiene ${e.variantes.length} opciones; elige una para ver su flujo.` : e.flujo ? 'Así se mueven los recursos con esta estrategia.' : 'Esta estrategia aún no tiene un flujo definido.'}</p>
               </div>
-              <button type="button" data-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+              <button type="button" data-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger">
                 <Icon name="x" size={20} strokeWidth={2.4} />
               </button>
             </div>
@@ -291,7 +291,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
               ) : e.flujo ? (
                 <FlujoDiagrama id={e.slug} pasos={e.flujo} />
               ) : (
-                <div class="flex flex-col items-center justify-center gap-3 bg-[radial-gradient(#ffffff12_1px,transparent_1px)] bg-size-[18px_18px] px-6 py-16 text-center md:flex-1">
+                <div class="flex flex-col items-center justify-center gap-3 bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] px-6 py-16 text-center md:flex-1">
                   <span class="grid size-14 place-items-center rounded-full border-2 border-dashed border-line-strong bg-chip text-muted"><Icon name="branch" size={26} /></span>
                   <p class="m-0 text-base font-semibold">Flujo por definir</p>
                   <p class="m-0 max-w-80 text-sm text-muted">Cuando se configure, aquí verás el recorrido de los recursos para {e.label}.</p>
@@ -312,13 +312,13 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
             </h2>
             <p data-nf-texto class="m-0 text-sm text-muted"></p>
           </div>
-          <button type="button" data-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+          <button type="button" data-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger">
             <Icon name="x" size={20} strokeWidth={2.4} />
           </button>
         </div>
         <!-- Aquí se inserta el diagrama de cada estrategia nueva con flujo estándar -->
         <div data-nf-diagramas class="md:flex md:min-h-0 md:flex-1 md:flex-col"></div>
-        <div data-nf-vacio class="flex flex-col items-center justify-center gap-3 bg-[radial-gradient(#ffffff12_1px,transparent_1px)] bg-size-[18px_18px] px-6 py-16 text-center md:flex-1">
+        <div data-nf-vacio class="flex flex-col items-center justify-center gap-3 bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] px-6 py-16 text-center md:flex-1">
           <span class="grid size-14 place-items-center rounded-full border-2 border-dashed border-line-strong bg-chip text-muted"><Icon name="branch" size={26} /></span>
           <p class="m-0 text-base font-semibold">Flujo por definir</p>
         </div>
@@ -459,7 +459,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
         if (esNueva) {
           catalogo.nuevas = catalogo.nuevas.filter((n) => n.slug !== slug);
           // También se borra la configuración de su flujo (orden, pasos quitados, empresas).
-          const flujos = JSON.parse(localStorage.getItem('flujo:estrategias') ?? '{}');
+          const flujos = JSON.parse(localStorage.getItem('flujo:estrategias') ?? '{}') as Record<string, unknown>;
           delete flujos[slug];
           localStorage.setItem('flujo:estrategias', JSON.stringify(flujos));
           document.querySelector(`[data-nf-diagramas] [data-diagrama="${slug}"]`)?.remove();
@@ -568,7 +568,7 @@ const seg = 'in-data-[rol=ejecutivo]:not-aria-pressed:hidden in-data-[rol=ejecut
         nombre.textContent = b.titulo + (t === 'cambio' ? ' → Grupo Río' : '');
         const quitar = document.createElement('button');
         quitar.type = 'button';
-        quitar.className = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400';
+        quitar.className = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-danger/15 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-danger';
         quitar.setAttribute('aria-label', `Quitar ${b.titulo} del flujo`);
         quitar.textContent = '✕';
         quitar.addEventListener('click', () =>

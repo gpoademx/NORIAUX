@@ -1,0 +1,27 @@
+---
+/**
+ * Logo de NORIA en dos piezas: las letras (pintadas con el color del texto, así sirven de día y de noche)
+ * y el isotipo (la "o") encima. Separadas, el isotipo puede viajar solo al abrir o cerrar el menú.
+ * `alto`: alto del logo (el ancho sale de la proporción del original, 519 × 177).
+ * `transicion`: les da nombre de transición de vista a las piezas (solo el del menú).
+ * `etiqueta`: nombre accesible; sin ella el logo es decorativo (p. ej. dentro de un enlace que ya se llama "NORIA").
+ */
+interface Props {
+  alto?: string;
+  class?: string;
+  transicion?: boolean;
+  etiqueta?: string;
+}
+const { alto = '2rem', class: clase, transicion = false, etiqueta } = Astro.props;
+---
+
+<span
+  class:list={['logo-noria relative shrink-0', clase]}
+  style={`--h:${alto}`}
+  role={etiqueta ? 'img' : undefined}
+  aria-label={etiqueta}
+  aria-hidden={etiqueta ? undefined : 'true'}
+>
+  <span class:list={['logo-letras', transicion && '[view-transition-name:noria-letras]']}></span>
+  <img src="/noria-emblema.png" alt="" width="48" height="48" class:list={['logo-isotipo', transicion && '[view-transition-name:noria-isotipo]']} />
+</span>

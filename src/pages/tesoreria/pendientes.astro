@@ -12,6 +12,11 @@ import Pestanas from '../../components/tesoreria/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
 import { acciones, origenes } from '../../lib/pendientes';
 
+// Congelada por el momento: no aparece en Tesorería y esta dirección lleva a Salidas.
+// Para reactivarla, poner CONGELADA = false aquí y volver a agregar la pestaña en components/tesoreria/Pestanas.astro.
+const CONGELADA: boolean = true;
+if (CONGELADA) return Astro.redirect('/tesoreria/pagos');
+
 const descripcion = 'Todo lo que espera una acción en Tesorería, en un solo lugar.';
 const secciones = [...new Set(Object.values(origenes).map((o) => o.seccion))];
 ---

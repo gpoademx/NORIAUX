@@ -30,7 +30,7 @@ export interface Resumen {
   fecha: string;
   estatus: EstatusReporte;
   /** Fecha en que se aprobó (solo aprobadas) */
-  aprobada?: string;
+  aprobada?: string | undefined;
   /** Es la orden que se está capturando en este navegador (se puede revisar en el paso 6) */
   enProceso: boolean;
   moneda: string;
@@ -38,6 +38,8 @@ export interface Resumen {
   destino: string;
   grupo: string;
   ejecutivo: string;
+  /** Paso 1 · Origen (solo órdenes capturadas en este navegador) */
+  origen?: { tipo: string; empresa: string; cuenta: string } | undefined;
   totales: { total: number; subtotal: number; comGlobal: number; comEmpresa: number; comComisionistas: number; retorno: number };
   ingresos: { tipo: string; detalle: string; fecha: string; monto: number }[];
   estrategias: { clave: string; nombre: string; detalle: string; monto: number }[];
@@ -136,8 +138,9 @@ export function deProceso(o: Orden, ejecutivo: string): Resumen {
     moneda: o.moneda,
     cliente: o.cliente,
     destino: o.origenEmpresa,
-    grupo: '',
-    ejecutivo,
+    grupo: o.grupo ?? '',
+    ejecutivo: o.ejecutivo || ejecutivo,
+    origen: o.origenEmpresa ? { tipo: o.origenTipo ?? 'Empresa', empresa: o.origenEmpresa, cuenta: o.origenCuenta } : undefined,
     totales: { total, subtotal: cent(total / 1.16), comGlobal, comEmpresa, comComisionistas, retorno },
     ingresos: o.ingresos.map((i) => ({ tipo: i.tipoCorto, detalle: [i.banco, i.referencia].filter(Boolean).join(' · '), fecha: i.fecha, monto: i.monto })),
     estrategias: o.estrategias.map((e) => ({

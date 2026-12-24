@@ -1,0 +1,205 @@
+---
+/**
+ * Botón Día / Noche (referencia: REFERENCIAS/BUTTON.mov).
+ * Interruptor con relieve: de noche la perilla va a la izquierda, gris azulado, con una luna de pixeles y un brillo
+ * azul abajo; de día va a la derecha, blanca, con un sol de pixeles y un brillo dorado arriba. Al cambiar, la perilla
+ * se desliza y los pixeles se dispersan y se rearman en la otra figura.
+ * El tema vive en <html data-tema="dia"> (se aplica antes de pintar, ver Layout) y se guarda en localStorage.
+ */
+const G = 13; // cuadrícula de 13 × 13 pixeles
+type Px = [x: number, y: number, o: number]; // posición y opacidad
+
+// Luna creciente: un círculo menos otro corrido arriba a la derecha; con estrellitas tenues
+const luna: Px[] = [];
+for (let y = 0; y < G; y++)
+  for (let x = 0; x < G; x++) {
+    const dentro = (x - 5.6) ** 2 + (y - 6.6) ** 2 <= 5.1 ** 2;
+    const mordida = (x - 8.4) ** 2 + (y - 4.6) ** 2 <= 4.3 ** 2;
+    if (dentro && !mordida) luna.push([x, y, 1]);
+  }
+for (const [x, y] of [[11, 0], [10, 1], [11, 1], [12, 1], [11, 2]] as const) luna.push([x, y, 0.6]); // destello
+for (const [x, y] of [[9, 4], [10, 6], [8, 3], [12, 5]] as const) luna.push([x, y, 0.28]); // estrellas lejanas
+
+// Sol: centro redondo y 8 rayos (los de afuera más tenues)
+const sol: Px[] = [];
+for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if ((x - 6) ** 2 + (y - 6) ** 2 <= 2.4 ** 2) sol.push([x, y, 1]);
+for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+  sol.push([6 + dx * 4, 6 + dy * 4, 1], [6 + dx * 5.4, 6 + dy * 5.4, 0.5]);
+}
+for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+  sol.push([6 + dx * 3.2, 6 + dy * 3.2, 1], [6 + dx * 4.2, 6 + dy * 4.2, 0.45]);
+}
+
+// Mismo número de pixeles en las dos figuras: los que sobran aparecen o desaparecen en su lugar
+const n = Math.max(luna.length, sol.length);
+const relleno = (lista: Px[]) => {
+  const r = [...lista];
+  for (let i = 0; r.length < n; i++) {
+    const [x, y] = lista[(i * 7) % lista.length];
+    r.push([x, y, 0]);
+  }
+  return r;
+};
+const L = relleno(luna);
+const S = relleno(sol);
+// Emparejados por cercanía al centro para que el viaje sea corto y ordenado
+const orden = (l: Px[]) => [...l].sort((a, b) => Math.hypot(a[0] - 6, a[1] - 6) - Math.hypot(b[0] - 6, b[1] - 6));
+const Lo = orden(L);
+const So = orden(S);
+---
+
+<button type="button" role="switch" aria-checked="false" aria-label="Modo" data-tema-boton class="tema-boton">
+  <span class="tema-perilla">
+    <svg viewBox={`-0.5 -0.5 ${G + 1} ${G + 1}`} aria-hidden="true" class="tema-pixeles">
+      {
+        Lo.map((l, i) => (
+          <rect
+            class="tema-pixel"
+            width="0.86"
+            height="0.86"
+            rx="0.08"
+            style={`--lx:${l[0]};--ly:${l[1]};--lo:${l[2]};--sx:${So[i][0]};--sy:${So[i][1]};--so:${So[i][2]}`}
+          />
+        ))
+      }
+    </svg>
+  </span>
+</button>
+
+<script>
+  const boton = document.querySelector<HTMLButtonElement>('[data-tema-boton]');
+  const html = document.documentElement;
+  const pintar = () => {
+    const dia = html.dataset.tema === 'dia';
+    boton?.setAttribute('aria-checked', String(dia));
+  };
+  pintar();
+
+  /** Cada pixel sale de su lugar, se dispersa dentro de la perilla y llega a su lugar en la otra figura. */
+  function dispersar(aDia: boolean) {
+    if (!boton) return;
+    for (const r of boton.querySelectorAll<SVGRectElement>('.tema-pixel')) {
+      const v = (k: string) => Number(r.style.getPropertyValue(k));
+      const [x0, y0, o0] = aDia ? [v('--lx'), v('--ly'), v('--lo')] : [v('--sx'), v('--sy'), v('--so')];
+      const [x1, y1, o1] = aDia ? [v('--sx'), v('--sy'), v('--so')] : [v('--lx'), v('--ly'), v('--lo')];
+      const xm = 1 + Math.random() * 11;
+      const ym = 1 + Math.random() * 11;
+      r.animate(
+        [
+          { transform: `translate(${x0}px, ${y0}px)`, opacity: o0 },
+          { transform: `translate(${xm}px, ${ym}px)`, opacity: Math.max(o0, o1, 0.35) * 0.8, offset: 0.45 },
+          { transform: `translate(${x1}px, ${y1}px)`, opacity: o1 },
+        ],
+        { duration: 560 + Math.random() * 120, delay: Math.random() * 60, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
+      );
+    }
+  }
+
+  boton?.addEventListener('click', () => {
+    const aDia = html.dataset.tema !== 'dia';
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cambiar = () => {
+      if (aDia) html.dataset.tema = 'dia';
+      else delete html.dataset.tema;
+      localStorage.setItem('flujo:tema', aDia ? 'dia' : 'noche');
+      pintar();
+    };
+    if (!quieto) dispersar(aDia);
+    // La página cambia de colores con un fundido suave; el botón sigue vivo encima (ver global.css)
+    if (!document.startViewTransition || quieto) return cambiar();
+    try {
+      document.startViewTransition({ update: cambiar, types: ['tema'] });
+    } catch {
+      document.startViewTransition(cambiar);
+    }
+  });
+</script>
+
+<style>
+  /* Carril hundido */
+  .tema-boton {
+    --ancho: 3.5rem;
+    --alto: 1.875rem;
+    --hueco: 0.1875rem;
+    view-transition-name: tema-boton;
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    width: var(--ancho);
+    height: var(--alto);
+    padding: 0;
+    border: 0;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    background: oklch(11% 0.025 262);
+    box-shadow:
+      inset 0 2px 5px oklch(0% 0 0 / 0.6),
+      inset 0 -1px 0 oklch(100% 0 0 / 0.06),
+      0 1px 0 oklch(100% 0 0 / 0.05);
+    transition: background-color 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
+  }
+  .tema-boton:focus-visible {
+    outline: 2px solid var(--color-brand-ring);
+    outline-offset: 3px;
+  }
+  /* Perilla: de noche gris azulado con brillo azul abajo */
+  .tema-perilla {
+    position: absolute;
+    top: var(--hueco);
+    left: var(--hueco);
+    display: grid;
+    place-items: center;
+    width: calc(var(--alto) - var(--hueco) * 2 + 0.125rem);
+    height: calc(var(--alto) - var(--hueco) * 2);
+    border-radius: 0.45rem;
+    background: linear-gradient(180deg, oklch(64% 0.03 262), oklch(50% 0.035 262));
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.25),
+      0 2px 0 oklch(78% 0.1 220),
+      0 6px 12px -3px oklch(72% 0.14 220 / 0.6);
+    transition:
+      translate 0.42s cubic-bezier(0.5, 0, 0.2, 1),
+      background 0.45s var(--ease-out),
+      box-shadow 0.45s var(--ease-out);
+  }
+  .tema-pixeles {
+    width: 72%;
+    height: 72%;
+    overflow: visible;
+  }
+  .tema-pixel {
+    fill: oklch(96% 0.03 90);
+    transform: translate(calc(var(--lx) * 1px), calc(var(--ly) * 1px));
+    opacity: var(--lo);
+    transition: fill 0.45s var(--ease-out);
+  }
+  /* Día: carril gris cálido, perilla blanca a la derecha con brillo dorado arriba y sol oscuro */
+  :global(html[data-tema='dia']) .tema-boton {
+    background: oklch(87% 0.012 80);
+    box-shadow:
+      inset 0 2px 4px oklch(30% 0.02 80 / 0.28),
+      inset 0 -1px 0 oklch(100% 0 0 / 0.8),
+      0 1px 0 oklch(100% 0 0 / 0.7);
+  }
+  :global(html[data-tema='dia']) .tema-perilla {
+    translate: calc(var(--ancho) - var(--alto) - 0.125rem) 0;
+    background: linear-gradient(180deg, oklch(100% 0 0), oklch(96% 0.006 80));
+    box-shadow:
+      inset 0 -1px 0 oklch(85% 0.01 80),
+      0 -2px 0 oklch(86% 0.12 82),
+      0 -5px 12px -3px oklch(86% 0.14 82 / 0.7),
+      0 3px 6px oklch(30% 0.02 80 / 0.18);
+  }
+  :global(html[data-tema='dia']) .tema-pixel {
+    fill: oklch(30% 0.02 262);
+    transform: translate(calc(var(--sx) * 1px), calc(var(--sy) * 1px));
+    opacity: var(--so);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tema-boton,
+    .tema-perilla,
+    .tema-pixel {
+      transition: none;
+    }
+  }
+</style>

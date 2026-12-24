@@ -350,7 +350,7 @@ const agregar = [botonPrimario, 'shrink-0'];
         ? depositos
             .map(
               (d, i) => `<li class="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-                <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-white/[0.04] text-muted"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span>
+                <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-tinte/[0.04] text-muted"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span>
                 <div class="min-w-0 flex-1">
                   <p class="m-0 truncate text-[0.8125rem] font-semibold text-fg">${esc(d.empresa)}</p>
                   <p class="m-0 text-[0.6875rem] text-muted">${esc(d.banco.toUpperCase())} <span class="font-mono">${ultimos4(d.clabe)}</span> · ${d.moneda}</p>
@@ -515,7 +515,7 @@ const agregar = [botonPrimario, 'shrink-0'];
           ${tarjetaCifra('Por recibir', porRecibir, porRecibir ? 'text-brand-soft' : 'text-fg')}
         </div>
         <div class="flex flex-col gap-2">
-          <h3 class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">Movimientos <span class="font-normal normal-case tabular-nums">${ordenes.length}</span></h3>
+          <h3 class="m-0 text-xs font-medium text-muted">Movimientos <span class="font-normal normal-case tabular-nums">${ordenes.length}</span></h3>
           ${
             ordenes.length
               ? `<ul class="m-0 flex list-none flex-col divide-y divide-line-soft rounded-lg border border-line-soft p-0">${ordenes

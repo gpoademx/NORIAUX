@@ -10,7 +10,7 @@ import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
-import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Pestanas from '../../components/fondos/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
 import { botonPrimario, botonSecundario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
 import { estadosFondeo, paraFondeo } from '../../data/fondeos';
@@ -18,10 +18,10 @@ import { estadosFondeo, paraFondeo } from '../../data/fondeos';
 const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, de un sindicato a una empresa.';
 ---
 
-<Layout title="Fondeos · Tesorería · NORIA" description={descripcion}>
+<Layout title="Fondeos · Fondos · NORIA" description={descripcion}>
   <AppShell>
     <Pestanas actual="fondeos" {descripcion}>
-      <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo fondeo</button>
+      <button data-accion="principal" type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo fondeo</button>
     </Pestanas>
 
     <Lista
@@ -126,7 +126,7 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
 
   const dinero = (f: Fondeo) => `${mxn(f.monto)}${f.moneda !== 'MXN' ? ` ${f.moneda}` : ''}`;
   const icono = (f: Fondeo, tam = 'size-9') =>
-    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${f.estado === 'activo' ? 'bg-ok/12 text-ok-fg' : 'bg-white/[0.04] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>`;
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${f.estado === 'activo' ? 'bg-ok/12 text-ok-fg' : 'bg-tinte/[0.04] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>`;
   const cuentaCorta = (c: Cuenta) => `${esc(c.banco)} · <span class="font-mono">${esc(c.cuenta)}</span>`;
   const celdaCuenta = (c: Cuenta) =>
     `<span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(c.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${cuentaCorta(c)}</span></span>`;
@@ -140,7 +140,7 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
   llenar(fTipo, fondeos.map((f) => f.tipo));
 
   const { render } = montarLista<Fondeo>({
-    claveVista: 'flujo:vista-tesoreria',
+    claveVista: 'flujo:vista-fondos',
     datos: () => fondeos,
     id: (f) => f.id,
     nombre: (f) => `el fondeo de ${f.nombre}`,

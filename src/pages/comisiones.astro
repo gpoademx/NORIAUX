@@ -18,7 +18,7 @@ const colTipo = 'hidden @5xl:table-cell';
 const colBase = 'hidden @3xl:table-cell';
 // Estado: en cajas angostas se oculta y el selector de canal se marca en ámbar mientras falte elegirlo.
 const colEstado = 'hidden @4xl:table-cell';
-const pill = 'inline-block rounded-full border border-brand/60 bg-brand-tint px-2.5 py-0.5 text-xs text-[#c7d6ff]';
+const pill = 'inline-block rounded-full border border-brand/60 bg-brand-tint px-2.5 py-0.5 text-xs text-brand-soft';
 const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 text-xs text-ok-fg';
 ---
 
@@ -44,7 +44,7 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
           <!-- Indicadores -->
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
             <div class="flex items-center gap-3.5 rounded-xl border border-brand bg-brand-tint p-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-[#1d3a5c] text-s-transferencia"><Icon name="arrows" size={22} /></span>
+              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-brand-tint text-s-transferencia"><Icon name="arrows" size={22} /></span>
               <div class="min-w-0">
                 <p class="m-0 text-xs text-fg-2">Total comisiones</p>
                 <p data-kpi-total class="m-0 truncate text-lg font-bold text-brand-soft sm:text-xl">$0.00 MXN</p>
@@ -58,7 +58,7 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
               </div>
             </div>
             <div class="flex items-center gap-3.5 rounded-xl border border-ok bg-ok-tint p-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-[#1f4a2f] text-ok-fg"><Icon name="check" size={20} strokeWidth={2} /></span>
+              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="check" size={20} strokeWidth={2} /></span>
               <div class="min-w-0">
                 <p class="m-0 text-xs text-fg-2">Comisiones conciliadas</p>
                 <p data-kpi-conciliadas class="m-0 truncate text-lg font-bold text-ok-fg sm:text-xl">$0.00 MXN</p>
@@ -111,7 +111,7 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
               <td data-c="comision" class:list={[td, 'text-right font-bold tabular-nums']}></td>
               <td class={td}>
                 <span class="relative block w-36">
-                  <select data-c="canal" aria-label="Canal de cobro" class="h-11 w-full appearance-none rounded-lg border border-muted bg-field data-[vacio=true]:border-amber-500/70 @4xl:data-[vacio=true]:border-muted pr-8 pl-3 text-[0.8125rem] text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25">
+                  <select data-c="canal" aria-label="Canal de cobro" class="h-11 w-full appearance-none rounded-lg border border-muted bg-field data-[vacio=true]:border-warn/70 @4xl:data-[vacio=true]:border-muted pr-8 pl-3 text-[0.8125rem] text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25">
                     <option value="">Seleccionar…</option>
                     {canalesCobro.map((c) => <option value={c}>{c}</option>)}
                   </select>
@@ -136,7 +136,7 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
   import { loadOrden, saveOrden, ordenEjemplo, money, comisionTotal, comisionComisionistas, comisionDe, pctEmpresa, totalDeposito } from '../lib/orden';
 
   const OK = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 text-xs text-ok-fg';
-  const PENDING = 'inline-block rounded-full border border-amber-500/60 bg-amber-500/10 px-2.5 py-0.5 text-xs text-amber-300';
+  const PENDING = 'inline-block rounded-full border border-warn/60 bg-warn/10 px-2.5 py-0.5 text-xs text-warn-fg';
 
   const orden = loadOrden() ?? structuredClone(ordenEjemplo);
   const fmt = (n: number) => money(n, orden.moneda);

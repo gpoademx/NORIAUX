@@ -55,7 +55,7 @@ const yUltimo = top(columna.length - 1) + ALTO_NODO / 2;
 const badge =
   'pointer-events-none absolute -top-3 -right-3 grid size-6 place-items-center rounded-full border-2 border-muted bg-ink text-[0.6875rem] font-bold text-white group-data-[opcional=true]:border-dashed group-data-[con=true]:border-solid group-data-[con=true]:border-brand-ring group-data-[con=true]:bg-brand';
 const nodo =
-  'group absolute select-none data-[columna=true]:touch-none rounded-xl border-2 border-line-strong bg-linear-to-b from-[#1a2438] to-card transition-[top,box-shadow,border-color] duration-200 data-[opcional=true]:border-dashed data-[sel=true]:border-brand-ring data-[sel=true]:ring-3 data-[sel=true]:ring-brand-ring/35 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none data-[arrastrando=true]:shadow-2xl data-[arrastrando=true]:shadow-black/70';
+  'group absolute select-none data-[columna=true]:touch-none rounded-xl border-2 border-line-strong bg-linear-to-b from-panel-hi to-card transition-[translate,border-color] duration-200 data-[opcional=true]:border-dashed data-[sel=true]:border-brand-ring data-[sel=true]:ring-3 data-[sel=true]:ring-brand-ring/35 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none data-[arrastrando=true]:border-line-open';
 const chico = 'min-h-9 cursor-pointer rounded-md px-2.5 text-[0.8125rem] font-medium text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring';
 
 const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
@@ -78,7 +78,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       </span>
     </div>
 
-    <div data-fit class="overflow-x-auto bg-[radial-gradient(#ffffff12_1px,transparent_1px)] md:min-h-0 md:flex-1 md:overflow-auto bg-size-[18px_18px] p-4 sm:p-6">
+    <div data-fit class="overflow-x-auto bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] md:min-h-0 md:flex-1 md:overflow-auto bg-size-[18px_18px] p-4 sm:p-6">
       <div data-fit-box class="relative mx-auto" style={`width:${rem(ANCHO)};height:${rem(alto)}`}>
         <div data-canvas class="absolute top-0 left-0 origin-top-left" style={`width:${rem(ANCHO)};height:${rem(alto)}`}>
           <!-- Conectores: unen posiciones, no pasos, así que no cambian al reordenar -->
@@ -102,19 +102,19 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                 const circulo = !!paso.compacto;
                 const estilo = !enColumna
                   ? `left:${rem(X_DESTINO)};top:${rem(20)};width:${rem(NODO)};height:${rem(ALTO_NODO)}`
-                  : `left:0;top:${rem(top(pos))};width:${rem(NODO)};height:${rem(ALTO_NODO)}`;
+                  : `left:0;top:0;translate:0 ${rem(top(pos))};width:${rem(NODO)};height:${rem(ALTO_NODO)}`;
                 // Cambio de grupo: círculo morado con su nombre al lado (asa y tachita a la izquierda).
                 if (circulo) {
                   const xc = NODO / 2 - CIRCULO / 2;
                   return (
-                    <li data-paso={i} data-extra={extra} hidden={!!extra} data-columna="true" data-destino="false" data-opcional="false" data-compacto="true" data-con="false" class="group absolute touch-none transition-[top] select-none duration-200 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none" style={estilo}>
+                    <li data-paso={i} data-extra={extra} hidden={!!extra} data-columna="true" data-destino="false" data-opcional="false" data-compacto="true" data-con="false" class="group absolute touch-none transition-[translate] select-none duration-200 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none" style={estilo}>
                       <button
                         type="button"
                         data-abrir
                         class="absolute top-0 flex h-full cursor-pointer items-center gap-3 rounded-full pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"
                         style={`left:${rem(xc)}`}
                       >
-                        <span class="relative grid shrink-0 place-items-center rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg shadow-[0_0_0_5px_rgb(109_91_208/0.15)] transition group-hover:brightness-125 group-data-[sel=true]:border-brand-ring group-data-[sel=true]:ring-3 group-data-[sel=true]:ring-brand-ring/40 group-data-[arrastrando=true]:shadow-2xl group-data-[arrastrando=true]:shadow-black/70" style={`width:${rem(CIRCULO)};height:${rem(CIRCULO)}`}>
+                        <span class="relative grid shrink-0 place-items-center rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg transition group-hover:brightness-125 group-data-[sel=true]:border-brand-ring group-data-[sel=true]:ring-3 group-data-[sel=true]:ring-brand-ring/40" style={`width:${rem(CIRCULO)};height:${rem(CIRCULO)}`}>
                           <Icon name={paso.icon} size={22} strokeWidth={1.9} />
                           <span data-cuenta aria-hidden="true" class="pointer-events-none absolute -top-1.5 -right-1.5 grid size-5.5 place-items-center rounded-full border-2 border-violet-line bg-ink text-[0.6875rem] font-bold text-white group-data-[con=false]:hidden group-data-[con=true]:border-brand-ring group-data-[con=true]:bg-brand" />
                         </span>
@@ -139,7 +139,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                         data-quitar-nodo
                         aria-label={`Quitar ${paso.titulo} del flujo`}
                         title="Quitar del flujo"
-                        class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
+                        class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-danger/15 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-danger"
                         style={`left:${rem(xc - 70)}`}
                       >
                         <Icon name="x" size={16} strokeWidth={2.2} />
@@ -153,7 +153,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                       type="button"
                       data-abrir
                       class:list={[
-                        'flex size-full cursor-pointer items-center pr-11 text-left transition hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring',
+                        'flex size-full cursor-pointer items-center pr-11 text-left transition hover:bg-tinte/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring',
                         'gap-3 rounded-[0.625rem]',
                         enColumna ? 'pl-8' : 'pl-3',
                       ]}
@@ -189,7 +189,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                       data-quitar-nodo
                       aria-label={`Quitar ${paso.titulo} del flujo`}
                       title="Quitar del flujo"
-                      class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
+                      class="in-data-[rol=ejecutivo]:hidden absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-danger/15 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-danger"
                     >
                       <Icon name="x" size={16} strokeWidth={2.2} />
                     </button>
@@ -349,7 +349,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                 </div>
               )}
               <div class="grid grid-cols-2 gap-2 in-data-[rol=ejecutivo]:grid-cols-1">
-                <Button variant="ghost" data-quitar class="in-data-[rol=ejecutivo]:hidden text-danger-fg hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
+                <Button variant="ghost" data-quitar class="in-data-[rol=ejecutivo]:hidden text-danger-fg hover:bg-danger/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
                   <Icon name="trash" size={16} />Quitar
                 </Button>
                 <Button data-listo>Listo</Button>
@@ -452,7 +452,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
     function colocar(excepto?: HTMLElement) {
       orden.forEach((p, i) => {
         const n = nodo(p);
-        if (n !== excepto) n.style.top = rem(top(i));
+        if (n !== excepto) n.style.translate = `0 ${rem(top(i))}`;
       });
       const hayDestino = !!destinoP && !quitados.has(Number(destinoP.dataset.paso));
       const ancho = hayDestino ? X_DESTINO + NODO : NODO;
@@ -736,7 +736,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
             getSelection()?.removeAllRanges();
           }
           const t = Math.min(Math.max(yDiseno(ev.clientY) - agarre, top(0) - 10), top(orden.length - 1) + 10);
-          n.style.top = rem(t);
+          n.style.translate = `0 ${rem(t)}`;
           const meta = Math.min(Math.max(Math.round((t - 20) / SALTO), 0), orden.length - 1);
           if (meta !== actual) {
             orden.splice(actual, 1);

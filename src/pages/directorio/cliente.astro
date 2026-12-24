@@ -41,7 +41,7 @@ const camposDatos = [
   campo('cp', 'Código postal', '01000', { maxlength: '5', inputmode: 'numeric' }),
 ];
 const modal =
-  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
 const vacio = 'flex flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-10 text-center';
 const cabeza = 'm-0 text-[0.9375rem] font-semibold text-fg';
 const sub = 'm-0 mt-0.5 text-xs text-muted';
@@ -71,7 +71,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
             >
               <Icon name={p.icono} size={15} />
               {p.label}
-              <span data-n={p.id} class="rounded-full bg-white/[0.06] px-1.5 text-[0.6875rem] tabular-nums empty:hidden" />
+              <span data-n={p.id} class="rounded-full bg-tinte/[0.06] px-1.5 text-[0.6875rem] tabular-nums empty:hidden" />
               <span data-err={p.id} hidden class="size-1.5 rounded-full bg-danger-fg" title="Tiene datos por corregir" />
             </button>
           ))
@@ -113,10 +113,21 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
               }
             </div>
           </div>
-          <div class:list={[tarjeta, 'flex flex-col gap-4 self-start p-5']}>
+          <div class="flex flex-col gap-3 self-start">
+          <div class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
             <h2 class={cabeza}>Contacto adicional</h2>
             <label class={labelClass}><span>Nombre del contacto</span><input name="contactoNombre" autocomplete="off" placeholder="Persona de contacto" class={fieldClass} /></label>
             <label class={labelClass}><span>Teléfono del contacto</span><input name="contactoTelefono" type="tel" autocomplete="off" placeholder="+52 55 1234 5678" class={fieldClass} /></label>
+          </div>
+          <div class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
+            <h2 class={cabeza}>Ingresos</h2>
+            <label class={labelClass}>
+              <span>Ingreso máximo mensual</span>
+              <input name="ingresoMaximo" data-monto inputmode="decimal" autocomplete="off" placeholder="$0.00" class:list={[fieldClass, 'tabular-nums']} />
+              <span class="text-[0.6875rem] text-muted">Cuánto se le puede recibir en un mes. En su ficha se ve cuánto lleva del mes. Vacío = sin máximo.</span>
+              <p data-e="ingresoMaximo" hidden class={errorCampo}></p>
+            </label>
+          </div>
           </div>
         </section>
 
@@ -164,7 +175,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
             </div>
             <p data-com-aviso class="m-0 shrink-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg">Guarda el cliente primero para poder configurar la comisión y las estrategias por comisionista.</p>
             <div class="grid gap-3 sm:grid-cols-2 escritorio:min-h-0 escritorio:flex-1">
-              <div class:list={[tarjeta, 'flex min-h-60 flex-col overflow-hidden escritorio:min-h-0']}>
+              <div data-solo-edicion class:list={[tarjeta, 'flex min-h-60 flex-col overflow-hidden escritorio:min-h-0']}>
                 <div class="shrink-0 border-b border-line-soft p-3">
                   <p class="m-0 mb-2 text-xs font-semibold text-fg">Buscar comisionista <span data-disponibles class="font-normal text-muted"></span></p>
                   <label class="relative block">
@@ -268,7 +279,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
           <p class="m-0 rounded-lg border border-info-line bg-info-bg px-3 py-2 text-xs text-sky-fg">Lectura de ejemplo: aquí aparecen los datos que trae el PDF del SAT. Marca los que quieres aplicar.</p>
           <div data-csf-existentes hidden class="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg"></div>
           <table class="tabla-apilable w-full border-collapse text-[0.8125rem]">
-            <thead><tr class="text-left text-[0.6875rem] text-muted uppercase"><th class="w-8 py-1.5"></th><th class="py-1.5 font-medium">Dato</th><th class="py-1.5 font-medium">Ahora</th><th class="py-1.5 font-medium">De la constancia</th></tr></thead>
+            <thead><tr class="text-left text-[0.6875rem] text-muted"><th class="w-8 py-1.5"></th><th class="py-1.5 font-medium">Dato</th><th class="py-1.5 font-medium">Ahora</th><th class="py-1.5 font-medium">De la constancia</th></tr></thead>
             <tbody data-csf-filas></tbody>
           </table>
         </div>
@@ -285,18 +296,25 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
 
 <script>
   import { q, qa } from '../../lib/ui';
-  import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, formatoClabe, digitos } from '../../lib/directorio';
+  import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, formatoClabe, digitos, soloConsulta } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
+
+  // El ejecutivo ve esta pantalla en solo consulta (los admins y aprobadores la editan)
+  q('[data-guardar]').closest('header')!.dataset.soloLectura = '';
+  soloConsulta(q('main'), q('[data-subtitulo]'));
   import { salir, avisarGuardado } from '../../lib/drawerPagina';
   import { esc } from '../../lib/listaTesoreria';
   import { cargarClientes, guardarClientes, cargarContrapartes } from '../../lib/directorioDatos';
-  import type { Cliente } from '../../data/clientes';
+  import { clientesDirectorio, type Cliente } from '../../data/clientes';
 
   // ---------- Cliente: nuevo o el de ?codigo= ----------
   const params = new URLSearchParams(location.search);
   const clientes = cargarClientes();
   let cliente: Cliente = structuredClone(clientes.find((c) => c.codigo === params.get('codigo')) ?? { codigo: '', nombre: '', rfc: '', activo: true, cuentas: [], saldos: {} });
   const guardado = () => !!cliente.codigo;
+  // Si se llegó desde la ficha del cliente, al volver se abre otra vez su ficha
+  const volverA = params.get('desde') === 'ficha' && cliente.codigo ? `/directorio/clientes?ficha=${encodeURIComponent(cliente.codigo)}` : '/directorio/clientes';
+  q<HTMLAnchorElement>('[data-volver]').href = volverA;
   const form = q<HTMLFormElement>('[data-form]');
   const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
   const textos = ['nombre', 'rfc', 'telefono', 'email', 'direccion', 'ciudad', 'estado', 'cp', 'contactoNombre', 'contactoTelefono'];
@@ -317,6 +335,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
       cp: v('cp'),
       contactoNombre: v('contactoNombre'),
       contactoTelefono: v('contactoTelefono'),
+      ingresoMaximo: v('ingresoMaximo').replace(/[$,\s]/g, ''),
       retieneTodo: campo('retieneTodo').checked,
       comisionDebajo: campo('comisionDebajo').checked,
     };
@@ -325,6 +344,9 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
     const c = cliente;
     const valores: Record<string, string> = { nombre: c.nombre, rfc: c.rfc, telefono: c.telefono ?? '', email: c.email ?? '', direccion: c.direccion ?? '', ciudad: c.ciudad ?? '', estado: c.estado ?? '', cp: c.cp ?? '', contactoNombre: c.contacto?.nombre ?? '', contactoTelefono: c.contacto?.telefono ?? '' };
     for (const n of textos) campo(n).value = valores[n];
+    // Los clientes guardados antes de existir el dato toman el de ejemplo
+    const maximo = c.ingresoMaximoMensual ?? clientesDirectorio.find((x) => x.codigo === c.codigo)?.ingresoMaximoMensual ?? 0;
+    campo('ingresoMaximo').value = maximo ? `$${maximo.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
     campo('retieneTodo').checked = !!c.retieneTodo;
     campo('comisionDebajo').checked = !!c.comisionDebajo;
     q('[data-titulo]').textContent = guardado() ? c.nombre : 'Nuevo cliente';
@@ -364,7 +386,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
     e.preventDefault();
     if (sucio() && !(await confirmar({ titulo: 'Salir sin guardar', mensaje: 'Tienes cambios sin guardar en este cliente. Si sales, se pierden.', aceptar: 'Salir sin guardar' }))) return;
     saliendo = true;
-    salir('/directorio/clientes');
+    salir(volverA);
   });
 
   // ---------- Constancia (CSF) ----------
@@ -502,7 +524,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
     const t = buscarCom.value.trim();
     const l = libres.filter((c) => !t || coincide(t, [c.nombre, c.rfc, c.contacto?.email]));
     q('[data-com-resultados]').innerHTML = l.length
-      ? l.map((c) => `<li><button type="button" data-vincular="${c.codigo}" class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-medium text-fg">${esc(c.nombre)}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(c.rfc ?? c.codigo)}</span></span><span class="text-xs font-semibold text-brand-soft">Vincular</span></button></li>`).join('')
+      ? l.map((c) => `<li><button type="button" data-vincular="${c.codigo}" class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-tinte/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-medium text-fg">${esc(c.nombre)}</span><span class="block truncate font-mono text-[0.6875rem] text-muted">${esc(c.rfc ?? c.codigo)}</span></span><span class="text-xs font-semibold text-brand-soft">Vincular</span></button></li>`).join('')
       : `<li class="px-3 py-8 text-center text-xs text-muted">${t ? `Ningún comisionista coincide con “${esc(t)}”.` : 'Todos los comisionistas ya están vinculados.'}</li>`;
     q('[data-n-vinculados]').textContent = String(vinc.length);
     q('[data-com-vinculados]').innerHTML = vinc.length
@@ -514,7 +536,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
               <button type="button" data-desvincular="${v.codigo}" aria-label="Quitar ${esc(c?.nombre ?? '')}" class="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`;
           })
           .join('')
-      : '<li class="flex flex-col items-center gap-1 px-3 py-8 text-center"><span class="text-[0.8125rem] text-fg-2">Ningún comisionista vinculado</span><span class="text-xs text-muted">Haz clic en un comisionista para agregarlo.</span></li>';
+      : '<li class="flex flex-col items-center gap-1 px-3 py-8 text-center"><span class="text-[0.8125rem] text-fg-2">Ningún comisionista vinculado</span><span class="text-xs text-muted in-data-[rol=ejecutivo]:hidden">Haz clic en un comisionista para agregarlo.</span></li>';
   }
   buscarCom.addEventListener('input', renderComisionistas);
   q('[data-com-resultados]').addEventListener('click', (e) => {
@@ -583,6 +605,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
     }
     if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) errores.email = 'Escribe un correo válido.';
     if (d.cp && !/^\d{5}$/.test(d.cp)) errores.cp = 'El código postal tiene 5 dígitos.';
+    if (d.ingresoMaximo && !(Number(d.ingresoMaximo) >= 0)) errores.ingresoMaximo = 'Escribe un monto válido.';
     for (const p of qa<HTMLElement>('[data-e]', form)) {
       p.hidden = !errores[p.dataset.e!];
       p.textContent = errores[p.dataset.e!] ?? '';
@@ -606,6 +629,7 @@ const ajuste = 'flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p
       contacto: d.contactoNombre || d.contactoTelefono ? { nombre: d.contactoNombre, telefono: d.contactoTelefono, email: cliente.contacto?.email ?? '' } : undefined,
       retieneTodo: d.retieneTodo,
       comisionDebajo: d.comisionDebajo,
+      ingresoMaximoMensual: d.ingresoMaximo ? Math.round(Number(d.ingresoMaximo) * 100) / 100 : 0,
     });
     if (nuevo) {
       const max = Math.max(0, ...clientes.map((c) => Number(c.codigo.slice(4)) || 0));

@@ -27,7 +27,7 @@ const obligatorio = '<span aria-hidden="true" class="text-danger-fg">*</span>';
   <AppShell>
     <Pestanas actual="facturacion" {descripcion}>
       <button type="button" data-abrir-importar class={botonSecundario}><Icon name="upload" size={16} />Importar XLSX</button>
-      <button type="button" data-abrir-borrador class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo borrador</button>
+      <button data-accion="principal" type="button" data-abrir-borrador class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo borrador</button>
     </Pestanas>
 
     <Lista
@@ -102,7 +102,7 @@ const obligatorio = '<span aria-hidden="true" class="text-danger-fg">*</span>';
             <span>Tipo</span>
             <select name="tipo" class:list={campo}>{Object.entries(tiposCfdi).map(([k, t]) => <option value={k}>{t.nombre}</option>)}</select>
           </label>
-          <p class="m-0 text-xs font-semibold tracking-wide text-muted uppercase sm:col-span-2">Receptor</p>
+          <p class="m-0 text-xs font-medium text-muted sm:col-span-2">Receptor</p>
           <label class={labelClass}><span>RFC receptor <Fragment set:html={obligatorio} /></span><input name="rfc" maxlength="13" autocomplete="off" class:list={[campo, 'font-mono uppercase']} /><p data-error="rfc" hidden class={errorCampo}></p></label>
           <label class={labelClass}><span>Nombre fiscal receptor <Fragment set:html={obligatorio} /></span><input name="nombre" autocomplete="off" class:list={campo} /><p data-error="nombre" hidden class={errorCampo}></p></label>
           <label class={labelClass}>
@@ -110,7 +110,7 @@ const obligatorio = '<span aria-hidden="true" class="text-danger-fg">*</span>';
             <select name="regimen" class:list={campo}>{regimenes.map(([k, v]) => <option value={k} selected={k === '601'}>{k} · {v}</option>)}</select>
           </label>
           <label class={labelClass}><span>CP fiscal receptor <Fragment set:html={obligatorio} /></span><input name="cp" inputmode="numeric" maxlength="5" autocomplete="off" class:list={[campo, 'tabular-nums']} /><p data-error="cp" hidden class={errorCampo}></p></label>
-          <p class="m-0 mt-1 text-xs font-semibold tracking-wide text-muted uppercase sm:col-span-2">Comprobante</p>
+          <p class="m-0 mt-1 text-xs font-medium text-muted sm:col-span-2">Comprobante</p>
           <label class={labelClass}>
             <span>Uso CFDI</span>
             <select name="uso" class:list={campo}>{usosCfdi.map(([k, v]) => <option value={k} selected={k === 'G03'}>{k} · {v}</option>)}</select>
@@ -239,7 +239,7 @@ const obligatorio = '<span aria-hidden="true" class="text-danger-fg">*</span>';
 
   // ---------- Lista ----------
   const icono = (c: Comprobante, tam = 'size-9') =>
-    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${c.tipo === 'E' ? 'bg-violet-line/20 text-violet-fg' : c.estado === 'emitido' ? 'bg-ok/12 text-ok-fg' : 'bg-white/[0.05] text-fg-2'}">${c.tipo}</span>`;
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${c.tipo === 'E' ? 'bg-violet-line/20 text-violet-fg' : c.estado === 'emitido' ? 'bg-ok/12 text-ok-fg' : 'bg-tinte/[0.05] text-fg-2'}">${c.tipo}</span>`;
   const signo = (c: Comprobante) => (c.tipo === 'E' ? '−' : '');
 
   const { render } = montarLista<Comprobante>({

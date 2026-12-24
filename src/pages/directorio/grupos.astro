@@ -20,7 +20,7 @@ const kpis = [
 <Layout title="Grupos empresariales · Directorio · NORIA" description="Los grupos empresariales, su comisión y sus empresas.">
   <AppShell>
     <Pestanas actual="grupos" descripcion="Los grupos empresariales, su comisión y las empresas que los forman.">
-      <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo grupo</button>
+      <button data-accion="principal" type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo grupo</button>
     </Pestanas>
 
     <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
@@ -64,7 +64,7 @@ const kpis = [
             <table class="tabla-apilable w-full border-collapse text-left @max-3xl:block">
               <caption class="sr-only">Grupos empresariales. Elige uno para ver su ficha.</caption>
               <thead class="@max-3xl:hidden">
-                <tr class="*:sticky *:top-0 *:z-10 *:border-b *:border-line *:bg-panel-hi *:py-2 *:text-[0.6875rem] *:font-semibold *:tracking-wide *:text-muted *:uppercase">
+                <tr class="*:sticky *:top-0 *:z-10 *:border-b *:border-line *:bg-panel-hi *:py-2 *:text-[0.6875rem] *:font-medium *:text-muted">
                   <th scope="col" class="px-4">Nombre</th>
                   <th scope="col" class="px-3">Descripción</th>
                   <th scope="col" class="w-[7rem] px-3 text-right">Empresas</th>

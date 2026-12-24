@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.astro';
 import { tiposSaldo } from '../../data/clientes';
 import FichaContacto from '../../components/directorio/FichaContacto.astro';
 import FichaPie from '../../components/directorio/FichaPie.astro';
+import FichaPestanas from '../../components/directorio/FichaPestanas.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
@@ -15,7 +16,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   <AppShell>
     <Pestanas actual="clientes" descripcion="Busca un cliente, revisa sus saldos o empieza una orden para él.">
       <button type="button" data-importar class:list={[botonSecundario, soloAdministra]}><Icon name="upload" size={16} />Importar</button>
-      <button type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo cliente</button>
+      <button data-accion="principal" type="button" data-nuevo class:list={[botonPrimario, soloAdministra]}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo cliente</button>
     </Pestanas>
 
     <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
@@ -115,7 +116,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     <template id="tpl-fila">
       <tr
         data-fila
-        class="group/fila cursor-pointer border-b border-line-soft transition last:border-b-0 hover:bg-white/[0.03] @4xl:*:py-2.5 @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-2 @max-4xl:gap-y-1.5 @max-4xl:border-b-0 @max-4xl:px-3 @max-4xl:py-2.5"
+        class="group/fila cursor-pointer border-b border-line-soft transition last:border-b-0 hover:bg-tinte/[0.03] @4xl:*:py-2.5 @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-2 @max-4xl:gap-y-1.5 @max-4xl:border-b-0 @max-4xl:px-3 @max-4xl:py-2.5"
       >
         <td class="max-w-0 px-4 py-2 @max-4xl:max-w-none @max-4xl:min-w-0 @max-4xl:flex-1 @max-4xl:basis-[calc(100%-9rem)] @max-4xl:p-0">
           <button type="button" data-ver class="block max-w-full cursor-pointer truncate rounded text-left text-[0.8125rem] font-semibold text-fg hover:text-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring">
@@ -169,13 +170,13 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
           <button type="button" data-cerrar aria-label="Cerrar ficha" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
 
-        <div class="flex gap-2 px-5 pb-4">
-          <button type="button" data-f-orden class:list={[botonPrimario, 'flex-1']}><Icon name="plus" size={16} strokeWidth={2.2} />Nueva orden</button>
-          <button type="button" data-f-editar class:list={[botonSecundario, soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
+        <!-- Solo aprobación y admins editan; el ejecutivo consulta todo en las pestañas -->
+        <div class:list={['flex px-5 pb-4', soloAdministra]}>
+          <button type="button" data-f-editar class:list={[botonSecundario, 'flex-1']}><Icon name="pencil" size={15} />Editar</button>
         </div>
-        <p data-f-orden-nota hidden class="m-0 -mt-2 px-5 pb-3 text-xs text-warn-fg">Está inactivo: reactívalo para crearle órdenes.</p>
 
-        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-line-soft px-5 py-4', dosColumnas]}>
+        <FichaPestanas>
+        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos</h3>
             <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
@@ -189,10 +190,32 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
                       {t.nombre}
                     </span>
                     <span data-valor class:list={['block text-sm font-bold tabular-nums group-data-[cero=true]/s:font-medium group-data-[cero=true]/s:text-muted', t.texto]} />
+                    {t.clave === 'resguardo' && (
+                      <ul data-f-resguardo-en aria-label="Dónde está el resguardo" class="m-0 mt-2 flex list-none flex-col gap-1.5 border-t border-line-soft p-0 pt-2 empty:hidden group-data-[cero=true]/s:hidden" />
+                    )}
                   </li>
                 ))
               }
             </ul>
+
+            <!-- Saldo a favor (Fondos › Saldos a favor) y cuánto lleva recibido este mes contra su máximo mensual -->
+            <div class="mt-2 rounded-lg border border-line bg-well px-3 py-2.5">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span class="text-violet-fg"><Icon name="piggy" size={13} /></span>Saldo a favor</span>
+                <span data-f-favor class="text-sm font-bold text-violet-fg tabular-nums"></span>
+              </div>
+              <ul data-f-favor-en aria-label="Dónde está el saldo a favor" class="m-0 mt-1 flex list-none flex-col gap-1 p-0 empty:hidden"></ul>
+              <div class="mt-2.5 border-t border-line-soft pt-2.5">
+                <div class="flex items-baseline justify-between gap-3 text-[0.6875rem]">
+                  <span data-f-mes class="text-muted"></span>
+                  <span data-f-mes-pct class="font-semibold tabular-nums"></span>
+                </div>
+                <div data-f-mes-barra role="progressbar" aria-label="Ingresos del mes contra su máximo mensual" aria-valuemin="0" aria-valuemax="100" class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line-soft">
+                  <span data-f-mes-relleno class="block h-full w-0 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"></span>
+                </div>
+                <p data-f-mes-texto class="m-0 mt-1.5 text-[0.6875rem] text-muted tabular-nums"></p>
+              </div>
+            </div>
           </section>
 
           <FichaContacto />
@@ -203,6 +226,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
             <p data-f-sin-ordenes class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-muted">Aún no tiene órdenes.</p>
           </section>
         </div>
+        </FichaPestanas>
 
         <FichaPie que="este cliente" />
       </div>
@@ -210,7 +234,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
 
 
     <!-- Importar clientes: el botón abre el selector de archivos (como NORIA); aquí se revisa antes de dar de alta -->
-    <dialog data-imp-dlg aria-labelledby="imp-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/55">
+    <dialog data-imp-dlg aria-labelledby="imp-titulo" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-0 text-fg scale-95 opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/55 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none">
       <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
         <div class="flex items-start gap-3 border-b border-line-soft px-5 py-4">
           <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-ok/10 text-ok-fg"><Icon name="upload" size={18} /></span>
@@ -226,7 +250,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
           <p data-imp-columnas class="m-0 text-[0.6875rem] text-muted"></p>
           <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
             <table class="tabla-apilable w-full min-w-[44rem] border-collapse text-[0.8125rem]">
-              <thead><tr class="*:sticky *:top-0 *:bg-panel-hi *:px-3 *:py-2 *:text-left *:text-[0.6875rem] *:font-semibold *:tracking-wide *:text-muted *:uppercase">
+              <thead><tr class="*:sticky *:top-0 *:bg-panel-hi *:px-3 *:py-2 *:text-left *:text-[0.6875rem] *:font-medium *:text-muted">
                 <th class="w-12">Fila</th><th>Nombre</th><th>RFC</th><th>Contacto</th><th>Cuenta</th><th class="w-56">Resultado</th>
               </tr></thead>
               <tbody data-imp-filas class="divide-y divide-line-soft"></tbody>
@@ -253,20 +277,18 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   import { leerHoja, ErrorHoja } from '../../lib/hojaCalculo';
   import { pedirArchivo } from '../../lib/listaTesoreria';
   import { descargarCsv } from '../../lib/exportar';
+  import { leerCustodias } from '../../lib/almacen';
+  import { cargarClientes, cargarContrapartes } from '../../lib/directorioDatos';
+  import { iniciarPestanasFicha, irPestanaFicha, pintarPestanasFicha, siNo, porcentaje } from '../../lib/fichaPestanas';
+  import { usoMensual, pctTexto, AVISO, CASI } from '../../lib/ingresoMaximo';
   import { abrirPagina } from '../../lib/drawerPagina';
   import { RFC_VALIDO } from '../../lib/directorio';
   import { recientes, estiloEstado, mxn } from '../../data/inicio';
 
   // ---------- Datos (los cambios se guardan en este navegador) ----------
   const CLAVE = 'flujo:clientes:v1';
-  const leerClientes = (): Cliente[] => {
-    try {
-      const s = localStorage.getItem(CLAVE);
-      if (s) return JSON.parse(s) as Cliente[];
-    } catch {}
-    return structuredClone(clientesDirectorio);
-  };
-  let clientes = leerClientes();
+  // Incluye siempre los clientes de prueba (lib/directorioDatos)
+  let clientes = cargarClientes();
   const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(clientes));
   const buscarCliente = (codigo: string) => clientes.find((c) => c.codigo === codigo)!;
 
@@ -408,19 +430,74 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     const tr = t.closest<HTMLElement>('[data-fila]');
     if (!tr) return;
     const c = buscarCliente(tr.dataset.codigo!);
-    if (t.closest('[data-orden-rapida]')) return empezarOrden(c.nombre);
-    abrirFicha(c.codigo);
+    if (t.closest('[data-orden-rapida]')) void empezarOrden(c.nombre);
+    else abrirFicha(c.codigo);
   });
+
+  // ---------- Ficha: dónde está el resguardo, saldo a favor e ingresos del mes ----------
+  const escF = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+  /** Los clientes guardados antes de existir estos datos toman los de ejemplo */
+  const deEjemplo = (c: Cliente) => clientesDirectorio.find((x) => x.codigo === c.codigo);
+  const renglon = (izq: string, der: string) =>
+    `<li class="flex items-center justify-between gap-3 text-[0.6875rem]"><span class="flex min-w-0 items-center gap-1.5 text-fg-2">${izq}</span><span class="shrink-0 font-semibold text-fg tabular-nums">${der}</span></li>`;
+  const icoDeposito = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 text-brand-soft"><path d="M3 10l9-6 9 6z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>';
+  const icoEfectivo = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 text-warn-fg"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>';
+
+  function pintarFondos(c: Cliente) {
+    // Resguardo: en depósito (en qué empresa o sindicato) o en efectivo
+    const en = c.resguardoEn ?? deEjemplo(c)?.resguardoEn ?? [];
+    const resguardo = saldo(c, 'resguardo');
+    q('[data-f-resguardo-en]').innerHTML = resguardo
+      ? en.length
+        ? en
+            .map((r) =>
+              r.forma === 'deposito'
+                ? renglon(`${icoDeposito}<span class="truncate">En depósito · ${escF(r.entidad ?? 'sin registrar')}${r.rol ? ` <span class="text-muted">(${r.rol.toLowerCase()})</span>` : ''}</span>`, mxn(r.monto))
+                : renglon(`${icoEfectivo}<span>En efectivo</span>`, mxn(r.monto)),
+            )
+            .join('')
+        : '<li class="text-[0.6875rem] text-muted">No está registrado dónde está guardado.</li>'
+      : '';
+
+    // Saldo a favor: lo declarado en Fondos › Saldos a favor (sin los anulados)
+    const favor = leerCustodias().filter((x) => x.para === 'cliente' && x.nombre === c.nombre && x.estado !== 'anulado');
+    const totalFavor = favor.reduce((a, x) => a + x.monto, 0);
+    const elFavor = q('[data-f-favor]');
+    elFavor.textContent = totalFavor ? mxn(totalFavor) : 'Sin saldo';
+    elFavor.classList.toggle('text-muted', !totalFavor);
+    elFavor.classList.toggle('font-medium', !totalFavor);
+    q('[data-f-favor-en]').innerHTML = favor
+      .map((x) => renglon(`<span class="truncate">${escF(x.custodio)}${x.estado === 'porConciliar' ? ' <span class="text-warn-fg">· por conciliar</span>' : ''}</span>`, mxn(x.monto)))
+      .join('');
+
+    // Ingresos del mes contra su máximo mensual (lib/ingresoMaximo: lo mismo que avisa al crear una orden)
+    const { ingresos, maximo, pct, mes } = usoMensual(c);
+    const tono = pct >= 90 ? 'bg-danger' : pct >= 70 ? 'bg-warn' : 'bg-brand';
+    const texto = pct >= 90 ? 'text-danger-fg' : pct >= 70 ? 'text-warn-fg' : 'text-fg';
+    q('[data-f-mes]').textContent = `Ingresos de ${mes}`;
+    const pctEl = q('[data-f-mes-pct]');
+    pctEl.textContent = maximo ? pctTexto(pct) : '';
+    pctEl.className = `font-semibold tabular-nums ${texto}`;
+    const barra = q('[data-f-mes-barra]');
+    barra.hidden = !maximo;
+    barra.setAttribute('aria-valuenow', String(Math.round(Math.min(pct, 100))));
+    const relleno = q('[data-f-mes-relleno]');
+    relleno.className = `block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${tono}`;
+    relleno.style.width = '0%';
+    requestAnimationFrame(() => requestAnimationFrame(() => (relleno.style.width = `${Math.min(pct, 100)}%`)));
+    q('[data-f-mes-texto]').innerHTML = maximo
+      ? `${mxn(ingresos)} de ${mxn(maximo)} de máximo mensual${pct >= 100 ? ' · <span class="text-danger-fg">ya lo rebasó</span>' : pct >= CASI ? ' · <span class="text-danger-fg">casi al máximo</span>' : pct >= AVISO ? ' · <span class="text-warn-fg">se acerca al máximo</span>' : ''}`
+      : `${mxn(ingresos)} · sin máximo mensual capturado (se captura al editar el cliente)`;
+  }
 
   // ---------- Ficha ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
   cerrables(ficha);
+  iniciarPestanasFicha();
 
   let actual = '';
   function llenarFicha(c: Cliente) {
     llenarCabecera(c.nombre, c.codigo, c.rfc, c.activo);
-    q<HTMLButtonElement>('[data-f-orden]').disabled = !c.activo;
-    q('[data-f-orden-nota]').hidden = c.activo;
 
     for (const t of tiposSaldo) {
       const li = q(`[data-f-saldo="${t.clave}"]`);
@@ -428,8 +505,38 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
       li.dataset.cero = String(v === 0);
       q('[data-valor]', li).textContent = v === 0 ? 'Sin saldo' : mxn(v);
     }
+    pintarFondos(c);
     llenarContacto(c.contacto);
     llenarCuentas(c.cuentas);
+    // Pestañas: lo mismo que la pantalla de Editar, solo como información
+    const comisionistas = cargarContrapartes().filter((x) => x.tipo === 'comisionista');
+    const maximo = c.ingresoMaximoMensual ?? clientesDirectorio.find((x) => x.codigo === c.codigo)?.ingresoMaximoMensual ?? 0;
+    pintarPestanasFicha({
+      datos: [
+        ['Nombre completo', c.nombre],
+        ['RFC', c.rfc],
+        ['Teléfono', c.telefono],
+        ['Correo electrónico', c.email],
+        ['Dirección', c.direccion],
+        ['Ciudad', c.ciudad],
+        ['Estado', c.estado],
+        ['Código postal', c.cp],
+        ['Contacto adicional', [c.contacto?.nombre, c.contacto?.telefono].filter(Boolean).join(' · ')],
+        ['Ingreso máximo mensual', maximo ? mxn(maximo) : 'Sin máximo'],
+      ],
+      socios: c.socios ?? [],
+      cuentas: c.cuentas,
+      comisiones: {
+        titulo: 'Comisionistas vinculados',
+        vacio: 'Ningún comisionista vinculado.',
+        filas: (c.comisionistas ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: 'Comisión por este cliente', valor: porcentaje(v.comision) ?? 'Sin definir' })),
+        ajustes: [
+          ['La cadena de traslados retiene toda la comisión', siNo(c.retieneTodo)],
+          ['Comisión de empresa debajo de la del grupo', siNo(c.comisionDebajo)],
+        ],
+      },
+      documentos: c.documentos ?? [],
+    });
 
     const ords = ordenesDe(c).slice(0, 5);
     q('[data-f-ordenes]').replaceChildren(
@@ -459,13 +566,13 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   }
 
   function abrirFicha(codigo: string) {
+    if (actual !== codigo || !ficha.open) irPestanaFicha('resumen');
     actual = codigo;
     llenarFicha(buscarCliente(codigo));
     if (!ficha.open) ficha.showModal();
     q<HTMLElement>('[data-cerrar]', ficha).focus();
   }
 
-  q('[data-f-orden]').addEventListener('click', () => empezarOrden(buscarCliente(actual).nombre));
   for (const b of qa('[data-copiar]')) b.addEventListener('click', () => copiar(b.textContent!, b.hasAttribute('data-f-rfc') ? 'RFC' : 'Código'));
 
   q('[data-f-activar]').addEventListener('click', async () => {
@@ -510,7 +617,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     if (!puedeAdministrar()) return;
     abrirPagina(`/directorio/cliente${params}`, {
       alGuardar: () => {
-        clientes = leerClientes();
+        clientes = cargarClientes();
         render();
         if (ficha.open && clientes.some((c) => c.codigo === actual)) abrirFicha(actual);
       },
@@ -518,7 +625,10 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   };
   q('[data-nuevo]').addEventListener('click', () => irAForm());
   q('[data-crear-desde-busqueda]').addEventListener('click', () => irAForm(`?sugerido=${encodeURIComponent(buscar.value.trim())}`));
-  for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => irAForm(`?codigo=${encodeURIComponent(actual)}`));
+  // Editar desde la ficha abre la pantalla completa del cliente (no otra ventana encima de la ficha);
+  // al volver, la ficha se abre otra vez (?ficha=)
+  for (const b of qa('[data-f-editar]'))
+    b.addEventListener('click', () => location.assign(`/directorio/cliente?codigo=${encodeURIComponent(actual)}&desde=ficha`)); // el ejecutivo la ve en solo consulta
   // ---------- Importar clientes (Excel o CSV) ----------
   // Las columnas se reconocen por su encabezado, en cualquier orden. Se dan de alta sólo los nuevos;
   // los que ya existen (mismo RFC o mismo nombre) y los que tienen errores se saltan.
@@ -600,7 +710,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     for (const f of filasImp) c[f.estado]++;
     const chipImp = (n: number, t: string, cls: string) => `<span class="rounded-full px-2.5 py-0.5 font-semibold ${cls}">${n} ${t}</span>`;
     q('[data-imp-resumen]').innerHTML = filasImp.length
-      ? `${chipImp(c.nuevo, c.nuevo === 1 ? 'nuevo' : 'nuevos', 'bg-ok/10 text-ok-fg')}${chipImp(c.existe, c.existe === 1 ? 'ya existe' : 'ya existen', 'bg-white/[0.06] text-fg-2')}${chipImp(c.error, c.error === 1 ? 'con error' : 'con errores', c.error ? 'bg-danger/10 text-danger' : 'bg-white/[0.06] text-muted')}<span class="text-muted">Sólo se dan de alta los nuevos.</span>`
+      ? `${chipImp(c.nuevo, c.nuevo === 1 ? 'nuevo' : 'nuevos', 'bg-ok/10 text-ok-fg')}${chipImp(c.existe, c.existe === 1 ? 'ya existe' : 'ya existen', 'bg-tinte/[0.06] text-fg-2')}${chipImp(c.error, c.error === 1 ? 'con error' : 'con errores', c.error ? 'bg-danger/10 text-danger' : 'bg-tinte/[0.06] text-muted')}<span class="text-muted">Sólo se dan de alta los nuevos.</span>`
       : '';
     const tono = { nuevo: 'text-ok-fg', existe: 'text-muted', error: 'text-danger' };
     const orden = { error: 0, nuevo: 1, existe: 2 };
@@ -658,4 +768,10 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   });
 
   render();
+  // Regreso de editar: abre la ficha de ese cliente
+  const fichaPedida = new URLSearchParams(location.search).get('ficha');
+  if (fichaPedida) {
+    history.replaceState(null, '', location.pathname);
+    if (clientes.some((c) => c.codigo === fichaPedida)) abrirFicha(fichaPedida);
+  }
 </script>

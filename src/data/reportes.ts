@@ -63,7 +63,7 @@ export interface ComisionOrden {
 export const estatusReporte: Record<EstatusReporte, { nombre: string; plural: string; chip: string; punto: string }> = {
   pendiente: { nombre: 'Pendiente', plural: 'Pendientes', chip: 'bg-warn/10 text-warn-fg', punto: 'text-warn' },
   aprobada: { nombre: 'Aprobada', plural: 'Aprobadas', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
-  cancelado: { nombre: 'Cancelado', plural: 'Canceladas', chip: 'bg-white/[0.04] text-muted', punto: 'text-muted' },
+  cancelado: { nombre: 'Cancelado', plural: 'Canceladas', chip: 'bg-tinte/[0.04] text-muted', punto: 'text-muted' },
   rechazada: { nombre: 'Rechazada', plural: 'Rechazadas', chip: 'bg-danger/10 text-danger-fg', punto: 'text-danger' },
 };
 /** Las que no cuentan en montos ni en la gráfica */

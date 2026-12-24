@@ -4,13 +4,80 @@ export interface OpcionesConfirmar {
   mensaje: string;
   /** Texto del botón de aceptar, p. ej. "Eliminar" */
   aceptar: string;
-  /** "peligro" (rojo, para borrar) o "normal" (azul) */
-  tono?: 'peligro' | 'normal';
+  /** "peligro" (rojo, para borrar), "normal" (azul), "aviso" (ámbar, para advertir antes de seguir) o "enviar" (azul, con ícono de envío) */
+  tono?: 'peligro' | 'normal' | 'aviso' | 'enviar';
   /** Datos que se muestran en un recuadro, p. ej. [['Monto', '$300.00']] */
   detalle?: [string, string][];
+  /** Medidor visual: lo que se lleva + lo que agrega esta acción contra un tope */
+  medidor?: Medidor;
+  /** Línea pequeña arriba de los botones, p. ej. quién más verá esto */
+  nota?: string;
 }
 
-export function confirmar({ titulo, mensaje, aceptar, tono = 'peligro', detalle = [] }: OpcionesConfirmar): Promise<boolean> {
+export interface Medidor {
+  /** Número grande, p. ej. "397%" */
+  valor: string;
+  /** Junto al número, p. ej. "del máximo de diciembre" */
+  valorNota: string;
+  /** Etiqueta a la derecha, p. ej. "Excede por $297,300.00" */
+  chip: string;
+  /** Rojo (pasa el tope) o ámbar */
+  critico: boolean;
+  base: number;
+  nuevo: number;
+  tope: number;
+  /** Textos de la leyenda (montos ya con formato) */
+  leyenda: { base: [string, string]; nuevo?: [string, string]; tope: [string, string] };
+}
+
+function pintarMedidor(caja: HTMLElement, m: Medidor) {
+  const $ = (s: string) => caja.querySelector<HTMLElement>(s)!;
+  caja.dataset.critico = String(m.critico);
+  $('[data-m-valor]').textContent = m.valor;
+  $('[data-m-valor-nota]').textContent = m.valorNota;
+  $('[data-m-chip]').textContent = m.chip;
+  // Escala: lo que sea mayor entre el total y el tope, para que la marca del tope siempre quepa
+  const escala = Math.max(m.base + m.nuevo, m.tope) || 1;
+  const pct = (n: number) => `${(n / escala) * 100}%`;
+  const base = $('[data-m-base]');
+  const nuevo = $('[data-m-nuevo]');
+  base.style.width = pct(m.base);
+  base.hidden = !m.base;
+  nuevo.style.left = m.base ? `calc(${pct(m.base)} + 2px)` : '0';
+  nuevo.style.width = m.base ? `max(0px, calc(${pct(m.nuevo)} - 2px))` : pct(m.nuevo);
+  nuevo.hidden = !m.nuevo;
+  $('[data-m-tope]').style.left = pct(m.tope);
+  // La etiqueta "Máximo" se alinea al borde cuando la marca queda en un extremo, para no salirse
+  const pos = m.tope / escala;
+  const txt = $('[data-m-tope-txt]');
+  txt.style.left = pos > 0.88 ? 'auto' : pos < 0.12 ? '0' : '';
+  txt.style.right = pos > 0.88 ? '0' : '';
+  txt.style.translate = pos > 0.88 || pos < 0.12 ? '0' : '';
+
+  const muestra = {
+    base: 'size-2.5 rounded-full bg-brand',
+    nuevo: 'size-2.5 rounded-full bg-warn group-data-[critico=true]/m:bg-danger',
+    tope: 'h-3 w-0.5 rounded-full bg-fg',
+  };
+  const filas = (['base', 'nuevo', 'tope'] as const).flatMap((k) => {
+    const par = m.leyenda[k];
+    if (!par) return [];
+    const div = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.className = 'flex items-center gap-1.5 text-muted';
+    const punto = document.createElement('span');
+    punto.className = `shrink-0 ${muestra[k]}`;
+    dt.append(punto, par[0]);
+    const dd = document.createElement('dd');
+    dd.className = 'm-0 mt-0.5 font-semibold tabular-nums text-fg';
+    dd.textContent = par[1];
+    div.append(dt, dd);
+    return [div];
+  });
+  $('[data-m-leyenda]').replaceChildren(...filas);
+}
+
+export function confirmar({ titulo, mensaje, aceptar, tono = 'peligro', detalle = [], medidor, nota }: OpcionesConfirmar): Promise<boolean> {
   const dlg = document.querySelector<HTMLDialogElement>('[data-confirmar]');
   if (!dlg) return Promise.resolve(window.confirm(`${titulo}\n\n${mensaje}`));
   const $ = (s: string) => dlg.querySelector<HTMLElement>(s)!;
@@ -35,6 +102,11 @@ export function confirmar({ titulo, mensaje, aceptar, tono = 'peligro', detalle 
     }),
   );
   dl.hidden = !detalle.length;
+  const caja = $('[data-confirmar-medidor]');
+  caja.hidden = !medidor;
+  if (medidor) pintarMedidor(caja, medidor);
+  $('[data-confirmar-nota]').hidden = !nota;
+  $('[data-confirmar-nota-texto]').textContent = nota ?? '';
 
   const previo = document.activeElement as HTMLElement | null;
   return new Promise((resolver) => {

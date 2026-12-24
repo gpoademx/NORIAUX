@@ -15,7 +15,7 @@ export function nivel(mapa: Mapa, m: Modulo): Nivel {
 
 const chip = (cls: string, txt: string) => `<span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${cls}"><span class="size-1.5 rounded-full bg-current"></span>${txt}</span>`;
 const chips: Record<Nivel, string> = {
-  ninguno: chip('bg-white/[0.04] text-muted', 'Ninguno'),
+  ninguno: chip('bg-tinte/[0.04] text-muted', 'Ninguno'),
   parcial: chip('bg-warn/10 text-warn-fg', 'Parcial'),
   completo: chip('bg-ok/10 text-ok-fg', 'Completo'),
 };
@@ -37,11 +37,11 @@ export function filasPermisos(lista: Modulo[], mapa: Mapa, o: { editable: boolea
   for (const m of lista) {
     if (m.seccion !== seccion) {
       seccion = m.seccion;
-      html += `<tr><th colspan="6" class="sticky top-[2.1rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-semibold tracking-wide text-muted uppercase">${seccion}</th></tr>`;
+      html += `<tr><th colspan="6" class="sticky top-[2.1rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-medium text-muted">${seccion}</th></tr>`;
     }
     const activos = activosEn(mapa, m);
     const n = nivel(mapa, m);
-    html += `<tr class="border-b border-line-soft transition-colors hover:bg-white/[0.02]">
+    html += `<tr class="border-b border-line-soft transition-colors hover:bg-tinte/[0.02]">
       <td class="px-3 py-2"><span class="block font-medium text-fg">${esc(m.nombre)}</span><span class="block text-[0.6875rem] text-muted">${sub(mapa, m)}</span></td>
       <td class="px-3 py-2"><span class="flex items-center gap-2">${o.interruptor ? interruptor(m, n === 'completo', !o.editable) : ''}${chips[n]}</span></td>
       ${permisos

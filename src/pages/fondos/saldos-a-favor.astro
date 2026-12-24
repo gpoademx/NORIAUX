@@ -11,20 +11,20 @@ import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
-import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Pestanas from '../../components/fondos/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
 import { botonPrimario, botonSecundario, cerrar, drawer, drawerCaja, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
 import { estadosCustodia, origenesSaldo } from '../../data/saldos';
 
 const descripcion = 'Saldos a favor de clientes y custodias de comisionistas que ya existían antes del sistema.';
 const modal =
-  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
+  'm-auto w-[calc(100%-2rem)] max-w-[30rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
 const campo = [fieldClass, 'h-10'];
 ---
 
-<Layout title="Custodia · Saldos iniciales · Tesorería · NORIA" description={descripcion}>
+<Layout title="Saldos a favor · Fondos · NORIA" description={descripcion}>
   <AppShell>
-    <Pestanas actual="custodia" {descripcion}>
+    <Pestanas actual="saldos-a-favor" {descripcion}>
       <button type="button" data-nuevo="comisionista" class={botonSecundario}><Icon name="plus" size={16} strokeWidth={2.2} />Custodia de comisionista</button>
       <button type="button" data-nuevo="cliente" class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Saldo a favor de cliente</button>
     </Pestanas>
@@ -129,11 +129,11 @@ const campo = [fieldClass, 'h-10'];
   const origenTxt = (c: Custodia) => (c.origen ? origenesSaldo[c.origen] : 'Custodia');
   const montoClase = (c: Custodia) => (c.estado === 'anulado' ? 'text-muted line-through decoration-muted/60' : 'text-ok-fg');
   const icono = (c: Custodia, tam = 'size-9') =>
-    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${c.estado === 'anulado' ? 'bg-white/[0.04] text-muted' : c.para === 'cliente' ? 'bg-brand/12 text-brand-soft' : 'bg-violet-line/20 text-violet-fg'}">${c.para === 'cliente' ? 'CLI' : 'COM'}</span>`;
+    `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold ${c.estado === 'anulado' ? 'bg-tinte/[0.04] text-muted' : c.para === 'cliente' ? 'bg-brand/12 text-brand-soft' : 'bg-violet-line/20 text-violet-fg'}">${c.para === 'cliente' ? 'CLI' : 'COM'}</span>`;
 
   const orden: Record<EstadoCustodia, number> = { porConciliar: 0, conciliado: 1, anulado: 2 };
   const { render } = montarLista<Custodia>({
-    claveVista: 'flujo:vista-tesoreria',
+    claveVista: 'flujo:vista-fondos',
     datos: () => custodias,
     id: (c) => c.id,
     nombre: (c) => `el saldo de ${c.nombre}`,

@@ -11,13 +11,15 @@ import Icon from './Icon.astro';
   data-confirmar
   aria-labelledby="confirmar-titulo"
   aria-describedby="confirmar-mensaje"
-  class="m-auto w-[min(28rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+  class="m-auto w-[min(28rem,calc(100%-2rem))] has-[[data-confirmar-medidor]:not([hidden])]:w-[min(32rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
 >
   <div data-tono="peligro" class="group flex flex-col gap-5 p-5 sm:p-6">
     <div class="flex items-start gap-4">
-      <span class="grid size-12 shrink-0 place-items-center rounded-xl group-data-[tono=peligro]:bg-red-500/15 group-data-[tono=peligro]:text-red-400 group-data-[tono=normal]:bg-brand-tint group-data-[tono=normal]:text-brand-soft">
+      <span class="grid size-12 shrink-0 place-items-center rounded-xl group-data-[tono=peligro]:bg-danger/15 group-data-[tono=peligro]:text-danger-fg group-data-[tono=normal]:bg-brand-tint group-data-[tono=normal]:text-brand-soft group-data-[tono=aviso]:bg-warn/15 group-data-[tono=aviso]:text-warn-fg group-data-[tono=enviar]:bg-brand-tint group-data-[tono=enviar]:text-brand-soft">
         <span class="hidden group-data-[tono=peligro]:block"><Icon name="trash" size={24} strokeWidth={1.8} /></span>
         <span class="hidden group-data-[tono=normal]:block"><Icon name="check-square" size={24} strokeWidth={1.8} /></span>
+        <span class="hidden group-data-[tono=aviso]:block"><Icon name="m-incidencias" size={24} strokeWidth={1.8} /></span>
+        <span class="hidden group-data-[tono=enviar]:block"><Icon name="enviar" size={22} strokeWidth={1.8} /></span>
       </span>
       <div class="min-w-0 flex-1 pt-0.5">
         <h2 id="confirmar-titulo" data-confirmar-titulo class="m-0 text-lg font-bold"></h2>
@@ -25,8 +27,34 @@ import Icon from './Icon.astro';
       </div>
     </div>
 
+    <!-- Medidor (opcional): cuánto se lleva, lo que agrega esta acción y el tope, p. ej. el ingreso máximo mensual.
+         data-critico=true cuando se pasa del tope (rojo); si no, ámbar. -->
+    <div data-confirmar-medidor hidden data-critico="false" class="group/m rounded-xl border border-line bg-well px-4 pt-4 pb-3.5">
+      <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+        <p class="m-0 flex items-baseline gap-2">
+          <span data-m-valor class="text-[2rem] leading-none font-bold tracking-tight tabular-nums text-warn-fg group-data-[critico=true]/m:text-danger-fg"></span>
+          <span data-m-valor-nota class="text-xs text-muted"></span>
+        </p>
+        <span data-m-chip class="rounded-full bg-warn/15 px-2.5 py-1 text-xs font-semibold tabular-nums text-warn-fg group-data-[critico=true]/m:bg-danger/15 group-data-[critico=true]/m:text-danger-fg"></span>
+      </div>
+      <!-- Barra: lo que lleva (azul) + esta acción (rayado), con 2 px de separación; la marca es el tope -->
+      <div class="relative mt-7 h-2.5 rounded-full bg-line/70" aria-hidden="true">
+        <span data-m-base class="absolute inset-y-0 left-0 origin-left rounded-full bg-brand transition-[scale] duration-500 ease-out starting:scale-x-0 motion-reduce:transition-none"></span>
+        <span data-m-nuevo class="absolute inset-y-0 origin-left rounded-full bg-[repeating-linear-gradient(135deg,var(--color-warn)_0_5px,color-mix(in_oklab,var(--color-warn)_55%,transparent)_5px_9px)] transition-[scale] delay-150 duration-500 ease-out group-data-[critico=true]/m:bg-[repeating-linear-gradient(135deg,var(--color-danger)_0_5px,color-mix(in_oklab,var(--color-danger)_55%,transparent)_5px_9px)] starting:scale-x-0 motion-reduce:transition-none"></span>
+        <span data-m-tope class="absolute -inset-y-1.5 w-0.5 -translate-x-1/2 rounded-full bg-fg ring-2 ring-well">
+          <span data-m-tope-txt class="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 text-[0.6875rem] font-semibold whitespace-nowrap text-fg-2">Máximo</span>
+        </span>
+      </div>
+      <dl data-m-leyenda class="m-0 mt-4 grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-3 text-xs"></dl>
+    </div>
+
     <!-- Datos de lo que se va a afectar (opcional) -->
     <dl data-confirmar-detalle hidden class="m-0 flex flex-col gap-2 rounded-xl border border-line bg-well px-4 py-3 text-[0.8125rem]"></dl>
+
+    <p data-confirmar-nota hidden class="m-0 -mt-1 flex items-start gap-2 text-xs text-muted">
+      <span class="mt-px shrink-0"><Icon name="info" size={14} strokeWidth={2} /></span>
+      <span data-confirmar-nota-texto></span>
+    </p>
 
     <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
       <Button variant="outline" data-confirmar-no class="w-full sm:w-auto">Cancelar</Button>

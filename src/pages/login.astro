@@ -7,6 +7,7 @@
  */
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
+import LogoNoria from '../components/LogoNoria.astro';
 import { botonPrimario } from '../components/directorio/estilos';
 import { usuariosEjemplo } from '../data/permisos';
 import { CONTRASENA_DEMO } from '../lib/sesion';
@@ -18,22 +19,28 @@ const campo =
 
 <Layout title="Entrar · NORIA" description="Entra a NORIA con tu cuenta.">
   <!-- Fondo: auroras suaves de la marca que se mueven lento, sobre una retícula de puntos que se desvanece -->
-  <div aria-hidden="true" class="fondo pointer-events-none fixed inset-0 -z-0 overflow-hidden bg-ink">
+  <div aria-hidden="true" data-fondo-propio class="fondo pointer-events-none fixed inset-0 -z-0 overflow-hidden bg-ink">
     <span class="aurora aurora-1"></span>
     <span class="aurora aurora-2"></span>
     <span class="aurora aurora-3"></span>
     <span class="puntos absolute inset-0"></span>
-    <span class="absolute inset-0 bg-[radial-gradient(ellipse_120%_90%_at_50%_45%,transparent_40%,rgb(5_7_13/0.85)_100%)]"></span>
+    <span class="absolute inset-0 bg-[radial-gradient(ellipse_120%_90%_at_50%_45%,transparent_40%,color-mix(in_oklab,var(--color-ink)_85%,transparent)_100%)]"></span>
   </div>
 
-  <main class="relative grid min-h-dvh place-items-center px-5 py-10">
-    <div data-tarjeta class="w-full max-w-[24rem] animate-rise">
-      <div class="rounded-2xl border border-white/[0.08] bg-panel/70 p-7 shadow-2xl shadow-black/50 backdrop-blur-xl sm:p-8">
-        <img src="/noria-logo.png" alt="NORIA" width="156" height="53" class="mx-auto h-10 w-auto" />
-        <h1 class="m-0 mt-6 text-center text-xl font-bold tracking-tight">Entrar</h1>
-        <p class="m-0 mt-1 text-center text-sm text-muted">Usa el correo de tu cuenta.</p>
+  <!-- Entrada animada (Motion, script de abajo): antes de pintar se marca lo que va a entrar para que no se vea un
+       instante y luego salte. Sin JavaScript o con "reducir movimiento" no se marca y todo se ve desde el inicio. -->
+  <script is:inline>
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('login-entra');
+  </script>
 
-        <form data-form novalidate class="mt-7 flex flex-col gap-4">
+  <main class="relative grid min-h-dvh place-items-center px-5 py-10">
+    <div data-tarjeta class="w-full max-w-[24rem]">
+      <div data-anim="marco" class="rounded-2xl border border-tinte/[0.08] bg-panel/70 p-7 shadow-2xl shadow-black/50 backdrop-blur-xl sm:p-8">
+        <LogoNoria alto="2.5rem" etiqueta="NORIA" class="mx-auto" />
+        <h1 data-anim="contenido" class="m-0 mt-6 text-center text-xl font-bold tracking-tight">Entrar</h1>
+        <p data-anim="contenido" class="m-0 mt-1 text-center text-sm text-muted">Usa el correo de tu cuenta.</p>
+
+        <form data-form data-anim="contenido" novalidate class="mt-7 flex flex-col gap-4">
           <label class="flex flex-col gap-1.5">
             <span class="text-xs font-medium text-fg-2">Correo</span>
             <input data-email type="email" name="email" autocomplete="username" required placeholder="nombre@empresa.mx" class={campo} />
@@ -62,7 +69,7 @@ const campo =
       </div>
 
       <!-- Demo: discreto y cerrado; abre las cuentas de prueba -->
-      <details class="group mt-5 text-center">
+      <details data-anim="contenido" class="group mt-5 text-center">
         <summary class="mx-auto inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-xs text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring [&::-webkit-details-marker]:hidden">
           Cuentas de demostración<Icon name="chevron-down" size={14} class="transition group-open:rotate-180" />
         </summary>
@@ -73,7 +80,7 @@ const campo =
                 type="button"
                 data-demo={u.email}
                 title={u.email}
-                class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.08] bg-panel/60 px-3 text-xs text-fg-2 backdrop-blur transition hover:border-line-open hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
+                class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-tinte/[0.08] bg-panel/60 px-3 text-xs text-fg-2 backdrop-blur transition hover:border-line-open hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
               >
                 {u.nombre.split(' ')[0]}<span class="text-muted">· {u.rol}</span>
               </button>
@@ -96,7 +103,7 @@ const campo =
       <p data-hola class="m-0 mt-7 text-lg font-semibold tracking-tight"></p>
       <p class="m-0 mt-1 text-sm text-muted">Preparando tu espacio…</p>
       <span aria-hidden="true" class="mt-6 block h-1 w-48 overflow-hidden rounded-full bg-line-soft">
-        <span data-barra class="block h-full w-0 rounded-full bg-brand-soft transition-[width] duration-[1100ms] ease-out"></span>
+        <span data-barra class="block h-full w-full origin-left scale-x-0 rounded-full bg-brand-soft transition-transform duration-[1100ms] ease-out"></span>
       </span>
     </div>
   </div>
@@ -113,7 +120,6 @@ const campo =
   const pass = q<HTMLInputElement>('[data-pass]');
   const entrar = q<HTMLButtonElement>('[data-entrar]');
   const error = q('[data-error]');
-  const tarjeta = q('[data-tarjeta]');
 
   // Solo a pantallas de la app (nunca a otro sitio)
   const pedida = new URLSearchParams(location.search).get('volver') ?? '/';
@@ -141,9 +147,8 @@ const campo =
     error.textContent = texto;
     campo.setAttribute('aria-invalid', 'true');
     campo.focus();
-    tarjeta.classList.remove('animate-shake');
-    void tarjeta.offsetWidth;
-    tarjeta.classList.add('animate-shake');
+    // La sacudida la hace el script de animaciones (Motion), si está disponible
+    document.dispatchEvent(new Event('login:error'));
   };
 
   form.addEventListener('submit', (e) => {
@@ -160,7 +165,7 @@ const campo =
     const carga = q('[data-carga]');
     q('[data-hola]').textContent = `Hola, ${u.nombre.split(' ')[0]}`;
     carga.hidden = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => (q('[data-barra]').style.width = '100%')));
+    requestAnimationFrame(() => requestAnimationFrame(() => (q('[data-barra]').style.transform = 'scaleX(1)')));
     setTimeout(() => location.replace(destino), 1200);
   });
 
@@ -174,6 +179,41 @@ const campo =
     });
   }
   email.focus();
+</script>
+
+<!-- Animaciones discretas con Motion (solo transform y opacity; valores en lib/movimiento.ts). Van aparte y Motion se
+     carga con import(): si algo falla aquí, la pantalla se muestra igual (respaldo en CSS) y el inicio de sesión sigue
+     funcionando. Con "reducir movimiento" no se anima nada. -->
+<script>
+  import { cargarMotion, quieto, DURACION, CURVA, DISTANCIA } from '../lib/movimiento';
+  const html = document.documentElement;
+  const mostrarTodo = () => html.classList.remove('login-entra');
+
+  if (!quieto()) {
+    cargarMotion().then((m) => {
+      if (!m) return mostrarTodo();
+      const marco = document.querySelector<HTMLElement>('[data-anim="marco"]')!;
+      const contenido = [...document.querySelectorAll<HTMLElement>('[data-anim="contenido"]')];
+      const d = DISTANCIA.superficie;
+
+      // 1. Al cargar: primero la tarjeta con el logo (lo único que se ve en ella), enseguida su contenido.
+      //    Cada pieza sube 16 px mientras aparece; todo termina en 0.5 s.
+      if (html.classList.contains('login-entra')) {
+        for (const el of [marco, ...contenido]) Object.assign(el.style, { opacity: '0', transform: `translateY(${d}px)` });
+        mostrarTodo();
+        m.animate(marco, { opacity: [0, 1], y: [d, 0] }, { duration: DURACION.superficie, ease: CURVA.salida });
+        m.animate(contenido, { opacity: [0, 1], y: [d, 0] }, { duration: DURACION.superficie + 0.05, delay: 0.15, ease: CURVA.salida });
+      }
+
+      // 2. Botón Entrar: lo hace el listener global de los botones principales (lib/animaciones.ts)
+
+      // 3. Error al entrar: la tarjeta se sacude una vez (6 px, 0.3 s) junto al mensaje
+      const e = DISTANCIA.error;
+      document.addEventListener('login:error', () => {
+        m.animate(marco, { x: [0, -e, e, -4, 3, 0] }, { duration: DURACION.error, ease: 'easeInOut' });
+      });
+    });
+  }
 </script>
 
 <style>
@@ -211,7 +251,7 @@ const campo =
     animation: deriva-3 38s ease-in-out infinite alternate;
   }
   .puntos {
-    background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
+    background-image: radial-gradient(var(--color-punto) 1px, transparent 1px);
     background-size: 22px 22px;
     mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, black, transparent);
   }
@@ -226,5 +266,13 @@ const campo =
   }
   @media (prefers-reduced-motion: reduce) {
     .aurora { animation: none; }
+  }
+  /* Lo que va a entrar espera oculto a Motion. Respaldo: si Motion no llega a correr, aparece solo a los 1.2 s. */
+  :global(html.login-entra [data-anim]) {
+    opacity: 0;
+    animation: login-respaldo 0s 1.2s forwards;
+  }
+  @keyframes login-respaldo {
+    to { opacity: 1; }
   }
 </style>

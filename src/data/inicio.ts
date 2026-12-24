@@ -113,7 +113,7 @@ export const estiloEstado: Record<Estado, string> = {
   'En revisión': 'border-transparent bg-brand/12 text-brand-soft',
   Aprobada: 'border-transparent bg-ok/10 text-ok-fg',
   Rechazada: 'border-transparent bg-danger/10 text-danger-fg',
-  Cancelada: 'border-transparent bg-white/5 text-muted',
+  Cancelada: 'border-transparent bg-tinte/5 text-muted',
 };
 
 export interface OrdenResumen {
@@ -127,6 +127,7 @@ export interface OrdenResumen {
 }
 
 export const recientes: OrdenResumen[] = [
+  { orden: '23.12.38', cliente: 'CLIENTE DE PRUEBA', ejecutivo: 'Leonel Operación', fecha: '20/12/2026', monto: 85000, estado: 'Aprobada', estrategias: ['transferencia'] },
   { orden: '00.00.06', cliente: 'A.C. PLUMA NORESTE', ejecutivo: 'Emilio Paredes', fecha: '17/12/2026', monto: 9000, estado: 'Aprobada', estrategias: ['transferencia'] },
   { orden: '23.12.31', cliente: 'A.C. PLUMA NORESTE', ejecutivo: 'Emilio Paredes', fecha: '17/12/2026', monto: 9000, estado: 'Pendiente', estrategias: ['transferencia', 'efectivo'] },
   { orden: '11.11.11', cliente: 'CONFORT TOTAL', ejecutivo: 'Leonel Operación', fecha: '17/12/2026', monto: 8000, estado: 'Pendiente', estrategias: ['sincruce'] },

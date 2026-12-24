@@ -11,17 +11,17 @@ import Icon from '../../components/Icon.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import Pestanas from '../../components/tesoreria/Pestanas.astro';
+import Pestanas from '../../components/fondos/Pestanas.astro';
 import { tarjeta, ancho, botonPrimario, segmento, grupoSegmentos, campoBusqueda, botonBarra, conteo, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, pestanaDrawer, datosCaja } from '../../components/directorio/estilos';
 import { estados } from '../../data/tesoreria';
 
 const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
 ---
 
-<Layout title="Efectivos en proceso · Tesorería · NORIA" description="Efectivo comprometido, aprobado para uso y entregado operativamente.">
+<Layout title="Efectivos · Fondos · NORIA" description="Efectivo comprometido, aprobado para uso y entregado operativamente.">
   <AppShell>
     <Pestanas actual="efectivos" descripcion="Efectivo comprometido, aprobado para uso y entregado operativamente.">
-      <button type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo efectivo</button>
+      <button data-accion="principal" type="button" data-nuevo class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo efectivo</button>
     </Pestanas>
 
     <main class="flex-1 px-4 pt-3 pb-4 sm:px-6">
@@ -143,7 +143,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
             <input data-ne="monto" inputmode="decimal" placeholder="0.00" class:list={[fieldClass, 'tabular-nums']} />
           </label>
           <label class={labelClass}><span>Moneda</span>
-            <select data-ne="moneda" class={fieldClass}><option value="MXN">MXN — Peso mexicano</option><option value="USD">USD — Dólar</option></select>
+            <select data-ne="moneda" class={fieldClass}><option value="MXN">MXN, peso mexicano</option><option value="USD">USD, dólar</option></select>
           </label>
           <label class={labelClass}><span>Fecha de entrega <span class="text-danger">*</span></span>
             <input type="date" data-ne="fecha" class:list={[fieldClass, 'scheme-dark']} />
@@ -190,7 +190,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
           <div class={drawerResumen}>
             <section aria-label="Montos" class="rounded-xl border border-line bg-well p-4">
               <dl data-f-montos class="m-0 grid grid-cols-3 gap-3"></dl>
-              <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-line-soft"><div data-f-barra class="h-full rounded-full bg-ok transition-[width] duration-500"></div></div>
+              <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-line-soft"><div data-f-barra class="h-full w-full origin-left rounded-full bg-ok transition-transform duration-500"></div></div>
               <p data-f-avance class="m-0 mt-1.5 text-[0.6875rem] text-muted"></p>
             </section>
             <section aria-labelledby="f-entrega">
@@ -314,7 +314,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
   const filas = q('[data-filas]');
   const tarjetas = q('[data-tarjetas]');
   const kanban = q('[data-kanban]');
-  const vistaActual = selectorVista(() => render(), 'flujo:vista-tesoreria');
+  const vistaActual = selectorVista(() => render(), 'flujo:vista-fondos');
 
   function fila(e: Efectivo) {
     const li = document.createElement('li');
@@ -322,7 +322,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     const [org, cta] = origen(e);
     const [etq, monto] = montoPrincipal(e);
     const act = usosActivos(e).length;
-    li.innerHTML = `<button type="button" data-ver class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_7.5rem_8rem_8.5rem_9.5rem_1rem]">
+    li.innerHTML = `<button type="button" data-ver class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left transition hover:bg-tinte/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_7.5rem_8rem_8.5rem_9.5rem_1rem]">
       <span class="flex min-w-0 items-center gap-3">${icono(e)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${tipos[e.tipo].nombre} · <span class="font-mono">${e.id}</span></span></span></span>
       <span class="hidden min-w-0 text-xs @4xl:block"><span class="block truncate text-fg-2">${esc(org)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(cta)}</span></span>
       <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(e.fechaEntrega)}${vencido(e)}</span>
@@ -342,7 +342,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     li.className = 'min-w-0';
     const [org] = origen(e);
     const [etq, monto] = montoPrincipal(e);
-    li.innerHTML = `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_8px_30px_-12px] hover:shadow-brand/40 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0">
+    li.innerHTML = `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0">
       <span class="flex items-center gap-3">${icono(e, 'size-10')}<span class="min-w-0 flex-1"><span class="line-clamp-2 text-sm leading-snug font-semibold text-fg">${esc(e.cliente)}</span><span class="block text-[0.6875rem] text-muted">${tipos[e.tipo].nombre}</span></span></span>
       <span><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(monto)}</span></span>
       <span>${barra(e)}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted tabular-nums"><span>${mxn(entregado(e))} entregado</span><span>${Math.round(avance(e) * 100)}%</span></span></span>
@@ -358,8 +358,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       ...(Object.keys(estados) as EstadoEfectivo[]).map((k) => {
         const deEste = lista.filter((e) => estadoDe(e) === k);
         const col = document.createElement('section');
-        col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-white/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
-        col.innerHTML = `<h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${estados[k].punto}"><span class="text-fg-2">${estados[k].plural}</span><span class="ml-auto rounded-full bg-white/5 px-2 font-normal text-muted tabular-nums">${deEste.length}</span></h3><ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>`;
+        col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
+        col.innerHTML = `<h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${estados[k].punto}"><span class="text-fg-2">${estados[k].plural}</span><span class="ml-auto rounded-full bg-tinte/5 px-2 font-normal text-muted tabular-nums">${deEste.length}</span></h3><ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>`;
         const ul = q('ul', col);
         if (!deEste.length) ul.innerHTML = '<li class="rounded-lg border border-dashed border-line-soft px-3 py-4 text-center text-xs text-muted">Nada por aquí</li>';
         for (const e of deEste) {
@@ -619,8 +619,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       monto(dl, 'Por bancarizar', porBancarizar(e), 'text-fg-2');
     }
     const b = q('[data-f-barra]');
-    b.style.width = `${p}%`;
-    b.className = `h-full rounded-full transition-[width] duration-500 ${p >= 100 ? 'bg-ok' : 'bg-sky'}`;
+    b.style.transform = `scaleX(${Math.min(p, 100) / 100})`;
+    b.className = `h-full w-full origin-left rounded-full transition-transform duration-500 ${p >= 100 ? 'bg-ok' : 'bg-sky'}`;
     q('[data-f-avance]').textContent = `${p}% entregado${diasVencido(e) ? ` · la fecha de entrega venció hace ${diasVencido(e)} días` : ''}`;
 
     const ent = q('[data-f-entrega]');
@@ -671,7 +671,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     curso: { texto: 'En curso', color: 'text-warn-fg', marca: 'bg-warn/15 text-warn-fg ring-warn/50' },
     pendiente: { texto: 'Pendiente', color: 'text-muted', marca: 'bg-well text-muted ring-line-strong' },
   };
-  interface Evento { titulo: string; detalle: string; fecha?: string; por?: string; sinActor?: boolean }
+  interface Evento { titulo: string; detalle: string; fecha?: string | undefined; por?: string | undefined; sinActor?: boolean }
 
   function evento(ev: Evento) {
     const por = ev.por ?? (ev.sinActor === false ? '' : 'Responsable no registrado');

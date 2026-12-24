@@ -18,7 +18,7 @@ const { label, name, options, value, placeholder, required = false, class: class
 <label class:list={[labelClass, className]}>
   <span>{label}{required && <span class="text-danger"> *</span>}</span>
   <span class="relative block">
-    <select class:list={[fieldClass, 'pr-9']} name={name} id={name} required={required}>
+    <select class:list={[fieldClass, 'pr-9 disabled:cursor-not-allowed disabled:opacity-55']} name={name} id={name} required={required}>
       {placeholder && <option value="" selected={!value}>{placeholder}</option>}
       {options.map((o) => <option value={o} selected={o === value}>{o}</option>)}
     </select>

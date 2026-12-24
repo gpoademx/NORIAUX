@@ -16,11 +16,11 @@ export interface Entidad {
   nombre: string;
   tipo: TipoEntidad;
   rfc: string;
-  grupo?: string;
+  grupo?: string | undefined;
   activo: boolean;
   /** CLABEs de sus cuentas */
   cuentas: string[];
-  direccion?: string;
+  direccion?: string | undefined;
   /** Si se unificó con otra: folio de la que se quedó */
   unificadaEn?: string;
 }

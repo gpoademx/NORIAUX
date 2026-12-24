@@ -10,6 +10,9 @@ import { tarjeta, ancho } from '../../components/directorio/estilos';
 export function getStaticPaths() {
   return reportes.filter((r) => !r.listo).map((r) => ({ params: { reporte: r.slug }, props: { nombre: r.label } }));
 }
+interface Props {
+  nombre: string;
+}
 const { reporte } = Astro.params;
 const { nombre } = Astro.props;
 ---

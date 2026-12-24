@@ -47,7 +47,7 @@ export const tiposCfdi: Record<TipoCfdi, { nombre: string; corto: string }> = {
 };
 
 export const estadosCfdi: Record<EstadoCfdi, { nombre: string; plural: string; chip: string; punto: string }> = {
-  borrador: { nombre: 'Borrador', plural: 'Borradores', chip: 'bg-white/[0.06] text-fg-2', punto: 'text-fg-2' },
+  borrador: { nombre: 'Borrador', plural: 'Borradores', chip: 'bg-tinte/[0.06] text-fg-2', punto: 'text-fg-2' },
   emitido: { nombre: 'Emitido', plural: 'Emitidos', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
 };
 

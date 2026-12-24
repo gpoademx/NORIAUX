@@ -9,11 +9,11 @@ export interface OpcionCatalogo {
   /** Clave técnica: identifica la opción en las reglas del sistema (deposito, transferencia-spei…) */
   clave: string;
   /** Color del indicador: token de color del sistema (ok, warn, danger…) */
-  color?: string;
+  color?: string | undefined;
   /** Ícono del sistema: nombre interno del ícono */
-  icono?: string;
+  icono?: string | undefined;
   /** Configuración avanzada (JSON) */
-  config?: string;
+  config?: string | undefined;
   orden: number;
   activo: boolean;
   /** Módulos donde se muestra (claves de data/permisos); vacío = "—" */

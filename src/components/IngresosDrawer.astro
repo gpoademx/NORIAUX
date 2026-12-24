@@ -12,7 +12,7 @@ import { tiposIngreso, bancos } from '../data/orden';
 <dialog
   data-drawer
   aria-labelledby="drawer-title"
-  class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-140 translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-all transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+  class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-140 translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-[opacity,translate,scale,display,overlay] transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
 >
   <div class="flex h-full flex-col border-line-strong bg-panel shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
     <div class="flex items-start gap-4 px-5 pt-5 pb-4 sm:px-6">
@@ -21,7 +21,7 @@ import { tiposIngreso, bancos } from '../data/orden';
         <h2 id="drawer-title" class="m-0 text-xl font-bold">Agregar ingresos</h2>
         <p class="m-0 text-[0.8125rem] text-muted">Registra uno o varios ingresos y guárdalos en conjunto.</p>
       </div>
-      <button type="button" data-close-drawer aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+      <button type="button" data-close-drawer aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-danger/50 bg-danger/15 text-danger-fg transition hover:bg-danger/30 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger">
         <Icon name="x" size={20} strokeWidth={2.4} />
       </button>
     </div>
@@ -63,7 +63,7 @@ import { tiposIngreso, bancos } from '../data/orden';
       <template data-pending-tpl>
         <li class="flex items-center gap-3 rounded-lg border border-line bg-card py-1.5 pr-1 pl-3">
           <span data-p="n" class="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-xs font-bold"></span>
-          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-[#1d3a5c]"><Icon name="arrows" size={18} /></span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-tint"><Icon name="arrows" size={18} /></span>
           <span class="min-w-0 flex-1">
             <span data-p="tipo" class="block truncate text-[0.8125rem] font-bold"></span>
             <span data-p="meta" class="block truncate text-[0.6875rem] text-muted"></span>

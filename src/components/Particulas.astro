@@ -1,0 +1,237 @@
+---
+/**
+ * Fondo de partículas para todo el sistema (va una sola vez en el Layout). Canvas 2D, sin librerías.
+ * Para que se lean como partículas y no como puntos sueltos:
+ * - Profundidad: unas lejanas (chicas, tenues, lentas) y otras cercanas (más grandes, con brillo, más rápidas).
+ * - Brillo que titila suave en cada una, con los azules de la marca.
+ * - Hilos finos entre las que pasan cerca, que aparecen y se desvanecen al moverse.
+ * - El mouse las aparta un poco y las une con hilos a su alrededor (sin recibir clics: el canvas no los toma).
+ * Siempre detrás del contenido.
+ *
+ * Para ajustarlas, cambia las constantes al inicio del script:
+ * - CANTIDAD_ESCRITORIO / CANTIDAD_CELULAR: cuántas hay.
+ * - OPACIDAD_MIN / OPACIDAD_MAX: qué tan visibles son (0.5 a 1).
+ * - TENUE: cuánto bajan en pantallas con tablas o formularios (0.9 = 90 %).
+ * - DIA: cuánto bajan en modo día (0.6 = 60 %).
+ * - VELOCIDAD: px por segundo (las cercanas van más rápido que las lejanas).
+ * - DISTANCIA_HILO: a cuántos px se unen con un hilo; HILO: qué tan visible es.
+ * - RADIO_MOUSE: hasta dónde las alcanza el mouse.
+ *
+ * Rendimiento: máximo 30 fps, se pausan con la pestaña oculta y la densidad de píxeles se limita a 2.
+ * Con "reducir movimiento" se dibujan una vez y quedan quietas, sin reaccionar al mouse.
+ * Sin JavaScript no aparecen (nada depende de ellas).
+ * No se muestran dentro de los paneles que cargan una pantalla ni donde la pantalla tiene su propio fondo (login).
+ */
+---
+
+<canvas data-particulas aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 size-full"></canvas>
+
+<script>
+  const CANTIDAD_ESCRITORIO = 110;
+  const CANTIDAD_CELULAR = 40;
+  const OPACIDAD_MIN = 0.5;
+  const OPACIDAD_MAX = 1;
+  const TENUE = 0.9;
+  const DIA = 0.6; // en modo día se ven un poco más tenues (sobre fondo claro resaltan más)
+  const VELOCIDAD = { min: 5, max: 16 }; // px por segundo
+  const DISTANCIA_HILO = 120;
+  const HILO = 0.32;
+  const RADIO_MOUSE = 170;
+  const FPS = 30;
+
+  /** z: profundidad de 0 (lejos) a 1 (cerca); fase y ritmo: su titileo */
+  type Punto = { x: number; y: number; vx: number; vy: number; z: number; r: number; a: number; color: number; fase: number; ritmo: number };
+
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-particulas]');
+  const html = document.documentElement;
+  // Una sola vez por pantalla; fuera de paneles embebidos y de pantallas con fondo propio
+  if (canvas && !canvas.dataset.listo && !('embebido' in html.dataset) && !document.querySelector('[data-fondo-propio]')) {
+    canvas.dataset.listo = '';
+    const ctx = canvas.getContext('2d')!;
+    const ancho = matchMedia('(min-width: 48rem)');
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+    const azar = (a: number, b: number) => a + Math.random() * (b - a);
+
+    let w = 0;
+    let h = 0;
+    let puntos: Punto[] = [];
+    let colores: string[] = [];
+    /** Brillo de cada color, dibujado una vez y reutilizado (más barato que un degradado por cuadro) */
+    let brillos: HTMLCanvasElement[] = [];
+    let factor = 1;
+    const mouse = { x: 0, y: 0, activo: false };
+
+    // Los azules de la marca salen de las variables de color (así cambian con el modo día)
+    const leerColores = () => {
+      const css = getComputedStyle(html);
+      colores = ['--color-brand', '--color-brand-soft', '--color-brand-ring'].map((v) => css.getPropertyValue(v).trim()).filter(Boolean);
+      if (!colores.length) colores = ['#3b6fe0'];
+      brillos = colores.map((c) => {
+        const b = document.createElement('canvas');
+        b.width = b.height = 64;
+        const g = b.getContext('2d')!;
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, c);
+        grad.addColorStop(0.2, c);
+        grad.addColorStop(0.32, `color-mix(in oklab, ${c} 45%, transparent)`);
+        grad.addColorStop(1, 'transparent');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        return b;
+      });
+    };
+    // Un poco más tenues donde hay tablas o formularios (se leen datos)
+    const leerFactor = () => {
+      const sel = '#contenido :is(table, [role="table"], [role="grid"], [data-lista], ul:has(> li:nth-child(6)), form)';
+      const lectura = [...document.querySelectorAll(sel)].some((el) => !el.closest('dialog'));
+      factor = (lectura ? TENUE : 1) * (html.dataset.tema === 'dia' ? DIA : 1);
+    };
+    const crear = (): Punto => {
+      const ang = Math.random() * Math.PI * 2;
+      const z = Math.random() ** 1.2; // más lejanas que cercanas
+      const v = azar(VELOCIDAD.min, VELOCIDAD.max) * (0.45 + z * 0.75);
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: Math.cos(ang) * v,
+        vy: Math.sin(ang) * v,
+        z,
+        r: 0.7 + z * 2,
+        a: azar(OPACIDAD_MIN, OPACIDAD_MAX) * (0.55 + z * 0.45),
+        color: Math.floor(Math.random() * 3),
+        fase: Math.random() * Math.PI * 2,
+        ritmo: azar(0.6, 1.6),
+      };
+    };
+    const medir = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const antes = { w, h };
+      w = innerWidth;
+      h = innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = ancho.matches ? CANTIDAD_ESCRITORIO : CANTIDAD_CELULAR;
+      // Conserva las que ya había (reacomodadas al nuevo tamaño) y completa o recorta hasta la cantidad
+      if (antes.w) for (const p of puntos) (p.x *= w / antes.w), (p.y *= h / antes.h);
+      puntos = puntos.slice(0, n);
+      while (puntos.length < n) puntos.push(crear());
+    };
+
+    let reloj = 0; // segundos, para el titileo
+    const dibujar = () => {
+      ctx.clearRect(0, 0, w, h);
+      const conMouse = mouse.activo && !quieto.matches;
+      // Hilos entre las que pasan cerca (más visibles cuanto más cerca); solo entre cercanas para no saturar
+      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = colores[1 % colores.length];
+      for (let i = 0; i < puntos.length; i++) {
+        const p = puntos[i];
+        if (p.z < 0.25) continue;
+        for (let j = i + 1; j < puntos.length; j++) {
+          const q = puntos[j];
+          if (q.z < 0.25) continue;
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          if (Math.abs(dx) > DISTANCIA_HILO || Math.abs(dy) > DISTANCIA_HILO) continue;
+          const d = Math.hypot(dx, dy);
+          if (d >= DISTANCIA_HILO) continue;
+          ctx.globalAlpha = (1 - d / DISTANCIA_HILO) * HILO * Math.min(p.z, q.z) * factor;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+        }
+        // Hilos hacia el mouse
+        if (conMouse) {
+          const d = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          if (d < RADIO_MOUSE) {
+            ctx.globalAlpha = (1 - d / RADIO_MOUSE) * HILO * 1.6 * factor;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+      }
+      // Partículas: núcleo con brillo alrededor, que titila suave
+      for (const p of puntos) {
+        const titila = 0.7 + 0.3 * Math.sin(reloj * p.ritmo + p.fase);
+        ctx.globalAlpha = Math.min(1, p.a * titila * factor);
+        const tam = p.r * (p.z > 0.45 ? 7 : 4.5); // las cercanas con más halo
+        ctx.drawImage(brillos[p.color % brillos.length], p.x - tam / 2, p.y - tam / 2, tam, tam);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const mover = (dt: number) => {
+      reloj += dt;
+      for (const p of puntos) {
+        // El mouse las aparta un poco (más a las cercanas) y luego siguen su camino
+        if (mouse.activo) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d < RADIO_MOUSE * 0.6 && d > 0.1) {
+            const empuje = (1 - d / (RADIO_MOUSE * 0.6)) * 60 * (0.4 + p.z) * dt;
+            p.x += (dx / d) * empuje;
+            p.y += (dy / d) * empuje;
+          }
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        // Al salir por un lado, entran por el otro
+        if (p.x < -8) p.x = w + 8;
+        else if (p.x > w + 8) p.x = -8;
+        if (p.y < -8) p.y = h + 8;
+        else if (p.y > h + 8) p.y = -8;
+      }
+    };
+
+    let raf = 0;
+    let ultimo = 0;
+    const cuadro = (t: number) => {
+      raf = requestAnimationFrame(cuadro);
+      if (t - ultimo < 1000 / FPS - 1) return; // máximo 30 fps
+      const dt = ultimo ? Math.min((t - ultimo) / 1000, 0.1) : 0;
+      ultimo = t;
+      mover(dt);
+      dibujar();
+    };
+    const iniciar = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      ultimo = 0;
+      if (quieto.matches || document.hidden) return dibujar(); // quietas: un solo dibujo
+      raf = requestAnimationFrame(cuadro);
+    };
+
+    leerColores();
+    leerFactor();
+    medir();
+    iniciar();
+
+    let espera: ReturnType<typeof setTimeout>;
+    addEventListener('resize', () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => (medir(), dibujar()), 150);
+    });
+    // El mouse se lee en la ventana (el canvas no recibe clics); solo con mouse, no con toques
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.activo = true;
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener('pointerleave', () => (mouse.activo = false));
+    document.addEventListener('visibilitychange', iniciar); // pausa con la pestaña oculta
+    quieto.addEventListener('change', iniciar);
+    // Modo día / noche: nuevos colores y opacidad
+    new MutationObserver(() => (leerColores(), leerFactor(), dibujar())).observe(html, { attributes: true, attributeFilter: ['data-tema'] });
+    // Las pantallas pintan sus tablas al cargar: se revisa otra vez cuando terminan
+    addEventListener('load', () => (leerFactor(), dibujar()), { once: true });
+  }
+</script>

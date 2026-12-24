@@ -129,7 +129,7 @@ const fecha = 'h-8 w-[7.5rem] cursor-pointer rounded border-0 bg-transparent px-
       : '<span class="text-xs text-muted">—</span>';
   const total = (o: OrdenReporte) => `<span class="font-semibold tabular-nums ${excluida(o) ? 'text-muted line-through decoration-muted/60' : 'text-fg'}">${dinero(o.total, o.moneda)}</span>`;
 
-  const fila = (o: OrdenReporte) => `<li><a href="${rutaOrden(o.orden)}" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[0.8125rem] no-underline transition hover:bg-white/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-(--cols)">
+  const fila = (o: OrdenReporte) => `<li><a href="${rutaOrden(o.orden)}" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[0.8125rem] no-underline transition hover:bg-tinte/[0.03] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-ring @4xl:grid-cols-(--cols)">
       <span class="font-mono text-xs font-semibold text-fg">${esc(o.orden)}<span class="font-sans font-normal text-muted @4xl:hidden"> · ${fechaCorta(o.fecha)}</span></span>
       <span class="hidden text-xs text-muted @4xl:block">${fechaCorta(o.fecha)}</span>
       <span class="col-span-2 min-w-0 truncate text-fg @4xl:col-span-1" title="${esc(o.origen)}">${esc(o.origen)}</span>
@@ -153,7 +153,7 @@ const fecha = 'h-8 w-[7.5rem] cursor-pointer rounded border-0 bg-transparent px-
     const ns = new Set([1, totalPag, actual - 1, actual, actual + 1].filter((n) => n >= 1 && n <= totalPag));
     const orden = [...ns].sort((a, b) => a - b);
     const btn = (n: number | string, ir: number, desactivado = false, activo = false, etiqueta = '') =>
-      `<button type="button" data-ir="${ir}" ${desactivado ? 'disabled' : ''} ${activo ? 'aria-current="page"' : ''} ${etiqueta ? `aria-label="${etiqueta}"` : ''} class="grid h-7 min-w-7 cursor-pointer place-items-center rounded-md px-1.5 text-xs tabular-nums transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40 aria-[current=page]:bg-brand aria-[current=page]:font-semibold aria-[current=page]:text-white">${n}</button>`;
+      `<button type="button" data-ir="${ir}" ${desactivado ? 'disabled' : ''} ${activo ? 'aria-current="page"' : ''} ${etiqueta ? `aria-label="${etiqueta}"` : ''} class="grid h-7 min-w-7 cursor-pointer place-items-center rounded-md px-1.5 text-xs tabular-nums transition hover:bg-tinte/[0.06] disabled:cursor-not-allowed disabled:opacity-40 aria-[current=page]:bg-brand aria-[current=page]:font-semibold aria-[current=page]:text-white">${n}</button>`;
     let html = btn('‹', actual - 1, actual === 1, false, 'Página anterior');
     orden.forEach((n, i) => {
       if (i && n - orden[i - 1] > 1) html += '<span class="px-1 text-muted">…</span>';

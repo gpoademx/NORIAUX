@@ -109,7 +109,7 @@ const filtro = [fieldClass, 'h-9 text-[0.8125rem]'];
   hoy.setHours(0, 0, 0, 0);
   const dias = (i: Ingreso) => Math.max(0, Math.floor((hoy.getTime() - new Date(i.reportado).getTime()) / 86400000));
   const icono = (i: Ingreso, tam = 'size-9') => {
-    const c = i.estado === 'verificado' ? 'bg-ok/12 text-ok-fg' : i.estado === 'rechazado' ? 'bg-white/[0.04] text-muted' : 'bg-warn/12 text-warn-fg';
+    const c = i.estado === 'verificado' ? 'bg-ok/12 text-ok-fg' : i.estado === 'rechazado' ? 'bg-tinte/[0.04] text-muted' : 'bg-warn/12 text-warn-fg';
     return `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></span>`;
   };
   const montoClase = (i: Ingreso) => (i.estado === 'rechazado' ? 'text-muted line-through decoration-muted/60' : 'text-fg');

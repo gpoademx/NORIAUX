@@ -16,7 +16,7 @@ export const tiposIngreso: { value: string; corto: string; comprobante: string }
   { value: 'Cheque', corto: 'Cheque', comprobante: 'Imagen del cheque' },
 ];
 
-export const bancos = ['ACTINVER', 'BBVA', 'Banamex', 'Banorte', 'HSBC', 'Santander', 'Scotiabank', '[OTRO BANCO]'];
+export const bancos = ['ACTINVER', 'BBVA', 'Banamex', 'Banorte', 'HSBC', 'Santander', 'Scotiabank', 'Inbursa', 'Banco Azteca'];
 
 export interface Estrategia {
   id: string;
@@ -39,17 +39,17 @@ export const estrategias: Estrategia[] = [
 /** Quién registra la orden. Datos de ejemplo hasta que haya inicio de sesión. */
 export const sesion = { ejecutivo: 'Leonel Operación', registradoPor: 'Valentina Ortega' };
 
-export const clientes = ['CONFORT TOTAL', 'A.C. PLUMA NORESTE', 'DOBLE C DESARROLLOS', 'COMERCIAL NORTEÑA', '[OTRO CLIENTE]'];
+export const clientes = ['CONFORT TOTAL', 'A.C. PLUMA NORESTE', 'DOBLE C DESARROLLOS', 'COMERCIAL NORTEÑA', 'CLIENTE DE PRUEBA'];
 
 /** Datos que vienen del alta del cliente (de ejemplo). `tarjetasEleven`: tarjetas que ya tiene emitidas. */
 export const datosCliente: Record<string, { tarjetasEleven: number }> = {
   'CONFORT TOTAL': { tarjetasEleven: 4 },
   'COMERCIAL NORTEÑA': { tarjetasEleven: 0 },
 };
-export const tiposOperacion = ['Comisión', '[OTRO TIPO]'];
+export const tiposOperacion = ['Comisión'];
 export const monedas = ['MXN', 'USD'];
-export const empresas = ['Nereo Constructora', 'Grupo Río', 'Kuspit'];
-export const cuentasOrigen = ['[BANCO] · [CUENTA 1]', '[BANCO] · [CUENTA 2]'];
+export const empresas = ['Nereo Constructora', 'Grupo Río', 'Kuspit', 'EMPRESA DE PRUEBA'];
+export const cuentasOrigen = ['BBVA · **** 5906', 'Banorte · **** 9158', 'Santander · **** 9541', 'BBVA · **** 1111 (prueba)'];
 /** Subtotal = depósito sin IVA; Total = depósito con IVA; Monto específico = un monto capturado a mano. */
 export const basesCalculo = ['Subtotal', 'Total', 'Monto específico'];
 
@@ -64,6 +64,6 @@ export const dispersionesDef: { id: string; titulo: string; icon: IconName; banc
 /** Beneficiarios disponibles para el retorno al cliente, con sus cuentas (paso 5). */
 export const beneficiarios: { nombre: string; cuentas: string[] }[] = [
   { nombre: 'CONFORT TOTAL', cuentas: ['BBVA · **** 1234', 'BANORTE · **** 9876', 'SANTANDER · **** 4521'] },
-  { nombre: '[BENEFICIARIO 2]', cuentas: ['[BANCO] · **** 0000', '[BANCO] · **** 1111'] },
-  { nombre: '[BENEFICIARIO 3]', cuentas: ['[BANCO] · **** 2222'] },
+  { nombre: 'CLIENTE DE PRUEBA', cuentas: ['BBVA · **** 0017', 'HSBC · **** 4410'] },
+  { nombre: 'BENEFICIARIO DE PRUEBA', cuentas: ['Scotiabank · **** 7720', 'Inbursa · **** 3105'] },
 ];

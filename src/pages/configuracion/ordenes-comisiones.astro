@@ -242,7 +242,7 @@ const guardar = [botonPrimario, 'min-h-9 px-3 text-[0.8125rem]'];
     const l = bancosSpei.filter((b) => !t || coincide(t, [b]));
     q('[data-bancos]').innerHTML =
       l
-        .map((b) => `<li><label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[0.8125rem] text-fg-2 transition hover:bg-white/[0.03] has-checked:text-fg"><input type="checkbox" data-banco="${esc(b)}" ${elegidos.includes(b) ? 'checked' : ''} class="size-4 accent-brand" />${esc(b)}</label></li>`)
+        .map((b) => `<li><label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[0.8125rem] text-fg-2 transition hover:bg-tinte/[0.03] has-checked:text-fg"><input type="checkbox" data-banco="${esc(b)}" ${elegidos.includes(b) ? 'checked' : ''} class="size-4 accent-brand" />${esc(b)}</label></li>`)
         .join('') || `<li class="px-3 py-6 text-center text-xs text-muted">Ningún banco coincide con “${esc(t)}”.</li>`;
     const igual = elegidos.length === config.bancosSinComision.length && elegidos.every((b) => config.bancosSinComision.includes(b));
     estado('bancos', !igual);
@@ -274,7 +274,7 @@ const guardar = [botonPrimario, 'min-h-9 px-3 text-[0.8125rem]'];
   resguardo.checked = config.resguardoPendiente;
   const faltan = leerCustodias().filter((c) => c.estado === 'porConciliar').length;
   q('[data-resguardo-faltan]').innerHTML = faltan
-    ? `<strong class="font-semibold text-fg">Faltan ${faltan} ${faltan === 1 ? 'resguardo' : 'resguardos'} por conciliar</strong> con el saldo real. Puedes apagar esta opción y conciliarlos después en <a href="/tesoreria/custodia" class="font-semibold text-brand-soft hover:underline">Saldos iniciales → Custodia</a>.`
+    ? `<strong class="font-semibold text-fg">Faltan ${faltan} ${faltan === 1 ? 'resguardo' : 'resguardos'} por conciliar</strong> con el saldo real. Puedes apagar esta opción y conciliarlos después en <a href="/fondos/saldos-a-favor" class="font-semibold text-brand-soft hover:underline">Fondos → Saldos a favor</a>.`
     : 'Todos los resguardos están conciliados.';
   resguardo.addEventListener('change', () => {
     if (!soloAdmin()) return void (resguardo.checked = !resguardo.checked);

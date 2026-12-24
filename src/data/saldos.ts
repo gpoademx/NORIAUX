@@ -23,7 +23,7 @@ export interface CuentaSaldo {
 export interface CargaSaldo {
   cuenta: string;
   monto: number;
-  nota?: string;
+  nota?: string | undefined;
   /** ISO con hora */
   fecha: string;
   por: string;
@@ -41,9 +41,9 @@ export interface Custodia {
   custodio: string;
   cuenta?: string;
   /** Solo para clientes */
-  origen?: OrigenSaldo;
+  origen?: OrigenSaldo | undefined;
   monto: number;
-  nota?: string;
+  nota?: string | undefined;
   /** ISO */
   fecha: string;
   por: string;
@@ -59,7 +59,7 @@ export const estadosCuentaSaldo: Record<EstadoCuentaSaldo, { nombre: string; plu
 export const estadosCustodia: Record<EstadoCustodia, { nombre: string; plural: string; chip: string; punto: string }> = {
   porConciliar: { nombre: 'Por conciliar', plural: 'Por conciliar', chip: 'bg-warn/10 text-warn-fg', punto: 'text-warn' },
   conciliado: { nombre: 'Conciliado', plural: 'Conciliados', chip: 'bg-ok/10 text-ok-fg', punto: 'text-ok' },
-  anulado: { nombre: 'Anulado', plural: 'Anulados', chip: 'bg-white/[0.04] text-muted', punto: 'text-muted' },
+  anulado: { nombre: 'Anulado', plural: 'Anulados', chip: 'bg-tinte/[0.04] text-muted', punto: 'text-muted' },
 };
 
 export const origenesSaldo: Record<OrigenSaldo, string> = {
