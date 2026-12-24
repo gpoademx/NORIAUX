@@ -4,8 +4,11 @@ export interface OpcionesConfirmar {
   mensaje: string;
   /** Texto del botón de aceptar, p. ej. "Eliminar" */
   aceptar: string;
-  /** "peligro" (rojo, para borrar), "normal" (azul), "aviso" (ámbar, para advertir antes de seguir) o "enviar" (azul, con ícono de envío) */
-  tono?: 'peligro' | 'normal' | 'aviso' | 'enviar';
+  /** "peligro" (rojo, para borrar), "normal" (azul), "aviso" (ámbar, para advertir antes de seguir), "enviar" (azul, con ícono de envío)
+   *  o "salir" (cambios sin guardar: lo seguro, quedarse, es el botón principal y salir queda como acción secundaria en rojo) */
+  tono?: 'peligro' | 'normal' | 'aviso' | 'enviar' | 'salir';
+  /** Texto del botón de no aceptar; por omisión "Cancelar" */
+  cancelar?: string;
   /** Datos que se muestran en un recuadro, p. ej. [['Monto', '$300.00']] */
   detalle?: [string, string][];
   /** Medidor visual: lo que se lleva + lo que agrega esta acción contra un tope */
@@ -77,7 +80,7 @@ function pintarMedidor(caja: HTMLElement, m: Medidor) {
   $('[data-m-leyenda]').replaceChildren(...filas);
 }
 
-export function confirmar({ titulo, mensaje, aceptar, tono = 'peligro', detalle = [], medidor, nota }: OpcionesConfirmar): Promise<boolean> {
+export function confirmar({ titulo, mensaje, aceptar, cancelar = 'Cancelar', tono = 'peligro', detalle = [], medidor, nota }: OpcionesConfirmar): Promise<boolean> {
   const dlg = document.querySelector<HTMLDialogElement>('[data-confirmar]');
   if (!dlg) return Promise.resolve(window.confirm(`${titulo}\n\n${mensaje}`));
   const $ = (s: string) => dlg.querySelector<HTMLElement>(s)!;
@@ -86,6 +89,7 @@ export function confirmar({ titulo, mensaje, aceptar, tono = 'peligro', detalle 
   $('[data-confirmar-titulo]').textContent = titulo;
   $('[data-confirmar-mensaje]').textContent = mensaje;
   $('[data-confirmar-si]').textContent = aceptar;
+  $('[data-confirmar-no]').textContent = cancelar;
   const dl = $('[data-confirmar-detalle]');
   dl.replaceChildren(
     ...detalle.map(([k, v]) => {

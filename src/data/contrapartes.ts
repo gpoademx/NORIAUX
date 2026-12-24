@@ -58,9 +58,8 @@ export interface Contraparte {
   tipoEmpresa?: TipoEmpresa;
   /** Sindicatos */
   representante?: string | undefined;
-  /** Comisionistas: porcentaje habitual y clientes que lleva */
-  comision?: number | undefined;
-  clientes?: string[];
+  /** Comisionistas: cobro vía sindicato (%) sobre su comisión; vacío = 2% (NORIA: Ajustes del comisionista) */
+  cobroSindicato?: number | undefined;
   numPagos?: number;
   /** Proveedores */
   movimientos?: number;
@@ -81,19 +80,49 @@ export interface Contraparte {
   comisionistasEmpresa?: { codigo: string; comision?: number | undefined }[] | undefined;
   /** Bloquear comisiones de traslado: no se queda con la comisión de paso al mandar fondos a otra empresa */
   bloquearComisionTraslado?: boolean | undefined;
+  /** Sindicatos: empresas con las que trabaja (códigos), en su pestaña Empresas como en NORIA */
+  empresas?: string[] | undefined;
+  /** Proveedores: lo que cobran (Comisiones y cargos, como en NORIA) */
+  cargos?: CargosProveedor | undefined;
   /** Socios (como en el cliente): se dan de alta en la pestaña Socios */
   socios?: { id: string; nombre: string; rfc?: string | undefined }[];
   documentos?: { id: string; nombre: string; tamano: number; fecha: string }[];
   cuentas: Cuenta[];
 }
 
+/** Lo que cobra un proveedor (en NORIA: Editar proveedor › Comisiones y cargos) */
+export interface CargosProveedor {
+  /** Comisión por manejar el efectivo, en %, sobre el monto entregado; sin ella no puede ser fuente de efectivo */
+  comision?: number | undefined;
+  comisionIva?: boolean | undefined;
+  /** Proveedores de tarjetas: costo por tarjeta, en pesos */
+  costoTarjeta?: number | undefined;
+  tarjetaIva?: boolean | undefined;
+  /** Se puede elegir como destino de dispersión */
+  destinoDispersion?: boolean | undefined;
+  /** Comisión mensual por volumen: la tasa del tramo del volumen total del mes se aplica completa (no progresiva) */
+  tramos?: { hasta?: number | undefined; comision?: number | undefined }[] | undefined;
+  tramosIva?: boolean | undefined;
+}
+
 export interface Grupo {
   nombre: string;
   descripcion?: string | undefined;
-  /** Comisión del grupo en %; null = "Variable" */
+  /** Comisión del grupo en %; null = meta-grupo ("Variable": cada empresa cobra la tasa de su grupo) */
   comision: number | null;
   activo: boolean;
+  /** Logo para el encabezado de los imprimibles (PNG o JPG, reducido a 256 px) */
+  logo?: { nombre: string; url: string } | undefined;
+  /** Hoja del reporte general de flujos */
+  hoja?: string | undefined;
+  /** Meta-grupo: los grupos que agrupa */
+  grupos?: string[] | undefined;
+  /** Sindicatos compatibles con el grupo (códigos). Se configuran solo en Editar grupo › Empresas */
+  sindicatos?: string[] | undefined;
 }
+
+/** Hojas del reporte general de flujos (Editar grupo › Datos generales) */
+export const hojasReporte = ['PRUEBA', 'RÍO', 'VÉRTICE', 'ALTAMAR', 'MTY', 'DALIA', 'DENALI', 'MAYAB', 'PRADERA', 'ALBORADA'] as const;
 
 // ---------- Montos y cálculos ----------
 export const monto = (c: Contraparte, m: Monto) => c.montos?.[m] ?? 0;
@@ -105,7 +134,6 @@ export const comisionGrupo = (g: Grupo) => (g.comision == null ? 'Variable' : pc
 export const conTransacciones = (c: Contraparte) => Object.values(c.montos ?? {}).some((v) => v) || !!c.movimientos || !!c.numPagos;
 
 const suma = (l: Contraparte[], f: (c: Contraparte) => number) => l.reduce((a, c) => a + f(c), 0);
-const n = (x: number, s: string, p: string) => `${x} ${x === 1 ? s : p}`;
 
 // ---------- Columnas de cada pestaña (además de Nombre, que va siempre primero) ----------
 export interface Columna {
@@ -142,7 +170,6 @@ export const columnas: Record<TipoContraparte, Columna[]> = {
     { clave: 'balance', titulo: 'Balance', dinero: true, texto: 'text-brand-soft', valor: balance },
   ],
   comisionista: [
-    { clave: 'plan', titulo: 'Plan de comisión', valor: (c) => (c.comision != null ? `${pct(c.comision)} · ${n(c.clientes?.length ?? 0, 'cliente', 'clientes')}` : '') },
     { clave: 'pagos', titulo: 'Pagos', dinero: true, texto: 'text-fg-2', valor: (c) => monto(c, 'pagos') },
     { clave: 'numPagos', titulo: 'Núm. pagos', numero: true, ancho: 'w-[6rem]', valor: (c) => c.numPagos ?? 0 },
     { clave: 'saldoFavor', titulo: 'Saldo a favor', dinero: true, texto: 'text-ok-fg', valor: (c) => monto(c, 'saldoFavor') },
@@ -207,16 +234,16 @@ export const estrategiasPorTipo: Partial<Record<TipoContraparte, string[]>> = {
 
 // ---------- Datos de ejemplo ----------
 export const gruposDirectorio: Grupo[] = [
-  { nombre: 'GRUPO DE PRUEBA', descripcion: 'Para probar el flujo de una orden.', comision: 1.5, activo: true },
-  { nombre: 'Grupo Río', descripcion: 'Grupo principal: sus órdenes se ejecutan sin cambio de grupo.', comision: 1.5, activo: true },
-  { nombre: 'Grupo Vértice', comision: 1.5, activo: true },
-  { nombre: 'Grupo Altamar', comision: 1.5, activo: true },
-  { nombre: 'GRUPO MTY', comision: 1.5, activo: true },
-  { nombre: 'GRUPO DALIA', comision: 1.5, activo: true },
-  { nombre: 'GRUPO DENALI', comision: null, activo: true },
-  { nombre: 'GRUPO MAYAB', comision: 1.5, activo: true },
-  { nombre: 'GRUPO PRADERA', comision: 0, activo: false },
-  { nombre: 'GRUPO ALBORADA', comision: 0, activo: false },
+  { nombre: 'GRUPO DE PRUEBA', hoja: 'PRUEBA', descripcion: 'Para probar el flujo de una orden.', comision: 1.5, activo: true },
+  { nombre: 'Grupo Río', hoja: 'RÍO', descripcion: 'Grupo principal: sus órdenes se ejecutan sin cambio de grupo.', comision: 1.5, activo: true },
+  { nombre: 'Grupo Vértice', hoja: 'VÉRTICE', comision: 1.5, activo: true },
+  { nombre: 'Grupo Altamar', hoja: 'ALTAMAR', comision: 1.5, activo: true },
+  { nombre: 'GRUPO MTY', hoja: 'MTY', comision: 1.5, activo: true, sindicatos: ['SIN-09001', 'SIN-00010', 'SIN-00030'] },
+  { nombre: 'GRUPO DALIA', hoja: 'DALIA', comision: 1.5, activo: true },
+  { nombre: 'GRUPO DENALI', hoja: 'DENALI', grupos: ['GRUPO MTY', 'GRUPO DALIA'], comision: null, activo: true },
+  { nombre: 'GRUPO MAYAB', hoja: 'MAYAB', comision: 1.5, activo: true },
+  { nombre: 'GRUPO PRADERA', hoja: 'PRADERA', comision: 0, activo: false },
+  { nombre: 'GRUPO ALBORADA', hoja: 'ALBORADA', comision: 0, activo: false },
 ];
 
 const cta = (banco: string, clabe: string, saldo = 0, titular?: string): Cuenta => ({ banco, clabe, saldo, titular });
@@ -252,7 +279,7 @@ export const contrapartesDirectorio: Contraparte[] = [
   { codigo: 'EMP-00090', tipo: 'empresa', nombre: 'Inmobiliaria Bahía Azul', rfc: 'TVW1302056E5', activo: false, grupo: 'Grupo Altamar', tipoEmpresa: 'Pagadora', cuentas: [], montos: {} },
 
   // ----- Proveedores -----
-  { codigo: 'PRV-00017', tipo: 'proveedor', nombre: 'PAGOEFE SAPI', activo: true, cuentas: [cta('STP', '646180160974560939', 0, 'PAGOEFE SAPI')], movimientos: 0, montos: {} },
+  { codigo: 'PRV-00017', tipo: 'proveedor', nombre: 'PAGOEFE SAPI', activo: true, cargos: { comision: 0.6, comisionIva: true, costoTarjeta: 100, destinoDispersion: true, tramos: [{ hasta: 5000000, comision: 1 }, { comision: 0.8 }], tramosIva: true }, cuentas: [cta('STP', '646180160974560939', 0, 'PAGOEFE SAPI')], movimientos: 0, montos: {} },
   { codigo: 'PRV-00018', tipo: 'proveedor', nombre: 'FINANCIAMIENTO PARA PROGRESO Y DESARROLLO, S.A. DE C.V.', rfc: 'CJM081212XZ0', activo: true, cuentas: [cta('ASTRA', '652180412697961104', 0, 'Financiamiento para Bienestar')], movimientos: 0, montos: {} },
   { codigo: 'PRV-00013', tipo: 'proveedor', nombre: 'KUSPIT', activo: true, contacto: { nombre: '', email: 'clientes@kuspit.com', telefono: '8001109090' }, cuentas: [], movimientos: 0, montos: {} },
   { codigo: 'PRV-00019', tipo: 'proveedor', nombre: 'MERCANOR, S.C. DE A.P. DE R.L. DE C.V.', rfc: 'JYF230310JS0', activo: true, cuentas: [cta('AFIRME', '062580293838596873', 0, 'Líder de Ahorro')], movimientos: 0, montos: {} },
@@ -263,17 +290,17 @@ export const contrapartesDirectorio: Contraparte[] = [
   { codigo: 'PRV-00024', tipo: 'proveedor', nombre: 'Materiales Cumbre', rfc: 'VLV1808211K0', activo: false, cuentas: [], movimientos: 0, montos: {} },
 
   // ----- Sindicatos -----
-  { codigo: 'SIN-09001', tipo: 'sindicato', nombre: 'SINDICATO DE PRUEBA', activo: true, cuentas: [cta('Santander', '014580000000003333')], montos: {} },
+  { codigo: 'SIN-09001', tipo: 'sindicato', nombre: 'SINDICATO DE PRUEBA', activo: true, empresas: ['EMP-00001', 'EMP-00031', 'EMP-00041'], cuentas: [cta('Santander', '014580000000003333')], montos: {} },
   { codigo: 'SIN-00001', tipo: 'sindicato', nombre: 'SINDICATO 0216', activo: true, cuentas: [cta('Banorte', '072580016459702556')], montos: {} },
-  { codigo: 'SIN-00017', tipo: 'sindicato', nombre: 'SINDICATO 0232', activo: true, cuentas: [cta('AFIRME', '062580600745880003')], montos: { ingresos: 163448.27, egresos: 163448.27 } },
-  { codigo: 'SIN-00010', tipo: 'sindicato', nombre: 'SINDICATO 0672', activo: true, cuentas: [cta('Banorte', '072580938575008571')], montos: { ingresos: 172241.38, egresos: 86120.69 } },
+  { codigo: 'SIN-00017', tipo: 'sindicato', nombre: 'SINDICATO 0232', activo: true, empresas: ['EMP-00002', 'EMP-00030'], cuentas: [cta('AFIRME', '062580600745880003')], montos: { ingresos: 163448.27, egresos: 163448.27 } },
+  { codigo: 'SIN-00010', tipo: 'sindicato', nombre: 'SINDICATO 0672', activo: true, empresas: ['EMP-00103', 'EMP-00104'], cuentas: [cta('Banorte', '072580938575008571')], montos: { ingresos: 172241.38, egresos: 86120.69 } },
   { codigo: 'SIN-00022', tipo: 'sindicato', nombre: 'SINDICATO 0766', activo: true, cuentas: [cta('Banorte', '072580819705624284')], montos: {} },
   { codigo: 'SIN-00020', tipo: 'sindicato', nombre: 'SINDICATO 0850', activo: true, cuentas: [cta('Banorte', '072580473404973342')], montos: {} },
   { codigo: 'SIN-00009', tipo: 'sindicato', nombre: 'SINDICATO 4660', activo: true, cuentas: [cta('Banorte', '072580275872411427')], montos: { ingresos: 1298.7 } },
   { codigo: 'SIN-00015', tipo: 'sindicato', nombre: 'SINDICATO 4754', activo: true, cuentas: [cta('Banorte', '072580845801606659')], montos: { ingresos: 66323.28 } },
   // Resguardador de efectivos en Configuración (en NORIA aparece como RESGUARDO SALDO CLIENTES)
   { codigo: 'SIN-00032', tipo: 'sindicato', nombre: 'SINDICATO 4932', activo: true, cuentas: [cta('Banorte', '072580724040228414')], montos: {} },
-  { codigo: 'SIN-00030', tipo: 'sindicato', nombre: 'Sindicato Unión Obrera del Norte', rfc: 'RCH9504118H3', activo: true, representante: 'Armando Treviño', contacto: { nombre: 'Secretaría de Finanzas', email: 'finanzas@uonorte.org', telefono: '81 5000 6000' }, cuentas: [cta('Banamex', '002580289937917084')], montos: { ingresos: 170184.31 } },
+  { codigo: 'SIN-00030', tipo: 'sindicato', nombre: 'Sindicato Unión Obrera del Norte', rfc: 'RCH9504118H3', activo: true, empresas: ['EMP-00056', 'EMP-00101', 'EMP-00102'], representante: 'Armando Treviño', contacto: { nombre: 'Secretaría de Finanzas', email: 'finanzas@uonorte.org', telefono: '81 5000 6000' }, cuentas: [cta('Banamex', '002580289937917084')], montos: { ingresos: 170184.31 } },
   { codigo: 'SIN-00031', tipo: 'sindicato', nombre: 'Sindicato de Trabajadores Vértice', activo: true, cuentas: [], montos: {} },
   { codigo: 'SIN-00005', tipo: 'sindicato', nombre: 'SINDICATO 0105', activo: false, cuentas: [], montos: {} },
 
@@ -287,7 +314,7 @@ export const contrapartesDirectorio: Contraparte[] = [
   { codigo: 'COM-00057', tipo: 'comisionista', nombre: 'KARLA SALAS', activo: true, cuentas: [], numPagos: 0, montos: {} },
   { codigo: 'COM-00060', tipo: 'comisionista', nombre: 'HUGO MEDRANO', activo: true, cuentas: [cta('Banamex', '002580031340342520'), cta('Banamex', '002580413864937165')], numPagos: 0, montos: {} },
   { codigo: 'COM-00046', tipo: 'comisionista', nombre: 'IVAN ROBLES', activo: true, cuentas: [], numPagos: 0, montos: {} },
-  { codigo: 'COM-00110', tipo: 'comisionista', nombre: 'TOMAS ESQUIVEL', rfc: 'WJBV850324JN0', activo: true, comision: 1, clientes: ['CONFORT TOTAL', 'A.C. PLUMA NORESTE'], contacto: { nombre: '', email: 'tesquivel@correo.mx', telefono: '81 6000 7000' }, cuentas: [cta('BBVA', '012580230495983832')], numPagos: 3, montos: { pagos: 862.07 } },
+  { codigo: 'COM-00110', tipo: 'comisionista', nombre: 'TOMAS ESQUIVEL', rfc: 'WJBV850324JN0', activo: true, contacto: { nombre: '', email: 'tesquivel@correo.mx', telefono: '81 6000 7000' }, cuentas: [cta('BBVA', '012580230495983832')], numPagos: 3, montos: { pagos: 862.07 } },
   { codigo: 'COM-00012', tipo: 'comisionista', nombre: 'SAÚL DOMÍNGUEZ', activo: false, cuentas: [], numPagos: 0, montos: {} },
 ];
 

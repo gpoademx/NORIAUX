@@ -11,13 +11,14 @@
  * Cambia la forma: los ajustes van en tres columnas para no desplazar la página; "Guardar" se activa con un cambio;
  * el tope muestra un ejemplo con números; los bancos elegidos se ven arriba y se quitan con un clic.
  */
+import Interruptor from '../../components/Interruptor.astro';
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/configuracion/Pestanas.astro';
 import { fieldClass } from '../../components/field';
-import { tarjeta, ancho, botonPrimario, campoBusqueda, errorCampo, interruptor } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, campoBusqueda, errorCampo } from '../../components/directorio/estilos';
 
 const impresiones = [
   { valor: 'siempre', titulo: 'Siempre', texto: 'La orden se puede imprimir en cualquier momento, incluso incompleta.' },
@@ -68,7 +69,7 @@ const guardar = [botonPrimario, 'min-h-9 px-3 text-[0.8125rem]'];
               <p class={sub}>Permite usar en una orden el resguardo de un cliente cuyo saldo inicial aún no está cargado. Lo usa quien captura órdenes; conciliarlo es de quien edita Saldos iniciales. Apágalo cuando todos los saldos estén cargados.</p>
             </div>
             <label class="relative flex cursor-pointer items-center gap-2.5 text-[0.8125rem] font-medium text-fg">
-              <input type="checkbox" data-resguardo class="peer sr-only" /><span class={interruptor}></span>Permitir resguardo pendiente de registrar
+              <input type="checkbox" data-resguardo class="peer sr-only" /><Interruptor />Permitir resguardo pendiente de registrar
             </label>
             <p data-resguardo-faltan class="m-0 text-xs leading-relaxed text-fg-2"></p>
           </section>
@@ -140,6 +141,7 @@ const guardar = [botonPrimario, 'min-h-9 px-3 text-[0.8125rem]'];
 </Layout>
 
 <script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
   import { q } from '../../lib/ui';
   import { avisar, coincide, puedeAdministrar } from '../../lib/directorio';
   import { esc } from '../../lib/listaTesoreria';
@@ -281,4 +283,6 @@ const guardar = [botonPrimario, 'min-h-9 px-3 text-[0.8125rem]'];
     config.resguardoPendiente = resguardo.checked;
     listo(resguardo.checked ? 'Se permite usar resguardos pendientes de registrar.' : 'Ya no se permite usar resguardos pendientes de registrar.');
   });
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
 </script>

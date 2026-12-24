@@ -1,0 +1,35 @@
+---
+/**
+ * Ícono de información con su explicación en una burbuja (abre hacia abajo): aparece al pasar el mouse o al enfocarlo (teclado o
+ * toque). Solo CSS. Dentro de un <label> no cambia la casilla: un botón no activa la etiqueta que lo contiene.
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  texto: string;
+  /** Para lectores de pantalla: de qué es la ayuda */
+  etiqueta?: string | undefined;
+  class?: string | undefined;
+}
+const { texto, etiqueta = 'Más información', class: extra } = Astro.props;
+const id = `ayuda-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<span class:list={['group/ayuda relative inline-flex align-middle', extra]}>
+  <button
+    type="button"
+    aria-label={etiqueta}
+    aria-describedby={id}
+    class="grid size-6 cursor-help place-items-center rounded-full text-muted transition-colors hover:text-fg focus-visible:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
+  >
+    <Icon name="info" size={15} />
+  </button>
+  <span
+    id={id}
+    role="tooltip"
+    class="pointer-events-none absolute top-full left-1/2 z-30 mt-2 w-64 -translate-x-1/2 -translate-y-1 rounded-lg border border-line-strong bg-panel-hi px-3 py-2 text-left text-xs leading-relaxed font-normal text-fg-2 opacity-0 shadow-xl shadow-black/40 transition-[opacity,translate] duration-150 ease-out group-focus-within/ayuda:translate-y-0 group-focus-within/ayuda:opacity-100 group-hover/ayuda:translate-y-0 group-hover/ayuda:opacity-100 motion-reduce:transition-none"
+  >
+    {texto}
+    <span aria-hidden="true" class="absolute bottom-full left-1/2 -mb-px size-2 -translate-x-1/2 translate-y-1 rotate-45 border-t border-l border-line-strong bg-panel-hi"></span>
+  </span>
+</span>

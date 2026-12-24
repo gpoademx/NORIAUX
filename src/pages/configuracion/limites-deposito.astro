@@ -80,6 +80,7 @@ const limites = [
 </Layout>
 
 <script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
   import { q, qa } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
   import { cargarContrapartes } from '../../lib/directorioDatos';
@@ -183,4 +184,6 @@ const limites = [
 
   pintarCampos();
   render();
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
 </script>

@@ -82,6 +82,7 @@ const ajustes = [
 </Layout>
 
 <script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
   import { q, qa } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
@@ -181,4 +182,6 @@ const ajustes = [
       avisar(`Se guardó: ${titulo} es ${s.nombre}.`);
     });
   }
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
 </script>

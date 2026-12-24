@@ -4,6 +4,7 @@
  * Misma información que cada pantalla de NORIA (columnas e indicadores en data/contrapartes.ts),
  * con la lista, la ficha y el formulario de Clientes.
  */
+import Interruptor from '../../components/Interruptor.astro';
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
@@ -14,7 +15,7 @@ import FichaPestanas from '../../components/directorio/FichaPestanas.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 import { tiposContraparte, columnas, indicadores, tiposEmpresa, type InfoTipo } from '../../data/contrapartes';
 
 export function getStaticPaths() {
@@ -72,7 +73,7 @@ const iconoOrden =
             <div class="absolute top-full right-0 z-30 mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl shadow-black/50 max-sm:left-0 sm:w-72">
               <label class="flex cursor-pointer items-center justify-between gap-3 text-[0.8125rem] text-fg-2">
                 Solo con transacciones
-                <input type="checkbox" data-con-transacciones class="peer sr-only" /><span aria-hidden="true" class={interruptor}></span>
+                <input type="checkbox" data-con-transacciones class="peer sr-only" /><Interruptor chico />
               </label>
               {
                 info.clave === 'empresa' && (
@@ -186,7 +187,7 @@ const iconoOrden =
           <button type="button" data-f-editar class:list={[botonSecundario, 'flex-1', soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
         </div>
 
-        <FichaPestanas>
+        <FichaPestanas empresa={info.clave === 'empresa'} sinSocios={info.clave === 'proveedor' || info.clave === 'comisionista'} sindicato={info.clave === 'sindicato'}>
         <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos y movimientos</h3>
@@ -227,8 +228,8 @@ const iconoOrden =
   import { abrirPagina } from '../../lib/drawerPagina';
   import { avisar, copiar, coincide, puedeAdministrar, cerrables, atajosBusqueda, llenarCabecera, llenarContacto, llenarCuentas, celdaCuentas, celdaEstado, selectorVista, pintarTarjetas, pintarKanban, type DatosTarjeta } from '../../lib/directorio';
   import { iniciarPestanasFicha, irPestanaFicha, pintarPestanasFicha, siNo, porcentaje } from '../../lib/fichaPestanas';
-  import { cargarContrapartes, guardarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
-  import { columnas, indicadores, infoTipo, fijaEn, estrategiasPorTipo, conTransacciones, comisionGrupo, colorTipoEmpresa, pct, mxn, GRUPO_PRINCIPAL, type Contraparte, type TipoContraparte, type TipoEmpresa } from '../../data/contrapartes';
+  import { cargarContrapartes, guardarContrapartes, cargarGrupos, cargarClientes } from '../../lib/directorioDatos';
+  import { columnas, indicadores, infoTipo, fijaEn, estrategiasPorTipo, conTransacciones, comisionGrupo, colorTipoEmpresa, mxn, GRUPO_PRINCIPAL, type Contraparte, type TipoContraparte, type TipoEmpresa } from '../../data/contrapartes';
 
   const main = q('main');
   const tipo = main.dataset.tipo as TipoContraparte;
@@ -241,6 +242,9 @@ const iconoOrden =
   // ---------- Datos ----------
   let todas = cargarContrapartes();
   let grupos = cargarGrupos();
+  /** Clientes de un comisionista: la relación vive en cada cliente (Editar cliente › Comisiones y cargos) */
+  const clientesTodos = cargarClientes();
+  const clientesDe = (codigo: string) => clientesTodos.flatMap((cl) => (cl.comisionistas ?? []).filter((v) => v.codigo === codigo).map((v) => ({ nombre: cl.nombre, comision: v.comision })));
   const delTipo = () => todas.filter((c) => c.tipo === tipo);
   const buscarReg = (codigo: string) => todas.find((c) => c.codigo === codigo)!;
   const guardar = () => guardarContrapartes(todas);
@@ -346,8 +350,8 @@ const iconoOrden =
         ? { texto: [c.grupo, c.tipoEmpresa].filter(Boolean).join(' · '), icono: 'building' as const }
         : tipo === 'sindicato' && c.representante
           ? { texto: c.representante, icono: 'user' as const }
-          : tipo === 'comisionista' && c.clientes?.length
-            ? { texto: c.clientes.join(', '), icono: 'building' as const }
+          : tipo === 'comisionista' && clientesDe(c.codigo).length
+            ? { texto: clientesDe(c.codigo).map((x) => x.nombre).join(', '), icono: 'building' as const }
             : c.contacto?.nombre
               ? { texto: c.contacto.nombre, icono: 'user' as const }
               : undefined;
@@ -511,11 +515,15 @@ const iconoOrden =
       if (g) dato(dl, 'Comisión del grupo', comisionGrupo(g));
       dato(dl, 'Tipo', c.tipoEmpresa ? [chip(c.tipoEmpresa, colorTipoEmpresa[c.tipoEmpresa])] : '—');
     }
-    if (tipo === 'sindicato') dato(dl, 'Representante', c.representante || '—');
+    if (tipo === 'sindicato') {
+      dato(dl, 'Representante', c.representante || '—');
+      // Grupos compatibles: se configuran en Editar grupo › Empresas
+      const gs = grupos.filter((g) => g.sindicatos?.includes(c.codigo)).map((g) => g.nombre);
+      dato(dl, 'Grupos compatibles', gs.length ? gs.map((n) => chip(n)) : 'Ninguno');
+    }
     if (tipo === 'comisionista') {
-      dato(dl, 'Comisión habitual', c.comision != null ? pct(c.comision) : 'Sin definir');
-      const cs = c.clientes ?? [];
-      dato(dl, 'Clientes que lleva', cs.length ? cs.map((n) => chip(n)) : 'Ninguno');
+      const cs = clientesDe(c.codigo);
+      dato(dl, 'Clientes vinculados', cs.length ? cs.map((x) => chip(x.nombre)) : 'Ninguno');
     }
     // Dónde se usa
     const fija = tipo === 'empresa' ? fijaEn(c.nombre) : [];
@@ -533,6 +541,26 @@ const iconoOrden =
 
     // Pestañas: lo mismo que la pantalla de Editar, solo como información
     const comisionistas = todas.filter((x) => x.tipo === 'comisionista');
+    // Proveedor: lo que cobra (como en Editar proveedor › Comisiones y cargos)
+    const comisionesProveedor = (p: Contraparte) => {
+      const g = p.cargos ?? {};
+      const mxn = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+      const tramos = g.tramos ?? [];
+      return {
+        titulo: 'Tramos de comisión mensual',
+        nota: 'La tasa se elige con el volumen total del mes y se aplica completa a ese volumen; no es progresiva.',
+        vacio: 'Sin tramos: no cobra comisión mensual.',
+        filas: tramos.map((t, i) => {
+          const antes = i ? tramos[i - 1]!.hasta : 0;
+          return { nombre: `${antes == null ? '—' : mxn(i ? antes + 0.01 : 0)} a ${t.hasta == null ? 'sin tope' : mxn(t.hasta)}`, detalle: `Tramo ${i + 1}${g.tramosIva ? ' · más IVA' : ''}`, valor: porcentaje(t.comision) };
+        }),
+        ajustes: [
+          ['Comisión del proveedor', g.comision ? `${porcentaje(g.comision)}${g.comisionIva ? ' + IVA' : ''}` : 'Sin configurar', 'Lo que cobra por manejar el efectivo, sobre el monto entregado. Sin ella no puede usarse como fuente de efectivo en una orden.'],
+          ['Costo por tarjeta', g.costoTarjeta ? `${mxn(g.costoTarjeta)}${g.tarjetaIva ? ' + IVA' : ''}` : 'Sin costo', 'Con un costo capturado, toda orden cuya estrategia entregue a este proveedor pregunta si se compran tarjetas y a quién se le cobran.'],
+          ['Destino de dispersión', siNo(g.destinoDispersion), 'Sin esto no aparece en el selector de destinos, y su volumen no se puede acumular para liquidarle comisiones.'],
+        ] as [string, string, string][],
+      };
+    };
     const filasCom = (c.comisionistasEmpresa ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: v.comision ? 'Cobra comisión en las órdenes' : 'Sin porcentaje: no cobra', valor: porcentaje(v.comision) }));
     pintarPestanasFicha({
       datos: [
@@ -556,16 +584,42 @@ const iconoOrden =
         ['Correo electrónico', c.contacto?.email],
         ['Teléfono', c.contacto?.telefono],
       ],
-      socios: c.socios ?? [],
+      socios: undefined,
+      empresasSindicato: tipo === 'sindicato' ? { origen: c.nombre, empresas: (c.empresas ?? []).map((cod) => todas.find((x) => x.codigo === cod)?.nombre ?? cod) } : undefined,
+      traslados:
+        tipo === 'empresa'
+          ? { origen: c.nombre, todas: !c.trasladosA, empresas: (c.trasladosA ?? []).map((cod) => todas.find((x) => x.codigo === cod)?.nombre ?? cod) }
+          : undefined,
       cuentas: c.cuentas,
       comisiones:
-        tipo === 'comisionista'
-          ? { titulo: 'Clientes que lleva', vacio: 'No lleva clientes.', filas: (c.clientes ?? []).map((n) => ({ nombre: n })), ajustes: [['Comisión habitual', porcentaje(c.comision) ?? 'Sin definir']] }
+        tipo === 'proveedor'
+          ? comisionesProveedor(c)
+          : tipo === 'comisionista'
+          ? {
+              titulo: 'Clientes vinculados',
+              vacio: 'Sin clientes vinculados.',
+              filas: clientesDe(c.codigo).map((x) => ({ nombre: x.nombre, valor: porcentaje(x.comision) })),
+              esquema: { origen: c.nombre },
+              // Empresas que maneja: la relación vive en cada empresa (Comisionistas de la empresa)
+              segundo: {
+                titulo: 'Empresas que maneja',
+                nota: 'La comisión que se cobra sigue siendo la de la orden. El cobro de uso aplica si la relación tiene porcentaje positivo.',
+                origen: c.nombre,
+                vacio: 'Sin relación configurada. La orden usará la comisión del grupo.',
+                filas: todas.filter((e) => e.tipo === 'empresa').flatMap((e) => (e.comisionistasEmpresa ?? []).filter((v) => v.codigo === c.codigo).map((v) => ({ nombre: e.nombre, valor: porcentaje(v.comision) }))),
+              },
+              ajustes: [['Cobro vía sindicato', c.cobroSindicato != null ? (porcentaje(c.cobroSindicato) ?? '0 %') : '2 % (por defecto)', 'Se le cobra sobre su comisión cuando la cobra por sindicato y no está cubierta.']],
+            }
           : {
               titulo: tipo === 'empresa' ? 'Comisionistas de la empresa' : 'Comisionistas vinculados',
+              nota:
+                tipo === 'empresa'
+                  ? 'La comisión que se cobra sigue siendo la de la orden. El cobro de uso aplica si la relación tiene porcentaje positivo; su fuente se define en cada orden.'
+                  : undefined,
               vacio: tipo === 'empresa' ? 'Sin relación configurada. La orden usará la comisión del grupo.' : 'Ningún comisionista vinculado.',
               filas: filasCom,
-              ajustes: tipo === 'empresa' ? [['Bloquear comisiones de traslado', siNo(c.bloquearComisionTraslado)]] : undefined,
+              ajustes: tipo === 'empresa' ? [['Bloquear comisiones de traslado', siNo(c.bloquearComisionTraslado), 'Cuando está activo, esta empresa no se queda con la comisión de paso al mandar fondos a otra empresa.']] : undefined,
+              esquema: { origen: c.nombre },
             },
       documentos: c.documentos ?? [],
     });
@@ -590,7 +644,14 @@ const iconoOrden =
     q<HTMLElement>('[data-cerrar]', ficha).focus();
   }
 
-  for (const b of qa('[data-f-editar]')) b.addEventListener('click', () => abrirForm(buscarReg(actual)));
+  // Editar desde la ficha abre la pantalla completa (no otra ventana encima de la ficha), como en clientes;
+  // al volver, la ficha se abre otra vez (?ver=)
+  for (const b of qa('[data-f-editar]'))
+    b.addEventListener('click', () => {
+      if (!puedeAdministrar()) return;
+      const ruta = tipo === 'empresa' ? '/directorio/empresa-editar?' : `/directorio/contraparte?tipo=${tipo}&`;
+      location.assign(`${ruta}codigo=${encodeURIComponent(actual)}&desde=ficha`);
+    });
   for (const b of qa('[data-copiar]')) b.addEventListener('click', () => copiar(b.textContent!, b.hasAttribute('data-f-rfc') ? 'RFC' : 'Código'));
 
   q('[data-f-activar]').addEventListener('click', async () => {
@@ -631,7 +692,7 @@ const iconoOrden =
   });
 
   // ---------- Nuevo / editar ----------
-  // Se crean y editan con su pantalla de pestañas (Datos generales, Socios, Cuentas, Comisiones y Documentos), en un
+  // Se crean y editan con su pantalla de pestañas (Datos generales, Socios —en la empresa, Traslados—, Cuentas, Comisiones y Documentos), en un
   // drawer. El ejecutivo la ve en solo consulta; no crea registros.
   function abrirForm(c?: Contraparte, sugerido = '') {
     if (!c && !puedeAdministrar()) return;

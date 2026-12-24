@@ -3,20 +3,36 @@
  * Ficha (Clientes y Contrapartes): las pestañas de la pantalla de Editar, pero solo como información, para todos los
  * roles. "Resumen" es lo que ya tenía la ficha (va en el slot); las demás se llenan con pintarPestanasFicha
  * (lib/fichaPestanas). Para cambiar algo se usa "Editar" (el ejecutivo solo consulta).
+ * La empresa lleva las de NORIA: Traslados en lugar de Socios.
  */
 import Icon from '../Icon.astro';
+
+interface Props {
+  empresa?: boolean | undefined;
+  /** Sin pestaña de Socios (proveedores, como en NORIA) */
+  sinSocios?: boolean | undefined;
+  /** Sindicatos: pestaña Empresas en lugar de Socios (como en NORIA) */
+  sindicato?: boolean | undefined;
+}
+const { empresa = false, sinSocios = false, sindicato = false } = Astro.props;
 
 const pestanas = [
   { id: 'resumen', label: 'Resumen', icono: 'list' as const },
   { id: 'datos', label: 'Datos generales', icono: 'user' as const },
-  { id: 'socios', label: 'Socios', icono: 'briefcase' as const },
+  ...(empresa
+    ? [{ id: 'traslados', label: 'Traslados', icono: 'arrows' as const }]
+    : sindicato
+      ? [{ id: 'empresas', label: 'Empresas', icono: 'building' as const }]
+      : sinSocios
+        ? []
+        : [{ id: 'socios', label: 'Socios', icono: 'briefcase' as const }]),
   { id: 'cuentas', label: 'Cuentas bancarias', icono: 'card' as const },
   { id: 'comisiones', label: 'Comisiones y cargos', icono: 'percent' as const },
   { id: 'documentos', label: 'Documentos', icono: 'file' as const },
 ];
 // Pestaña tipo "pastilla": la activa se ilumina con el color de la marca (fondo que aparece con opacidad y escala)
 const pestana =
-  "relative isolate inline-flex h-9 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap text-muted transition-colors duration-200 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring before:absolute before:inset-0 before:-z-10 before:rounded-lg before:bg-brand-tint before:opacity-0 before:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-brand)_35%,transparent)] before:scale-95 before:transition-[opacity,scale] before:duration-200 before:ease-out before:content-[''] hover:before:opacity-40 hover:before:scale-100 aria-selected:text-brand-soft aria-selected:before:opacity-100 aria-selected:before:scale-100 motion-reduce:before:transition-none";
+  "relative isolate inline-flex h-9 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-medium whitespace-nowrap text-muted transition-colors duration-200 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring before:absolute before:inset-0 before:-z-10 before:rounded-lg before:bg-brand-tint before:opacity-0 before:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-brand)_35%,transparent)] before:scale-95 before:transition-[opacity,scale] before:duration-200 before:ease-out before:content-[''] hover:before:opacity-40 hover:before:scale-100 aria-selected:text-brand-soft aria-selected:before:opacity-100 aria-selected:before:scale-100 motion-reduce:before:transition-none";
 const panel = 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 py-4';
 const caja = 'm-0 flex list-none flex-col gap-1.5 p-0';
 const vacio = 'm-0 rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-muted';
@@ -46,10 +62,29 @@ const vacio = 'm-0 rounded-lg border border-dashed border-line-strong px-3 py-6 
     <dl data-fp-datos class="m-0 flex flex-col divide-y divide-line-soft rounded-lg border border-line bg-well px-3 text-[0.8125rem]"></dl>
   </div>
 
-  <div data-fp="socios" hidden class={panel}>
-    <ul data-fp-socios class={caja}></ul>
-    <p data-fp-socios-vacio class={vacio}>Aún no tiene socios.</p>
-  </div>
+  {
+    empresa ? (
+      <div data-fp="traslados" hidden class={panel}>
+        <div>
+          <h3 class="m-0 text-xs font-medium text-muted">A qué empresas puede trasladar</h3>
+          <p class="m-0 mt-0.5 text-[0.6875rem] text-muted">La cadena ya exige mismo grupo y el rol siguiente; aquí se acota además a empresas concretas.</p>
+        </div>
+        <p data-fp-tr-modo class="m-0 text-[0.8125rem] text-fg-2" />
+        <div data-fp-traslados class="overflow-x-auto py-2" />
+      </div>
+    ) : (
+      <div data-fp="empresas" hidden class={panel}>
+        <div>
+          <h3 class="m-0 text-xs font-medium text-muted">Empresas con las que trabaja</h3>
+        </div>
+        <div data-fp-empresas class="overflow-x-auto py-2" />
+      </div>
+      <div data-fp="socios" hidden class={panel}>
+        <ul data-fp-socios class={caja} />
+        <p data-fp-socios-vacio class={vacio}>Aún no tiene socios.</p>
+      </div>
+    )
+  }
 
   <div data-fp="cuentas" hidden class={panel}>
     <ul data-fp-cuentas class={caja}></ul>
@@ -58,9 +93,17 @@ const vacio = 'm-0 rounded-lg border border-dashed border-line-strong px-3 py-6 
 
   <div data-fp="comisiones" hidden class={panel}>
     <section>
-      <h3 data-fp-com-titulo class="m-0 mb-2 text-xs font-medium text-muted"></h3>
+      <h3 data-fp-com-titulo class="m-0 text-xs font-medium text-muted"></h3>
+      <p data-fp-com-nota hidden class="m-0 mt-0.5 text-[0.6875rem] text-muted"></p>
+      <div class="mb-2"></div>
       <ul data-fp-com class={caja}></ul>
+      <div data-fp-com-esquema hidden class="overflow-x-auto py-2"></div>
       <p data-fp-com-vacio class={vacio}></p>
+    </section>
+    <section data-fp-com2 hidden>
+      <h3 data-fp-com2-titulo class="m-0 text-xs font-medium text-muted"></h3>
+      <p data-fp-com2-nota hidden class="m-0 mt-0.5 text-[0.6875rem] text-muted"></p>
+      <div data-fp-com2-esquema class="overflow-x-auto py-2"></div>
     </section>
     <section data-fp-ajustes-caja>
       <h3 class="m-0 mb-2 text-xs font-medium text-muted">Ajustes</h3>

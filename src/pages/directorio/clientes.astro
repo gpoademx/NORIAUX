@@ -1,4 +1,5 @@
 ---
+import Interruptor from '../../components/Interruptor.astro';
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
@@ -9,7 +10,7 @@ import FichaPestanas from '../../components/directorio/FichaPestanas.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, interruptor, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, botonBarra, conteo, drawer, drawerCaja, cerrar, subtitulo, chipCopiar, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 ---
 
 <Layout title="Clientes · Directorio · NORIA" description="Busca clientes, revisa sus saldos y empieza una orden para ellos.">
@@ -44,7 +45,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
             </span>
           </fieldset>
           <label class={botonBarra}>
-            <input type="checkbox" data-con-saldo class="peer sr-only" /><span aria-hidden="true" class={interruptor}></span>Con transacciones
+            <input type="checkbox" data-con-saldo class="peer sr-only" /><Interruptor chico />Con transacciones
           </label>
           <span class="ml-auto"></span>
           <VistaSelector />
@@ -278,7 +279,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   import { pedirArchivo } from '../../lib/listaTesoreria';
   import { descargarCsv } from '../../lib/exportar';
   import { leerCustodias } from '../../lib/almacen';
-  import { cargarClientes, cargarContrapartes } from '../../lib/directorioDatos';
+  import { cargarClientes, guardarClientes, cargarContrapartes } from '../../lib/directorioDatos';
   import { iniciarPestanasFicha, irPestanaFicha, pintarPestanasFicha, siNo, porcentaje } from '../../lib/fichaPestanas';
   import { usoMensual, pctTexto, AVISO, CASI } from '../../lib/ingresoMaximo';
   import { abrirPagina } from '../../lib/drawerPagina';
@@ -286,10 +287,9 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   import { recientes, estiloEstado, mxn } from '../../data/inicio';
 
   // ---------- Datos (los cambios se guardan en este navegador) ----------
-  const CLAVE = 'flujo:clientes:v1';
   // Incluye siempre los clientes de prueba (lib/directorioDatos)
   let clientes = cargarClientes();
-  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(clientes));
+  const guardar = () => guardarClientes(clientes);
   const buscarCliente = (codigo: string) => clientes.find((c) => c.codigo === codigo)!;
 
   const saldo = (c: Cliente, t: TipoSaldo) => c.saldos[t] ?? 0;
@@ -459,14 +459,15 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
         : '<li class="text-[0.6875rem] text-muted">No está registrado dónde está guardado.</li>'
       : '';
 
-    // Saldo a favor: lo declarado en Fondos › Saldos a favor (sin los anulados)
+    // Saldo a favor: lo que tiene en resguardo (es dinero suyo guardado) más lo declarado en
+    // Fondos › Saldos a favor (sin los anulados)
     const favor = leerCustodias().filter((x) => x.para === 'cliente' && x.nombre === c.nombre && x.estado !== 'anulado');
-    const totalFavor = favor.reduce((a, x) => a + x.monto, 0);
+    const totalFavor = resguardo + favor.reduce((a, x) => a + x.monto, 0);
     const elFavor = q('[data-f-favor]');
     elFavor.textContent = totalFavor ? mxn(totalFavor) : 'Sin saldo';
     elFavor.classList.toggle('text-muted', !totalFavor);
     elFavor.classList.toggle('font-medium', !totalFavor);
-    q('[data-f-favor-en]').innerHTML = favor
+    q('[data-f-favor-en]').innerHTML = (resguardo ? renglon('<span class="truncate">En resguardo</span>', mxn(resguardo)) : '') + favor
       .map((x) => renglon(`<span class="truncate">${escF(x.custodio)}${x.estado === 'porConciliar' ? ' <span class="text-warn-fg">· por conciliar</span>' : ''}</span>`, mxn(x.monto)))
       .join('');
 
@@ -529,10 +530,11 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
       comisiones: {
         titulo: 'Comisionistas vinculados',
         vacio: 'Ningún comisionista vinculado.',
-        filas: (c.comisionistas ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: 'Comisión por este cliente', valor: porcentaje(v.comision) ?? 'Sin definir' })),
+        filas: (c.comisionistas ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: 'Comisión por este cliente', valor: porcentaje(v.comision) })),
+        esquema: { origen: c.nombre },
         ajustes: [
-          ['La cadena de traslados retiene toda la comisión', siNo(c.retieneTodo)],
-          ['Comisión de empresa debajo de la del grupo', siNo(c.comisionDebajo)],
+          ['Retiene toda la comisión', siNo(c.retieneTodo), 'La cadena de traslados retiene toda la comisión de la factura: se queda completa entre las empresas del traslado (receptora, intermediaria y pagadora), repartida según por dónde entra el dinero. No aplica el tope de comisión de traslado y no genera utilidad restante.'],
+          ['Comisión debajo del grupo', siNo(c.comisionDebajo), 'Permite que la factura inicial del plan de este cliente cobre menos que la comisión del grupo (normalmente no puede quedar debajo del grupo más caro ni del grupo de la orden).'],
         ],
       },
       documentos: c.documentos ?? [],

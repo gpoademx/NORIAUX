@@ -15,11 +15,16 @@ import Icon from './Icon.astro';
 >
   <div data-tono="peligro" class="group flex flex-col gap-5 p-5 sm:p-6">
     <div class="flex items-start gap-4">
-      <span class="grid size-12 shrink-0 place-items-center rounded-xl group-data-[tono=peligro]:bg-danger/15 group-data-[tono=peligro]:text-danger-fg group-data-[tono=normal]:bg-brand-tint group-data-[tono=normal]:text-brand-soft group-data-[tono=aviso]:bg-warn/15 group-data-[tono=aviso]:text-warn-fg group-data-[tono=enviar]:bg-brand-tint group-data-[tono=enviar]:text-brand-soft">
+      <span class="grid size-12 shrink-0 place-items-center rounded-xl group-data-[tono=peligro]:bg-danger/15 group-data-[tono=peligro]:text-danger-fg group-data-[tono=normal]:bg-brand-tint group-data-[tono=normal]:text-brand-soft group-data-[tono=aviso]:bg-warn/15 group-data-[tono=aviso]:text-warn-fg group-data-[tono=enviar]:bg-brand-tint group-data-[tono=enviar]:text-brand-soft group-data-[tono=salir]:bg-warn/12 group-data-[tono=salir]:text-warn-fg group-data-[tono=salir]:ring-1 group-data-[tono=salir]:ring-warn/25 group-data-[tono=salir]:ring-inset">
         <span class="hidden group-data-[tono=peligro]:block"><Icon name="trash" size={24} strokeWidth={1.8} /></span>
         <span class="hidden group-data-[tono=normal]:block"><Icon name="check-square" size={24} strokeWidth={1.8} /></span>
         <span class="hidden group-data-[tono=aviso]:block"><Icon name="m-incidencias" size={24} strokeWidth={1.8} /></span>
         <span class="hidden group-data-[tono=enviar]:block"><Icon name="enviar" size={22} strokeWidth={1.8} /></span>
+        <!-- Salir con cambios sin guardar: hoja con lápiz y un punto de "pendiente" -->
+        <span class="relative hidden group-data-[tono=salir]:block">
+          <Icon name="pencil" size={22} strokeWidth={1.8} />
+          <span class="absolute -top-1 -right-1.5 size-2.5 rounded-full bg-warn ring-2 ring-panel motion-safe:animate-pulse"></span>
+        </span>
       </span>
       <div class="min-w-0 flex-1 pt-0.5">
         <h2 id="confirmar-titulo" data-confirmar-titulo class="m-0 text-lg font-bold"></h2>
@@ -56,9 +61,10 @@ import Icon from './Icon.astro';
       <span data-confirmar-nota-texto></span>
     </p>
 
-    <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-      <Button variant="outline" data-confirmar-no class="w-full sm:w-auto">Cancelar</Button>
-      <Button data-confirmar-si class="w-full sm:w-auto sm:px-6 group-data-[tono=peligro]:bg-red-600 group-data-[tono=peligro]:hover:bg-red-700"></Button>
+    <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end group-data-[tono=salir]:border-t group-data-[tono=salir]:border-line group-data-[tono=salir]:pt-4">
+      <!-- En "salir" el botón seguro (quedarse) es el principal y "salir" queda a la izquierda, en rojo y sin relleno -->
+      <Button variant="outline" data-confirmar-no class="w-full sm:w-auto group-data-[tono=salir]:border-transparent group-data-[tono=salir]:bg-brand group-data-[tono=salir]:px-6 group-data-[tono=salir]:font-semibold group-data-[tono=salir]:text-white group-data-[tono=salir]:hover:bg-brand-hover">Cancelar</Button>
+      <Button data-confirmar-si class="w-full sm:w-auto sm:px-6 group-data-[tono=peligro]:bg-red-600 group-data-[tono=peligro]:hover:bg-red-700 group-data-[tono=salir]:bg-transparent group-data-[tono=salir]:bg-none group-data-[tono=salir]:shadow-none group-data-[tono=salir]:font-medium group-data-[tono=salir]:text-danger-fg group-data-[tono=salir]:hover:bg-danger/10 group-data-[tono=salir]:sm:order-first group-data-[tono=salir]:sm:mr-auto group-data-[tono=salir]:sm:px-4"></Button>
     </div>
   </div>
 </dialog>

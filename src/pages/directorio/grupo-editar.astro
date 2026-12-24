@@ -1,0 +1,553 @@
+---
+/**
+ * Nuevo / Editar grupo empresarial (como en NORIA, con el diseño de FLUJO). Pantalla completa con pestañas, igual que
+ * Editar empresa: se abre desde la ficha (Editar) o en el drawer (Nuevo grupo).
+ * - Datos generales: estado, nombre comercial, logo (imprimibles), descripción y hoja del reporte general de flujos.
+ * - Empresas: esquema pulpo; los sindicatos compatibles se arrastran aquí y las empresas solo se ven (su grupo se
+ *   cambia en Editar empresa: un solo lugar para editar cada relación).
+ * - Comisiones y cargos: grupo estándar (una comisión para todas sus empresas) o meta-grupo (agrupa otros grupos, cada
+ *   uno con su tasa).
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Ayuda from '../../components/Ayuda.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, errorCampo, grupoSegmentos, segmento } from '../../components/directorio/estilos';
+import { hojasReporte } from '../../data/contrapartes';
+
+const pestanas = [
+  { id: 'datos', label: 'Datos generales', icono: 'user' as const },
+  { id: 'empresas', label: 'Empresas', icono: 'building' as const },
+  { id: 'comisiones', label: 'Comisiones y cargos', icono: 'percent' as const },
+];
+const cabeza = 'm-0 text-[0.9375rem] font-semibold text-fg';
+const sub = 'm-0 mt-0.5 text-xs text-muted';
+const tipoGrupo = 'group/tipo flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-well px-4 py-3 transition hover:border-line-strong has-checked:border-brand/60 has-checked:bg-brand-tint has-focus-visible:outline-2 has-focus-visible:outline-brand-ring';
+const iconoTipo = 'grid size-9 shrink-0 place-items-center rounded-lg bg-chip text-muted transition-colors group-has-checked/tipo:bg-brand group-has-checked/tipo:text-white';
+---
+
+<Layout title="Grupo · Directorio · NORIA" description="Datos, empresas y comisión del grupo empresarial.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
+        <a href="/directorio/grupos" data-volver aria-label="Volver a Grupos" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></a>
+        <div class="min-w-0 flex-1">
+          <h1 data-titulo class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl"></h1>
+          <p data-subtitulo class="m-0 text-xs text-muted"></p>
+        </div>
+        <span data-sucio class="text-xs text-muted"></span>
+        <button type="button" data-guardar class={botonPrimario}><Icon name="save" size={16} />Guardar</button>
+      </div>
+      <nav aria-label="Secciones" class:list={[ancho, 'mt-3 flex flex-wrap gap-x-1 border-b border-line-soft']}>
+        {
+          pestanas.map((p, i) => (
+            <button
+              type="button"
+              data-pestana={p.id}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              class="-mb-px inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 py-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-selected:border-brand aria-selected:text-fg"
+            >
+              <Icon name={p.icono} size={15} />
+              {p.label}
+              <span data-n={p.id} class="rounded-full bg-tinte/[0.06] px-1.5 text-[0.6875rem] tabular-nums empty:hidden" />
+              <span data-err={p.id} hidden class="size-1.5 rounded-full bg-danger-fg" title="Tiene datos por corregir" />
+            </button>
+          ))
+        }
+      </nav>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-4 sm:px-6 escritorio:min-h-0">
+      <form data-form novalidate class:list={[ancho, 'escritorio:h-full']}>
+        <!-- ============ Datos generales ============ -->
+        <section data-panel="datos" class="mx-auto flex max-w-3xl flex-col escritorio:h-full">
+          <div class:list={[tarjeta, 'flex flex-col gap-4 p-5 escritorio:min-h-0 escritorio:overflow-y-auto']}>
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class:list={[cabeza, 'flex-1']}>Información del grupo</h2>
+              <span class:list={[grupoSegmentos, 'h-8 min-h-8']}>
+                <label class:list={[segmento, 'min-h-6 has-checked:text-ok-fg']}><input type="radio" name="activo" value="1" checked class="sr-only" />Activo</label>
+                <label class:list={[segmento, 'min-h-6 has-checked:text-danger-fg']}><input type="radio" name="activo" value="0" class="sr-only" />Inactivo</label>
+              </span>
+            </div>
+            <p data-principal-nota hidden class="m-0 rounded-lg border border-brand/30 bg-brand-tint px-3 py-2 text-xs text-brand-soft">Es el grupo principal: las estrategias dependen de él, así que su nombre no se cambia y no se puede desactivar.</p>
+            <label class={labelClass}>
+              <span>Nombre comercial del grupo empresarial <span aria-hidden="true" class="text-danger-fg">*</span></span>
+              <input name="nombre" autocomplete="off" class={fieldClass} />
+              <p data-e="nombre" hidden class={errorCampo}></p>
+            </label>
+
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[0.8125rem] text-fg-2">Logo del grupo</span>
+              <div data-logo-caja class="flex items-center gap-4 rounded-xl border border-dashed border-line-strong px-4 py-3 transition data-sobre:border-brand data-sobre:bg-brand-tint/40">
+                <span class="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-well text-muted">
+                  <img data-logo-img alt="" hidden class="size-full object-contain" />
+                  <span data-logo-vacio><Icon name="upload" size={20} /></span>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span data-logo-nombre class="block truncate text-[0.8125rem] font-medium text-fg">Sin logo</span>
+                  <span class="block text-[0.6875rem] text-muted">Se usará en el encabezado de los imprimibles. Puedes soltar la imagen aquí.</span>
+                </span>
+                <label data-solo-edicion class:list={[botonSecundario, 'min-h-9 shrink-0 cursor-pointer px-3 text-[0.8125rem]']}><Icon name="upload" size={15} /><span data-logo-accion>Subir</span><input type="file" data-logo-archivo accept="image/png,image/jpeg" class="sr-only" /></label>
+                <button type="button" data-logo-quitar data-solo-edicion hidden aria-label="Quitar logo" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-danger/10 hover:text-danger-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><Icon name="trash" size={16} /></button>
+              </div>
+              <p class="m-0 text-[0.6875rem] text-muted">Formatos permitidos: PNG y JPG. Tamaño máximo: 2 MB. Recomendado: 512×512 px.</p>
+              <p data-e="logo" hidden class={errorCampo}></p>
+            </div>
+
+            <label class={labelClass}>
+              <span>Descripción o notas</span>
+              <textarea name="descripcion" rows="3" placeholder="Detalles adicionales…" class:list={[fieldClass, 'h-auto py-2']}></textarea>
+            </label>
+            <label class={labelClass}>
+              <span>Hoja del reporte general de flujos</span>
+              <select name="hoja" class={fieldClass}>
+                <option value="">Sin hoja</option>
+                {hojasReporte.map((h) => <option value={h}>{h}</option>)}
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- ============ Empresas: esquema pulpo. Los sindicatos compatibles se arrastran aquí; las empresas solo se ven
+             (el grupo de cada empresa se cambia en Editar empresa: un solo lugar para editar cada relación) ============ -->
+        <section data-panel="empresas" hidden class="flex flex-col gap-3 escritorio:h-full">
+          <div class="shrink-0">
+            <h2 class={cabeza}>Empresas y sindicatos</h2>
+            <p class={sub}>A la izquierda, los sindicatos compatibles con el grupo; a la derecha, sus empresas.</p>
+          </div>
+          <div data-sin-editor class="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:in-data-[rol=ejecutivo]:grid-cols-1 escritorio:min-h-0 escritorio:flex-1">
+            <div data-solo-edicion data-soltar="lista" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+              <div class="shrink-0 pb-2">
+                <p class="m-0 text-xs font-semibold text-fg">Sindicatos <span data-sin-disponibles class="font-normal text-muted"></span></p>
+                <p class="m-0 mt-0.5 mb-2 text-[0.6875rem] text-muted">Arrástralo al esquema o tócalo para agregarlo.</p>
+                <label class="relative block">
+                  <span class="sr-only">Buscar sindicato</span>
+                  <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                  <input type="search" data-buscar-sin autocomplete="off" placeholder="Nombre o RFC" class={campoBusqueda} />
+                </label>
+              </div>
+              <ul data-sin-libres class="m-0 -mx-2.5 flex-1 list-none overflow-y-auto overscroll-contain"></ul>
+            </div>
+            <div data-soltar="diagrama" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+              <div class="flex shrink-0 items-center justify-between gap-4 text-xs font-semibold text-fg">
+                <p class="m-0 flex items-center gap-2">Sindicatos compatibles <span data-sin-n class="rounded-full bg-brand/15 px-1.5 text-brand-soft tabular-nums"></span></p>
+                <p class="m-0 flex items-center gap-2">Empresas del grupo <span data-emp-n class="rounded-full bg-chip px-1.5 text-fg-2 tabular-nums"></span><Ayuda texto="El grupo de cada empresa se cambia en Editar empresa › Datos generales. Toca una empresa para abrirla." etiqueta="Dónde se cambian las empresas del grupo" /></p>
+              </div>
+              <div data-emp-diagrama class="flex-1 overflow-auto overscroll-contain py-4"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Comisiones y cargos ============ -->
+        <section data-panel="comisiones" hidden class="flex flex-col gap-4 escritorio:h-full">
+          <div class:list={[tarjeta, 'flex shrink-0 flex-col gap-4 p-5']}>
+            <div>
+              <h2 class={cabeza}>Comisiones y cargos</h2>
+              <p class={sub}>La comisión que cobra el grupo en cada orden de sus empresas. Se guarda con el botón <strong class="font-semibold text-fg-2">Guardar</strong> del encabezado.</p>
+            </div>
+            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend class="mb-2 text-[0.8125rem] font-semibold text-fg">Tipo de grupo</legend>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class={tipoGrupo}>
+                  <input type="radio" name="tipoGrupo" value="estandar" checked class="sr-only" />
+                  <span class={iconoTipo}><Icon name="rows" size={18} /></span>
+                  <span class="min-w-0"><span class="block text-[0.8125rem] font-semibold text-fg">Grupo estándar</span><span class="block text-xs text-muted">Comisión única para todas las empresas.</span></span>
+                </label>
+                <label class={tipoGrupo}>
+                  <input type="radio" name="tipoGrupo" value="meta" class="sr-only" />
+                  <span class={iconoTipo}><Icon name="grid" size={18} /></span>
+                  <span class="min-w-0"><span class="block text-[0.8125rem] font-semibold text-fg">Meta-grupo</span><span class="block text-xs text-muted">Agrupa otros grupos con tasas variables.</span></span>
+                </label>
+              </div>
+            </fieldset>
+            <div data-si="estandar" class="flex flex-col gap-3 border-t border-line-soft pt-4">
+              <div>
+                <h3 class="m-0 text-[0.8125rem] font-semibold text-fg">Comisión del grupo</h3>
+                <p class={sub}>Comisión única para todas las empresas del grupo.</p>
+              </div>
+              <label class:list={[labelClass, 'max-w-60']}>
+                <span>Comisión global del grupo (%)</span>
+                <span class="relative block">
+                  <input name="comision" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="1.5" class:list={[fieldClass, 'pr-8 tabular-nums']} />
+                  <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.8125rem] text-muted">%</span>
+                </span>
+                <p data-e="comision" hidden class={errorCampo}></p>
+              </label>
+            </div>
+          </div>
+          <!-- Meta-grupo: los grupos que agrupa, en esquema; cada uno conserva su tasa -->
+          <div data-si="meta" hidden class="flex flex-col gap-3 escritorio:min-h-0 escritorio:flex-1">
+            <div class="shrink-0">
+              <h3 class={cabeza}>Grupos que agrupa</h3>
+              <p class={sub}>Cada empresa cobra la tasa de su grupo.</p>
+            </div>
+            <div data-gr-editor class="grid gap-6 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:in-data-[rol=ejecutivo]:grid-cols-1 escritorio:min-h-0 escritorio:flex-1">
+              <div data-solo-edicion data-soltar="lista" class="flex min-h-48 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+                <p class="m-0 text-xs font-semibold text-fg">Grupos</p>
+                <p class="m-0 mt-0.5 mb-2 text-[0.6875rem] text-muted">Arrástralo al esquema o tócalo para agregarlo.</p>
+                <ul data-gr-libres class="m-0 -mx-2.5 flex-1 list-none overflow-y-auto overscroll-contain"></ul>
+              </div>
+              <div data-soltar="diagrama" class="flex min-h-48 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+                <p class="m-0 flex shrink-0 items-center gap-2 text-xs font-semibold text-fg">Esquema del meta-grupo <span data-gr-n class="rounded-full bg-brand/15 px-1.5 text-brand-soft tabular-nums"></span></p>
+                <div data-gr-diagrama class="flex-1 overflow-auto overscroll-contain py-4"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
+  import { diagramaFlujo, diagramaPulpo } from '../../lib/diagramaTraslados';
+  import { arrastrarYSoltar, agarre } from '../../lib/arrastrar';
+  import { q, qa } from '../../lib/ui';
+  import { avisar, coincide, normalizar, puedeAdministrar, soloConsulta } from '../../lib/directorio';
+  import { confirmar } from '../../lib/confirmar';
+  import { salir, avisarGuardado } from '../../lib/drawerPagina';
+  import { esc } from '../../lib/listaTesoreria';
+  import { cargarContrapartes, guardarContrapartes, cargarGrupos, guardarGrupos } from '../../lib/directorioDatos';
+  import { comisionGrupo, type Grupo } from '../../data/contrapartes';
+  import { GRUPO_PRINCIPAL } from '../../data/estrategias';
+
+  // El ejecutivo ve esta pantalla en solo consulta
+  q('[data-guardar]').closest('header')!.dataset.soloLectura = '';
+  soloConsulta(q('main'), q('[data-subtitulo]'));
+
+  // ---------- Registro: nuevo o el de ?nombre= ----------
+  const params = new URLSearchParams(location.search);
+  let grupos = cargarGrupos();
+  let todas = cargarContrapartes();
+  let nombreOriginal = grupos.find((g) => g.nombre === params.get('nombre'))?.nombre ?? '';
+  let reg: Grupo = structuredClone(grupos.find((g) => g.nombre === nombreOriginal) ?? { nombre: '', comision: 1.5, activo: true });
+  const guardado = () => !!nombreOriginal;
+  const esPrincipal = () => nombreOriginal === GRUPO_PRINCIPAL;
+  /** Empresas del grupo (códigos): se leen de las empresas y se guardan en ellas */
+  const miembros = todas.filter((c) => c.tipo === 'empresa' && c.grupo && c.grupo === nombreOriginal).map((c) => c.codigo);
+  const form = q<HTMLFormElement>('[data-form]');
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const radio = (n: string) => (form.elements.namedItem(n) as RadioNodeList).value;
+  const esMeta = () => radio('tipoGrupo') === 'meta';
+  let base = '';
+  let saliendo = false;
+  const foto = () =>
+    JSON.stringify({ n: campo('nombre').value.trim(), d: campo('descripcion').value.trim(), h: campo('hoja').value, a: radio('activo'), t: radio('tipoGrupo'), c: campo('comision').value.trim(), l: reg.logo?.url, g: reg.grupos, s: reg.sindicatos });
+
+  const volverA = () => (guardado() ? `/directorio/grupos?grupo=${encodeURIComponent(nombreOriginal)}` : '/directorio/grupos');
+
+  // ---------- Pestañas ----------
+  function irA(id: string) {
+    for (const b of qa<HTMLElement>('[data-pestana]')) b.setAttribute('aria-selected', String(b.dataset.pestana === id));
+    for (const p of qa<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== id;
+    history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
+  }
+  for (const b of qa<HTMLElement>('[data-pestana]')) b.addEventListener('click', () => irA(b.dataset.pestana!));
+
+  function sucio() {
+    const hay = foto() !== base;
+    q('[data-sucio]').textContent = hay ? 'Hay cambios sin guardar.' : guardado() ? 'Sin cambios.' : '';
+    q('[data-n="empresas"]').textContent = String(miembros.length);
+    q('[data-n="comisiones"]').textContent = esMeta() ? 'Meta' : '';
+    return hay;
+  }
+  form.addEventListener('input', (e) => {
+    const n = (e.target as HTMLInputElement).name;
+    const p = n ? form.querySelector<HTMLElement>(`[data-e="${n}"]`) : null;
+    if (p) p.hidden = true;
+    sucio();
+  });
+  form.addEventListener('change', sucio);
+
+  function pintarEncabezado() {
+    const editar = puedeAdministrar() ? ' · Edita los datos del grupo.' : '';
+    q('[data-titulo]').textContent = guardado() ? nombreOriginal : 'Nuevo grupo';
+    q('[data-subtitulo]').textContent = guardado() ? `${miembros.length} ${miembros.length === 1 ? 'empresa' : 'empresas'} · Comisión ${comisionGrupo(reg)}${editar}` : 'Ingresa los datos del grupo.';
+    document.title = `${guardado() ? nombreOriginal : 'Nuevo grupo'} · Grupos · NORIA`;
+  }
+
+  // ---------- Datos generales ----------
+  function pintarDatos() {
+    campo('nombre').value = reg.nombre;
+    campo('nombre').readOnly = esPrincipal() || !puedeAdministrar();
+    campo('descripcion').value = reg.descripcion ?? '';
+    campo('hoja').value = reg.hoja ?? '';
+    q<HTMLInputElement>(`[name="activo"][value="${reg.activo ? 1 : 0}"]`).checked = true;
+    for (const r of qa<HTMLInputElement>('[name="activo"]')) r.disabled = esPrincipal() || !puedeAdministrar();
+    q('[data-principal-nota]').hidden = !esPrincipal();
+    q<HTMLInputElement>(`[name="tipoGrupo"][value="${reg.comision == null ? 'meta' : 'estandar'}"]`).checked = true;
+    campo('comision').value = reg.comision == null ? '' : String(reg.comision);
+    pintarLogo();
+    verTipo();
+  }
+
+  // Logo: se reduce a 256 px para guardarlo en el navegador
+  function pintarLogo() {
+    const img = q<HTMLImageElement>('[data-logo-img]');
+    img.hidden = !reg.logo;
+    if (reg.logo) img.src = reg.logo.url;
+    q('[data-logo-vacio]').hidden = !!reg.logo;
+    q('[data-logo-nombre]').textContent = reg.logo?.nombre ?? 'Sin logo';
+    q('[data-logo-accion]').textContent = reg.logo ? 'Cambiar' : 'Subir';
+    q('[data-logo-quitar]').hidden = !reg.logo || !puedeAdministrar();
+  }
+  const errorLogo = (msg: string) => {
+    const p = q('[data-e="logo"]');
+    p.textContent = msg;
+    p.hidden = !msg;
+  };
+  function cargarLogo(f: File) {
+    if (!puedeAdministrar()) return;
+    if (!['image/png', 'image/jpeg'].includes(f.type)) return errorLogo('El logo debe ser PNG o JPG.');
+    if (f.size > 2 * 1024 * 1024) return errorLogo('El logo pesa más de 2 MB.');
+    errorLogo('');
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const lado = Math.min(256, Math.max(img.width, img.height));
+      const k = lado / Math.max(img.width, img.height);
+      const lienzo = document.createElement('canvas');
+      lienzo.width = Math.round(img.width * k);
+      lienzo.height = Math.round(img.height * k);
+      lienzo.getContext('2d')!.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      reg.logo = { nombre: f.name, url: lienzo.toDataURL(f.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.9) };
+      URL.revokeObjectURL(url);
+      pintarLogo();
+      sucio();
+    };
+    img.onerror = () => errorLogo('No se pudo leer la imagen.');
+    img.src = url;
+  }
+  const archivoLogo = q<HTMLInputElement>('[data-logo-archivo]');
+  archivoLogo.addEventListener('change', () => {
+    const f = archivoLogo.files?.[0];
+    archivoLogo.value = '';
+    if (f) cargarLogo(f);
+  });
+  q('[data-logo-quitar]').addEventListener('click', () => {
+    reg.logo = undefined;
+    pintarLogo();
+    sucio();
+  });
+  const cajaLogo = q('[data-logo-caja]');
+  cajaLogo.addEventListener('dragover', (e) => {
+    if (!puedeAdministrar() || !e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    cajaLogo.dataset.sobre = '';
+  });
+  cajaLogo.addEventListener('dragleave', () => delete cajaLogo.dataset.sobre);
+  cajaLogo.addEventListener('drop', (e) => {
+    delete cajaLogo.dataset.sobre;
+    const f = e.dataTransfer?.files[0];
+    if (!f) return;
+    e.preventDefault();
+    cargarLogo(f);
+  });
+
+  // ---------- Listas para el esquema ----------
+  const libreLi = (valor: string, nombre: string, detalle: string, attr: string, edita: boolean) =>
+    `<li ${edita ? `draggable="true" data-arrastrar="${esc(valor)}" data-desde="lista"` : ''} class="${edita ? 'cursor-grab active:cursor-grabbing' : ''}"><button type="button" ${attr}="${esc(valor)}" class="flex w-full cursor-[inherit] items-center gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-tinte/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring">${agarre}<span class="min-w-0 flex-1"><span class="block truncate text-xs text-fg">${esc(nombre)}</span>${detalle ? `<span class="block truncate text-[0.6875rem] text-muted">${esc(detalle)}</span>` : ''}</span><span aria-hidden="true" class="text-base leading-none text-muted">+</span></button></li>`;
+  const sinCoincidir = (t: string, que: string) => `<li class="px-3 py-8 text-center text-xs text-muted">${t ? `Ningún ${que} coincide con “${esc(t)}”.` : 'Ya están todos en el esquema.'}</li>`;
+  const nombreGrupo = () => campo('nombre').value.trim() || reg.nombre || 'Este grupo';
+
+  // ---------- Empresas y sindicatos compatibles (pulpo) ----------
+  // Las empresas solo se ven (su grupo se cambia en Editar empresa); los sindicatos compatibles se configuran aquí
+  const sindicatos = todas.filter((c) => c.tipo === 'sindicato');
+  const sindicato = (codigo: string) => sindicatos.find((c) => c.codigo === codigo);
+  const buscarSin = q<HTMLInputElement>('[data-buscar-sin]');
+  const chip = (t: string) => `<span class="shrink-0 rounded-full bg-chip px-2.5 py-1 text-[0.6875rem] text-fg-2">${esc(t)}</span>`;
+  function renderEmpresas(nuevo?: string) {
+    const edita = puedeAdministrar();
+    const elegidos = reg.sindicatos ?? [];
+    const t = buscarSin.value.trim();
+    const libresTodos = sindicatos.filter((c) => c.activo && !elegidos.includes(c.codigo));
+    const libres = libresTodos.filter((c) => !t || coincide(t, [c.nombre, c.rfc]));
+    q('[data-sin-disponibles]').textContent = `(${libresTodos.length})`;
+    q('[data-sin-libres]').innerHTML = libres.length ? libres.map((c) => libreLi(c.codigo, c.nombre, c.representante ?? '', 'data-agregar-sin', edita)).join('') : sinCoincidir(t, 'sindicato');
+    q('[data-sin-n]').textContent = String(elegidos.length);
+    q('[data-emp-n]').textContent = String(miembros.length);
+    q('[data-emp-diagrama]').innerHTML = diagramaPulpo(
+      nombreGrupo(),
+      {
+        destinos: elegidos.map((codigo) => ({ codigo, nombre: sindicato(codigo)?.nombre ?? codigo })),
+        editable: edita,
+        nuevo,
+        quitar: 'quitar-sin',
+        etiqueta: 'Sindicatos compatibles',
+        vacio: { editable: 'Suelta aquí los sindicatos compatibles', consulta: 'Ningún sindicato compatible' },
+      },
+      {
+        destinos: miembros.map((codigo) => ({ codigo, nombre: empresas.find((c) => c.codigo === codigo)?.nombre ?? codigo })),
+        etiqueta: 'Empresas del grupo',
+        vacio: { editable: '', consulta: 'Todavía no tiene empresas. Se asignan en Editar empresa.' },
+        extra: (d) => {
+          const c = empresas.find((x) => x.codigo === d.codigo);
+          return `${c?.tipoEmpresa ? chip(c.tipoEmpresa) : ''}<a href="/directorio/empresa-editar?codigo=${encodeURIComponent(d.codigo)}" class="grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-tinte/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring" aria-label="Abrir ${esc(d.nombre)} en Editar empresa" title="Editar empresa"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`;
+        },
+      },
+      'Grupo',
+    );
+  }
+  const empresas = todas.filter((c) => c.tipo === 'empresa');
+  const agregarSin = (codigo: string) => {
+    if (!puedeAdministrar() || (reg.sindicatos ?? []).includes(codigo)) return;
+    reg.sindicatos = [...(reg.sindicatos ?? []), codigo];
+    renderEmpresas(codigo);
+    sucio();
+  };
+  const quitarSin = (codigo: string) => {
+    if (!puedeAdministrar()) return;
+    reg.sindicatos = (reg.sindicatos ?? []).filter((c) => c !== codigo);
+    renderEmpresas();
+    sucio();
+  };
+  buscarSin.addEventListener('input', () => renderEmpresas());
+  buscarSin.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      buscarSin.value = '';
+      renderEmpresas();
+    }
+  });
+  q('[data-sin-libres]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-agregar-sin]');
+    if (b) agregarSin(b.dataset.agregarSin!);
+  });
+  q('[data-emp-diagrama]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-sin]');
+    if (b) quitarSin(b.dataset.quitarSin!);
+  });
+  arrastrarYSoltar({ raiz: q('[data-sin-editor]'), puede: puedeAdministrar, agregar: agregarSin, quitar: quitarSin });
+
+  // ---------- Comisiones: estándar o meta-grupo ----------
+  function verTipo() {
+    for (const el of qa<HTMLElement>('[data-si]')) el.hidden = el.dataset.si !== radio('tipoGrupo');
+    if (esMeta()) renderGrupos();
+  }
+  for (const r of qa<HTMLInputElement>('[name="tipoGrupo"]')) r.addEventListener('change', verTipo);
+  function renderGrupos(nuevo?: string) {
+    const edita = puedeAdministrar();
+    const l = reg.grupos ?? [];
+    // Solo grupos estándar (un meta-grupo no agrupa otros meta-grupos)
+    const libres = grupos.filter((g) => g.nombre !== nombreOriginal && g.comision != null && !l.includes(g.nombre));
+    q('[data-gr-libres]').innerHTML = libres.length ? libres.map((g) => libreLi(g.nombre, g.nombre, `Tasa ${comisionGrupo(g)}`, 'data-agregar-gr', edita)).join('') : sinCoincidir('', 'grupo');
+    q('[data-gr-n]').textContent = String(l.length);
+    q('[data-gr-diagrama]').innerHTML = diagramaFlujo(
+      nombreGrupo(),
+      l.map((n) => ({ codigo: n, nombre: n })),
+      {
+        editable: edita,
+        nuevo,
+        quitar: 'quitar-gr',
+        etiqueta: 'Grupos que agrupa',
+        vacio: { editable: 'Suelta aquí los grupos que agrupa', consulta: 'No agrupa grupos' },
+        extra: (d) => {
+          const g = grupos.find((x) => x.nombre === d.nombre);
+          return g ? `<span class="mr-1 shrink-0 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-semibold text-brand-soft tabular-nums">${esc(comisionGrupo(g))}</span>` : '';
+        },
+      },
+    );
+  }
+  const agregarGr = (n: string) => {
+    if (!puedeAdministrar() || (reg.grupos ?? []).includes(n)) return;
+    reg.grupos = [...(reg.grupos ?? []), n];
+    renderGrupos(n);
+    sucio();
+  };
+  const quitarGr = (n: string) => {
+    if (!puedeAdministrar()) return;
+    reg.grupos = (reg.grupos ?? []).filter((x) => x !== n);
+    renderGrupos();
+    sucio();
+  };
+  q('[data-gr-libres]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-agregar-gr]');
+    if (b) agregarGr(b.dataset.agregarGr!);
+  });
+  q('[data-gr-diagrama]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-gr]');
+    if (b) quitarGr(b.dataset.quitarGr!);
+  });
+  arrastrarYSoltar({ raiz: q('[data-gr-editor]'), puede: puedeAdministrar, agregar: agregarGr, quitar: quitarGr });
+  // El nombre del grupo cambia en los esquemas al escribirlo
+  campo('nombre').addEventListener('change', () => {
+    renderEmpresas();
+    if (esMeta()) renderGrupos();
+  });
+
+  // ---------- Guardar ----------
+  q('[data-guardar]').addEventListener('click', () => {
+    if (!puedeAdministrar()) return avisar('Solo un administrador puede crear o editar grupos.');
+    const nombre = campo('nombre').value.trim().replace(/\s+/g, ' ');
+    const txt = campo('comision').value.trim();
+    const errores: Record<string, string> = {};
+    if (!nombre) errores.nombre = 'Escribe el nombre comercial del grupo.';
+    else if (grupos.some((g) => g.nombre !== nombreOriginal && normalizar(g.nombre) === normalizar(nombre))) errores.nombre = 'Ya existe un grupo con ese nombre.';
+    if (!esMeta() && (txt === '' || !(Number(txt) >= 0) || Number(txt) > 100)) errores.comision = 'Escribe un porcentaje entre 0 y 100, o elige Meta-grupo.';
+    for (const p of qa<HTMLElement>('[data-e]', form)) {
+      if (p.dataset.e === 'logo') continue;
+      p.hidden = !errores[p.dataset.e!];
+      p.textContent = errores[p.dataset.e!] ?? '';
+    }
+    q('[data-err="datos"]').hidden = !errores.nombre;
+    q('[data-err="comisiones"]').hidden = !errores.comision;
+    const primero = Object.keys(errores)[0];
+    if (primero) {
+      irA(primero === 'comision' ? 'comisiones' : 'datos');
+      return campo(primero).focus();
+    }
+    const nuevo = !guardado();
+    Object.assign(reg, {
+      nombre,
+      descripcion: campo('descripcion').value.trim() || undefined,
+      hoja: campo('hoja').value || undefined,
+      activo: radio('activo') === '1',
+      comision: esMeta() ? null : Number(txt),
+      grupos: esMeta() && reg.grupos?.length ? reg.grupos : undefined,
+      sindicatos: reg.sindicatos?.length ? reg.sindicatos : undefined,
+    });
+    grupos = cargarGrupos();
+    todas = cargarContrapartes();
+    if (nuevo) grupos.push(reg);
+    else {
+      grupos.splice(grupos.findIndex((g) => g.nombre === nombreOriginal), 1, reg);
+      // Si cambia el nombre, los meta-grupos que lo agrupan lo siguen
+      if (nombre !== nombreOriginal) for (const g of grupos) if (g.grupos) g.grupos = g.grupos.map((n) => (n === nombreOriginal ? nombre : n));
+    }
+    // Si cambia el nombre, sus empresas lo siguen
+    if (nombreOriginal && nombre !== nombreOriginal) for (const c of todas) if (c.tipo === 'empresa' && c.grupo === nombreOriginal) c.grupo = nombre;
+    guardarGrupos(grupos);
+    guardarContrapartes(todas);
+    avisarGuardado();
+    nombreOriginal = nombre;
+    reg = structuredClone(reg);
+    history.replaceState(null, '', `/directorio/grupo-editar?nombre=${encodeURIComponent(nombre)}${params.get('desde') ? '&desde=ficha' : ''}${location.hash}`);
+    pintarTodo();
+    avisar(nuevo ? `Se creó el grupo ${nombre}.` : 'Cambios guardados.');
+  });
+
+  function pintarTodo() {
+    pintarEncabezado();
+    pintarDatos();
+    renderEmpresas();
+    base = foto();
+    sucio();
+  }
+
+  q('[data-volver]').addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (sucio() && !(await confirmar({ titulo: '¿Salir sin guardar?', mensaje: 'Tienes cambios sin guardar en este grupo. Si sales, se pierden.', aceptar: 'Salir sin guardar', cancelar: 'Seguir editando', tono: 'salir' }))) return;
+    saliendo = true;
+    salir(volverA());
+  });
+
+  pintarTodo();
+  const hash = location.hash.slice(1);
+  if (hash && document.querySelector(`[data-panel="${hash}"]`)) irA(hash);
+  // Salir por el menú u otro enlace también pregunta; recargar o cerrar la pestaña usa el aviso del navegador
+  avisoAlSalir({ hayCambios: () => !saliendo && foto() !== base, mensaje: 'Tienes cambios sin guardar en este grupo. Si sales, se pierden.' });
+  if (!guardado() && puedeAdministrar()) campo('nombre').focus();
+</script>

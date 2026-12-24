@@ -3,12 +3,11 @@
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
-import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
 import FichaPie from '../../components/directorio/FichaPie.astro';
 import Pestanas from '../../components/directorio/Pestanas.astro';
 import VistaSelector from '../../components/directorio/VistaSelector.astro';
-import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, conteo, drawer, drawerCaja, cerrar, subtitulo, errorCampo, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmentos, campoBusqueda, conteo, drawer, drawerCaja, cerrar, subtitulo, soloAdministra, fichaAncha, dosColumnas } from '../../components/directorio/estilos';
 
 const kpis = [
   { clave: 'total', titulo: 'Total grupos', texto: 'text-fg', icono: 'briefcase' as const },
@@ -131,7 +130,7 @@ const kpis = [
           <section aria-labelledby="f-empresas">
             <h3 id="f-empresas" class={subtitulo}>Empresas del grupo</h3>
             <ul data-f-empresas class="m-0 list-none divide-y divide-line-soft rounded-lg border border-line bg-well p-0"></ul>
-            <p data-f-sin-empresas class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-muted">Todavía no tiene empresas. Se agregan desde la pestaña Empresas.</p>
+            <p data-f-sin-empresas class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-muted">Todavía no tiene empresas. Se asignan en Editar empresa › Datos generales.</p>
             <a data-f-ver-empresas class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-soft no-underline hover:underline">Ver en la pestaña Empresas<Icon name="arrow-right" size={13} /></a>
           </section>
         </div>
@@ -139,64 +138,18 @@ const kpis = [
       </div>
     </dialog>
 
-    <!-- ============ Nuevo / editar ============ -->
-    <dialog data-form-dialogo aria-labelledby="form-titulo" class:list={[drawer, 'max-w-[30rem]']}>
-      <form data-form novalidate class={drawerCaja}>
-        <div class="flex items-start gap-3 px-5 pt-5 pb-4">
-          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip text-s-scp"><Icon name="briefcase" size={20} /></span>
-          <div class="min-w-0 flex-1">
-            <h2 id="form-titulo" data-form-titulo class="m-0 text-lg font-bold">Nuevo grupo</h2>
-            <p class="m-0 text-xs text-muted">Las empresas se asignan desde la pestaña Empresas.</p>
-          </div>
-          <button type="button" data-cerrar aria-label="Cerrar sin guardar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
-        </div>
-        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-line-soft px-5 py-4">
-          <div class="grid gap-3 rounded-xl border border-line bg-well p-4">
-            <label class={labelClass}>
-              <span>Nombre<span class="text-danger"> *</span></span>
-              <input name="nombre" autocomplete="off" class={fieldClass} aria-describedby="err-nombre" />
-              <span id="err-nombre" data-error-de="nombre" hidden class={errorCampo}></span>
-            </label>
-            <label class={labelClass}>
-              <span>Descripción <span class="text-muted">(opcional)</span></span>
-              <textarea name="descripcion" rows="2" class:list={[fieldClass, 'h-auto py-2']}></textarea>
-            </label>
-            <fieldset class="m-0 border-0 p-0">
-              <legend class="mb-1.5 p-0 text-[0.8125rem] text-fg-2">Comisión</legend>
-              <div class="flex flex-wrap items-start gap-2">
-                <span class="inline-flex rounded-lg border border-line-strong bg-field p-0.5">
-                  <label class={segmento}><input type="radio" name="tipoComision" value="fija" checked class="sr-only" />Fija</label>
-                  <label class={segmento}><input type="radio" name="tipoComision" value="variable" class="sr-only" />Variable</label>
-                </span>
-                <label data-campo-comision class="relative min-w-0 flex-1">
-                  <span class="sr-only">Porcentaje</span>
-                  <input name="comision" inputmode="decimal" placeholder="1.5" class:list={[fieldClass, 'h-10 pr-8']} aria-describedby="err-comision" />
-                  <span aria-hidden="true" class="pointer-events-none absolute top-5 right-3 -translate-y-1/2 text-[0.8125rem] text-muted">%</span>
-                </label>
-              </div>
-              <span id="err-comision" data-error-de="comision" hidden class:list={[errorCampo, 'mt-1 block']}></span>
-              <span data-ayuda-variable hidden class="mt-1 block text-[0.6875rem] text-muted">Variable: la comisión se define en cada orden.</span>
-            </fieldset>
-          </div>
-        </div>
-        <div class="flex flex-col-reverse gap-2 border-t border-line-soft px-5 py-3 sm:flex-row sm:justify-end">
-          <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
-          <button type="submit" data-form-guardar class={botonPrimario}>Guardar</button>
-        </div>
-      </form>
-    </dialog>
-
     <Aviso />
   </AppShell>
 </Layout>
 
 <script>
-  import { q, qa, animar } from '../../lib/ui';
+  import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
-  import { avisar, coincide, normalizar, puedeAdministrar, cerrables, atajosBusqueda, selectorVista } from '../../lib/directorio';
+  import { avisar, coincide, puedeAdministrar, cerrables, atajosBusqueda, selectorVista } from '../../lib/directorio';
   import { pintarVista } from '../../lib/vistas';
   import { esc } from '../../lib/listaTesoreria';
-  import { cargarContrapartes, guardarContrapartes, cargarGrupos, guardarGrupos } from '../../lib/directorioDatos';
+  import { abrirPagina } from '../../lib/drawerPagina';
+  import { cargarContrapartes, cargarGrupos, guardarGrupos } from '../../lib/directorioDatos';
   import { comisionGrupo, GRUPO_PRINCIPAL, type Grupo } from '../../data/contrapartes';
 
   let grupos = cargarGrupos();
@@ -309,8 +262,7 @@ const kpis = [
 
   // ---------- Ficha ----------
   const ficha = q<HTMLDialogElement>('[data-ficha]');
-  const formDialogo = q<HTMLDialogElement>('[data-form-dialogo]');
-  cerrables(ficha, formDialogo);
+  cerrables(ficha);
   let actual = '';
 
   function llenarFicha(g: Grupo) {
@@ -358,7 +310,6 @@ const kpis = [
     q<HTMLElement>('[data-cerrar]', ficha).focus();
   }
 
-  q('[data-f-editar]').addEventListener('click', () => abrirForm(buscarGrupo(actual)));
   q('[data-f-activar]').addEventListener('click', async () => {
     if (!puedeAdministrar()) return;
     const g = buscarGrupo(actual);
@@ -391,88 +342,20 @@ const kpis = [
   });
 
   // ---------- Nuevo / editar ----------
-  const form = q<HTMLFormElement>('[data-form]');
-  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
-  let editando: string | null = null;
-  const esVariable = () => (form.elements.namedItem('tipoComision') as RadioNodeList).value === 'variable';
-  function ajustarComision() {
-    q('[data-campo-comision]').hidden = esVariable();
-    q('[data-ayuda-variable]').hidden = !esVariable();
-  }
-  for (const r of qa('input[name="tipoComision"]', form)) r.addEventListener('change', ajustarComision);
-
-  function error(nombre: string, msg: string) {
-    const e = q(`[data-error-de="${nombre}"]`, form);
-    e.textContent = msg;
-    e.hidden = false;
-    campo(nombre).setAttribute('aria-invalid', 'true');
-  }
-
-  function abrirForm(g?: Grupo) {
+  // Como los demás registros del Directorio: Editar abre la pantalla completa con pestañas (y Volver regresa a esta
+  // ficha); Nuevo grupo la abre en el drawer.
+  q('[data-f-editar]').addEventListener('click', () => {
+    if (puedeAdministrar()) location.assign(`/directorio/grupo-editar?nombre=${encodeURIComponent(actual)}&desde=ficha`);
+  });
+  q('[data-nuevo]').addEventListener('click', () => {
     if (!puedeAdministrar()) return;
-    editando = g?.nombre ?? null;
-    form.reset();
-    for (const e of qa('[data-error-de]', form)) e.hidden = true;
-    for (const i of qa('[aria-invalid]', form)) i.removeAttribute('aria-invalid');
-    q('[data-form-titulo]').textContent = g ? 'Editar grupo' : 'Nuevo grupo';
-    q('[data-form-guardar]').textContent = g ? 'Guardar cambios' : 'Crear grupo';
-    if (g) {
-      campo('nombre').value = g.nombre;
-      campo('descripcion').value = g.descripcion ?? '';
-      q<HTMLInputElement>(`input[name="tipoComision"][value="${g.comision == null ? 'variable' : 'fija'}"]`, form).checked = true;
-      campo('comision').value = g.comision != null ? String(g.comision) : '';
-    }
-    // El nombre del grupo principal lo usan las estrategias: no se cambia
-    campo('nombre').readOnly = g?.nombre === GRUPO_PRINCIPAL;
-    ajustarComision();
-    formDialogo.showModal();
-    campo('nombre').focus();
-  }
-  q('[data-nuevo]').addEventListener('click', () => abrirForm());
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    for (const el of qa('[data-error-de]', form)) el.hidden = true;
-    const nombre = campo('nombre').value.trim().replace(/\s+/g, ' ');
-    const txt = campo('comision').value.replace(',', '.').replace('%', '').trim();
-    const comision = esVariable() ? null : Number(txt);
-    let mal = false;
-    if (!nombre) (error('nombre', 'Escribe el nombre del grupo.'), (mal = true));
-    else if (grupos.some((g) => g.nombre !== editando && normalizar(g.nombre) === normalizar(nombre))) (error('nombre', 'Ya existe un grupo con ese nombre.'), (mal = true));
-    if (!esVariable() && (txt === '' || !(Number(txt) >= 0) || Number(txt) > 100)) (error('comision', 'Escribe un porcentaje entre 0 y 100, o elige “Variable”.'), (mal = true));
-    if (mal) {
-      q<HTMLElement>('[aria-invalid="true"]', form).focus();
-      animar(q('[data-form-guardar]'), 'animate-shake');
-      return;
-    }
-    const datos = { nombre, descripcion: campo('descripcion').value.trim() || undefined, comision };
-    if (editando) {
-      const g = buscarGrupo(editando);
-      // Si cambia el nombre, sus empresas se mueven con él
-      if (g.nombre !== nombre) {
-        for (const c of contrapartes) if (c.grupo === g.nombre) c.grupo = nombre;
-        guardarContrapartes(contrapartes);
-      }
-      Object.assign(g, datos);
-      actual = nombre;
-      guardarGrupos(grupos);
-      render();
-      formDialogo.close();
-      if (ficha.open) llenarFicha(g);
-      avisar('Cambios guardados');
-    } else {
-      grupos.push({ ...datos, activo: true });
-      guardarGrupos(grupos);
-      buscar.value = '';
-      q<HTMLInputElement>('input[name="estado"][value="activos"]').checked = true;
-      estado = 'activos';
-      render();
-      formDialogo.close();
-      const tr = tbody.querySelector<HTMLElement>(`[data-grupo="${CSS.escape(nombre)}"]`);
-      tr?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      animar(tr, 'animate-flash');
-      avisar(`Se creó el grupo ${nombre}`);
-    }
+    abrirPagina('/directorio/grupo-editar', {
+      alGuardar: () => {
+        grupos = cargarGrupos();
+        contrapartes = cargarContrapartes();
+        render();
+      },
+    });
   });
 
   render();

@@ -119,7 +119,7 @@ const modal =
 
 <script>
   import { q, qa } from '../../lib/ui';
-  import { avisar, cerrables, coincide, copiar, puedeAdministrar } from '../../lib/directorio';
+  import { avisar, cerrables, coincide, copiar, formatoClabe, puedeAdministrar } from '../../lib/directorio';
   import { esc } from '../../lib/listaTesoreria';
   import { leerEntidades, buscarDuplicados, coincidencias, camposUnion, aplicarUnion, descartar, type Entidad, type GrupoDuplicado, type CampoUnion } from '../../lib/entidades';
   import { ordenesReporte } from '../../data/reportes';
@@ -136,7 +136,7 @@ const modal =
     e.activo
       ? '<span class="inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-medium text-ok-fg"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Activa</span>'
       : '<span class="inline-flex items-center gap-1.5 rounded-full bg-tinte/[0.04] px-2 py-0.5 text-[0.6875rem] font-medium text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>Inactiva</span>';
-  const valorTxt = (g: GrupoDuplicado) => (g.por === 'cuenta' ? g.valor.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4') : g.valor);
+  const valorTxt = (g: GrupoDuplicado) => (g.por === 'cuenta' ? formatoClabe(g.valor) : g.valor);
   const tipos = (g: GrupoDuplicado) => [...new Set(g.registros.map((r) => r.tipo))].join(' y ');
 
   function render() {

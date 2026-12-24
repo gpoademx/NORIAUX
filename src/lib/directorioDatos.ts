@@ -10,8 +10,8 @@ function cargar<T>(clave: string, base: T): T {
   return structuredClone(base);
 }
 
-const CP = 'flujo:contrapartes:v4';
-const GR = 'flujo:grupos:v1';
+const CP = 'flujo:contrapartes:v5';
+const GR = 'flujo:grupos:v2';
 /** Datos de prueba que siempre aparecen, aunque el navegador ya tenga su propia lista guardada */
 function conPrueba<T>(lista: T[], base: T[], clave: (x: T) => string, dePrueba: string[]): T[] {
   for (const k of dePrueba) if (!lista.some((x) => clave(x) === k)) lista.push(structuredClone(base.find((x) => clave(x) === k)!));
@@ -21,5 +21,5 @@ export const cargarContrapartes = () => conPrueba(cargar<Contraparte[]>(CP, cont
 export const guardarContrapartes = (l: Contraparte[]) => localStorage.setItem(CP, JSON.stringify(l));
 export const cargarGrupos = () => conPrueba(cargar<Grupo[]>(GR, gruposDirectorio), gruposDirectorio, (g) => g.nombre, ['GRUPO DE PRUEBA']);
 export const guardarGrupos = (l: Grupo[]) => localStorage.setItem(GR, JSON.stringify(l));
-export const cargarClientes = () => conPrueba(cargar<Cliente[]>('flujo:clientes:v1', clientesDirectorio), clientesDirectorio, (c) => c.codigo, ['CLI-09001']);
-export const guardarClientes = (l: Cliente[]) => localStorage.setItem('flujo:clientes:v1', JSON.stringify(l));
+export const cargarClientes = () => conPrueba(cargar<Cliente[]>('flujo:clientes:v2', clientesDirectorio), clientesDirectorio, (c) => c.codigo, ['CLI-09001']);
+export const guardarClientes = (l: Cliente[]) => localStorage.setItem('flujo:clientes:v2', JSON.stringify(l));

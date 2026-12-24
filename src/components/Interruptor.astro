@@ -1,0 +1,13 @@
+---
+/**
+ * Interruptor de vidrio (referencia ONOFF): va justo después de su <input type="checkbox" class="sr-only">.
+ * Los estilos están en global.css (.onoff). `chico` para tablas, filtros y listas.
+ */
+interface Props {
+  chico?: boolean | undefined;
+  class?: string | undefined;
+}
+const { chico = false, class: extra } = Astro.props;
+---
+
+<span class:list={['onoff', chico && 'onoff-sm', extra]} aria-hidden="true"><span class="onoff-i"></span><span class="onoff-o"></span><span class="onoff-bola"></span></span>

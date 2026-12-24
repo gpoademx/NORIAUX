@@ -8,12 +8,13 @@
  * Cambia la forma: los correos se agrupan por tema y dicen a quién le llegan; el de límite de depósito avisa si en
  * Límites de depósito no hay porcentajes para avisar; "Guardar" se activa con un cambio.
  */
+import Interruptor from '../../components/Interruptor.astro';
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/configuracion/Pestanas.astro';
-import { tarjeta, ancho, botonPrimario, interruptor } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario } from '../../components/directorio/estilos';
 
 const grupos = [
   {
@@ -63,7 +64,7 @@ const grupos = [
                       {g.correos.map((c) => (
                         <label class="relative flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3.5 py-3 transition hover:border-line-strong has-checked:border-brand/40 has-checked:bg-brand-tint">
                           <input type="checkbox" name={c.clave} class="peer sr-only" />
-                          <span class:list={[interruptor, 'mt-0.5']} />
+                          <Interruptor chico class="mt-0.5" />
                           <span class="min-w-0 flex-1">
                             <span class="block text-[0.8125rem] font-semibold text-fg">{c.nombre}</span>
                             <span class="block text-xs leading-relaxed text-fg-2">{c.texto}</span>
@@ -94,6 +95,7 @@ const grupos = [
 </Layout>
 
 <script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
   import { q, qa } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
   import { leerCorreos, guardarCorreos, leerConfigLimites, type Correo } from '../../lib/configuracion';
@@ -128,4 +130,6 @@ const grupos = [
     avisar('Se guardaron las preferencias de correo.');
   });
   render();
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
 </script>

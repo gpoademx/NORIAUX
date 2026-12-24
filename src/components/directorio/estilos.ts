@@ -16,9 +16,6 @@ export const campoBusqueda =
   'h-10 w-full appearance-none rounded-lg border border-line bg-panel pr-10 pl-9 text-sm text-fg scheme-dark outline-none transition placeholder:text-muted/80 hover:border-line-strong focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/20';
 export const botonBarra =
   'inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition select-none hover:border-line-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
-/** Interruptor (checkbox con class="peer sr-only" justo antes) */
-export const interruptor =
-  "relative h-4 w-7 shrink-0 rounded-full bg-line-strong transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-3 after:rounded-full after:bg-white after:shadow after:transition-transform after:content-[''] peer-checked:bg-brand peer-checked:after:translate-x-3 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-ring"
 export const conteo = 'ml-1.5 text-muted text-[0.6875rem] font-semibold tabular-nums';
 export const drawer =
   'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-[opacity,translate,scale,display,overlay] transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';

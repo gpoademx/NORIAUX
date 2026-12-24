@@ -1,6 +1,6 @@
 ---
 /**
- * Directorio · Editar empresa / Nueva empresa (en NORIA: Empresas → Editar). Página con 6 pestañas (Socios, como en el cliente):
+ * Directorio · Editar empresa / Nueva empresa (en NORIA: Empresas → Editar). Página con 5 pestañas, como en NORIA (no lleva Socios):
  * - Datos generales: "Llenar con la Constancia de Situación Fiscal"; razón social (obligatoria), RFC, teléfono,
  *   correo, dirección fiscal, ciudad, estado, código postal, representante legal, régimen fiscal, giro, grupo
  *   empresarial y tipo de empresa (obligatorio).
@@ -14,18 +14,19 @@
  * Cambia la forma: los datos van en dos tarjetas para no desplazar; las cuentas se eligen en una lista a la izquierda
  * y se editan a la derecha (en NORIA van todas una debajo de otra); los destinos se eligen sólo cuando aplica.
  */
+import Ayuda from '../../components/Ayuda.astro';
+import Interruptor from '../../components/Interruptor.astro';
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import { fieldClass, labelClass } from '../../components/field';
-import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, cerrar, errorCampo, interruptor, grupoSegmentos, segmento } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, cerrar, errorCampo } from '../../components/directorio/estilos';
 import { bancosSpei } from '../../data/bancos';
 import { tiposEmpresa } from '../../data/contrapartes';
 
 const pestanas = [
   { id: 'datos', label: 'Datos generales', icono: 'building' as const },
-  { id: 'socios', label: 'Socios', icono: 'briefcase' as const },
   { id: 'traslados', label: 'Traslados', icono: 'arrows' as const },
   { id: 'cuentas', label: 'Cuentas bancarias', icono: 'card' as const },
   { id: 'comisiones', label: 'Comisiones y cargos', icono: 'percent' as const },
@@ -173,28 +174,6 @@ const opcion =
           </div>
         </section>
 
-        <!-- ============ Socios ============ -->
-        <section data-panel="socios" hidden class="mx-auto flex max-w-3xl flex-col gap-3">
-          <div class="flex flex-wrap items-start gap-3">
-            <div class="min-w-0 flex-1">
-              <h2 class={cabeza}>Socios</h2>
-              <p class={sub}>Socios de esta empresa. Se dan de alta aquí.</p>
-            </div>
-            <button type="button" data-nuevo-socio class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="plus" size={15} />Nuevo socio</button>
-          </div>
-          <div data-socio-form hidden class:list={[tarjeta, 'grid gap-3 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end']}>
-            <label class={labelClass}><span>Nombre del socio <span aria-hidden="true" class="text-danger-fg">*</span></span><input data-socio-nombre autocomplete="off" class:list={[fieldClass, 'uppercase']} /></label>
-            <label class={labelClass}><span>RFC</span><input data-socio-rfc maxlength="13" autocomplete="off" class:list={[fieldClass, 'font-mono uppercase']} /></label>
-            <div class="flex gap-2"><button type="button" data-socio-cancelar class={botonSecundario}>Cancelar</button><button type="button" data-socio-agregar class={botonPrimario}>Agregar</button></div>
-            <p data-socio-error hidden class:list={[errorCampo, 'sm:col-span-3']}></p>
-          </div>
-          <ul data-socios class="m-0 flex list-none flex-col gap-2 p-0 empty:hidden"></ul>
-          <div data-socios-vacio class={vacio}>
-            <Icon name="user" size={22} class="text-muted" />
-            <p data-socios-vacio-txt class="m-0 text-sm text-fg-2"></p>
-          </div>
-        </section>
-
         <!-- ============ Traslados ============ -->
         <section data-panel="traslados" hidden class="mx-auto flex max-w-5xl flex-col gap-3 escritorio:h-full">
           <div class="shrink-0">
@@ -213,21 +192,23 @@ const opcion =
             </label>
           </fieldset>
           <p data-tr-aviso hidden class="m-0 shrink-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg">Elige al menos una intermediaria; si no, esta empresa no podrá trasladar a ninguna.</p>
-          <div class="grid gap-3 sm:grid-cols-2 escritorio:min-h-0 escritorio:flex-1">
-            <div class:list={[tarjeta, 'flex min-h-60 flex-col overflow-hidden escritorio:min-h-0']}>
-              <div class="shrink-0 border-b border-line-soft p-3">
-                <p class="m-0 mb-2 text-xs font-semibold text-fg">Intermediarias del grupo <span data-tr-grupo class="font-normal text-muted"></span></p>
+          <!-- Solo con "Sólo las seleccionadas": se arrastran (o se tocan) las intermediarias al esquema -->
+          <div data-tr-editor hidden class="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] escritorio:min-h-0 escritorio:flex-1">
+            <div data-soltar="lista" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+              <div class="shrink-0 pb-2">
+                <p class="m-0 text-xs font-semibold text-fg">Intermediarias del grupo <span data-tr-grupo class="font-normal text-muted"></span></p>
+                <p class="m-0 mt-0.5 mb-2 text-[0.6875rem] text-muted">Arrástrala al esquema o tócala para agregarla.</p>
                 <label class="relative block">
                   <span class="sr-only">Buscar intermediaria</span>
                   <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
                   <input type="search" data-buscar-tr autocomplete="off" placeholder="Buscar intermediaria…" class={campoBusqueda} />
                 </label>
               </div>
-              <ul data-tr-lista class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+              <ul data-tr-lista class="m-0 -mx-2.5 flex-1 list-none overflow-y-auto overscroll-contain"></ul>
             </div>
-            <div class:list={[tarjeta, 'flex min-h-60 flex-col overflow-hidden border-brand/40 escritorio:min-h-0']}>
-              <p class="m-0 flex shrink-0 items-center justify-between border-b border-line-soft bg-brand-tint px-3 py-2.5 text-xs font-semibold text-brand-soft">Destinos autorizados <span data-tr-n class="rounded-full bg-brand/20 px-1.5 tabular-nums"></span></p>
-              <ul data-tr-elegidas class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
+            <div data-soltar="diagrama" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+              <p class="m-0 flex shrink-0 items-center gap-2 text-xs font-semibold text-fg">Esquema de traslados <span data-tr-n class="rounded-full bg-brand/15 px-1.5 text-brand-soft tabular-nums"></span></p>
+              <div data-tr-diagrama class="flex-1 overflow-auto overscroll-contain py-4"></div>
             </div>
           </div>
         </section>
@@ -245,37 +226,47 @@ const opcion =
         </section>
 
         <!-- ============ Comisiones y cargos ============ -->
-        <section data-panel="comisiones" hidden class="grid gap-3 escritorio:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
-          <div class:list={[tarjeta, 'flex flex-col gap-3 p-5 escritorio:min-h-0']}>
-            <div class="shrink-0">
-              <h2 class={cabeza}>Comisionistas de la empresa</h2>
-              <p class={sub}>La comisión que se cobra sigue siendo la de la orden. El cobro de uso aplica si la relación tiene porcentaje positivo; su fuente se define en cada orden.</p>
-            </div>
-            <div data-solo-edicion class="relative shrink-0">
-              <label class="relative block">
-                <span class="sr-only">Agregar comisionista</span>
-                <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
-                <input type="search" data-buscar-com autocomplete="off" placeholder="Agregar comisionista: escribe su nombre…" class={campoBusqueda} />
-              </label>
-              <ul data-com-sugerencias hidden class="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-64 list-none overflow-y-auto rounded-lg border border-line-strong bg-panel p-1 shadow-2xl shadow-black/50"></ul>
-            </div>
-            <ul data-com-lista class="m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0 escritorio:min-h-0 escritorio:flex-1"></ul>
-          </div>
-          <div class:list={[tarjeta, 'flex flex-col gap-4 self-start p-5']}>
+        <section data-panel="comisiones" hidden class="flex flex-col gap-5 escritorio:h-full">
+          <!-- Ajustes de la empresa: primero, a lo ancho -->
+          <div class:list={[tarjeta, 'grid shrink-0 gap-4 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-center']}>
             <div>
               <h2 class={cabeza}>Ajustes de la empresa</h2>
               <p class={sub}>Lo que esta empresa cobra al pasar el dinero. Se guarda con el botón <strong class="font-semibold text-fg-2">Guardar</strong> del encabezado.</p>
             </div>
-            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-              <legend class="mb-2 text-[0.8125rem] font-semibold text-fg">Comisión de paso en traslados</legend>
-              <div class="flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p-3.5">
-                <label class="relative flex cursor-pointer items-center gap-2.5 text-[0.8125rem] text-fg">
-                  <input type="checkbox" name="bloquearComisionTraslado" class="peer sr-only" /><span class={interruptor}></span>
-                  <span>Bloquear comisiones de traslado: <strong data-si-no class="font-semibold"></strong></span>
-                </label>
-                <p class="m-0 text-xs leading-relaxed text-warn-fg">Cuando esté activo, esta empresa no se queda con la comisión de paso al mandar fondos a otra empresa.</p>
+            <label class="flex cursor-pointer items-center gap-4 rounded-xl border border-warn/30 bg-warn/5 px-4 py-2.5">
+              <input type="checkbox" name="bloquearComisionTraslado" class="sr-only" />
+              <Interruptor />
+              <span class="min-w-0">
+                <span class="block text-[0.6875rem] font-medium text-muted">Comisión de paso en traslados</span>
+                <span class="flex items-center gap-1 text-[0.8125rem] font-semibold text-fg">Bloquear comisiones de traslado: <strong data-si-no class="font-semibold"></strong><Ayuda etiqueta="Qué hace bloquear comisiones de traslado" texto="Cuando esté activo, esta empresa no se queda con la comisión de paso al mandar fondos a otra empresa." /></span>
+              </span>
+            </label>
+          </div>
+          <div class="flex flex-col gap-3 escritorio:min-h-0 escritorio:flex-1">
+            <div class="shrink-0">
+              <h2 class={cabeza}>Comisionistas de la empresa</h2>
+              <p class={sub}>La comisión que se cobra sigue siendo la de la orden. El cobro de uso aplica si la relación tiene porcentaje positivo; su fuente se define en cada orden.</p>
+            </div>
+            <!-- Se arrastran (o se tocan) los comisionistas al esquema; ahí se captura su porcentaje -->
+            <div data-com-editor class="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:in-data-[rol=ejecutivo]:grid-cols-1 escritorio:min-h-0 escritorio:flex-1">
+              <div data-solo-edicion data-soltar="lista" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+                <div class="shrink-0 pb-2">
+                  <p class="m-0 text-xs font-semibold text-fg">Comisionistas</p>
+                  <p class="m-0 mt-0.5 mb-2 text-[0.6875rem] text-muted">Arrástralo al esquema o tócalo para agregarlo.</p>
+                  <label class="relative block">
+                    <span class="sr-only">Buscar comisionista</span>
+                    <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                    <input type="search" data-buscar-com autocomplete="off" placeholder="Buscar comisionista…" class={campoBusqueda} />
+                  </label>
+                </div>
+                <ul data-com-libres class="m-0 -mx-2.5 flex-1 list-none overflow-y-auto overscroll-contain"></ul>
               </div>
-            </fieldset>
+              <div data-soltar="diagrama" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+                <p class="m-0 flex shrink-0 items-center gap-2 text-xs font-semibold text-fg">Esquema de comisiones <span data-com-n class="rounded-full bg-brand/15 px-1.5 text-brand-soft tabular-nums"></span></p>
+                <p data-com-vacio class="m-0 mt-0.5 text-[0.6875rem] text-muted">Sin relación configurada. La orden usará la comisión del grupo.</p>
+                <div data-com-diagrama class="flex-1 overflow-auto overscroll-contain py-4"></div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -385,15 +376,14 @@ const opcion =
     </dialog>
 
     <!-- Plantillas de clase para el selector Activa / Inactiva que se arma en el script -->
-    <span data-plantilla-seg hidden class:list={[grupoSegmentos, 'h-8']}></span>
-    <span data-plantilla-op hidden class:list={[segmento, 'has-checked:first:text-ok-fg has-checked:last:text-danger-fg']}></span>
     <Aviso />
   </AppShell>
 </Layout>
 
 <script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
   import { q, qa } from '../../lib/ui';
-  import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, formatoClabe, digitos, copiar, soloConsulta, type Cuenta } from '../../lib/directorio';
+  import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, soloConsulta } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
 
   // El ejecutivo ve esta pantalla en solo consulta (los admins y aprobadores la editan)
@@ -402,10 +392,14 @@ const opcion =
   import { salir, avisarGuardado } from '../../lib/drawerPagina';
   import { esc } from '../../lib/listaTesoreria';
   import { cargarContrapartes, guardarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
+  import { diagramaFlujo, diagramaTraslados } from '../../lib/diagramaTraslados';
+  import { arrastrarYSoltar, agarre } from '../../lib/arrastrar';
+  import { editorCuentas } from '../../lib/editorCuentas';
   import { conTransacciones, type Contraparte, type TipoEmpresa } from '../../data/contrapartes';
 
   // ---------- Empresa: nueva o la de ?codigo= ----------
   const params = new URLSearchParams(location.search);
+  const desdeFicha = params.get('desde') === 'ficha';
   let todas = cargarContrapartes();
   const grupos = cargarGrupos();
   const original = todas.find((c) => c.codigo === params.get('codigo') && c.tipo === 'empresa');
@@ -417,13 +411,12 @@ const opcion =
   let base = '';
   let saliendo = false;
   /** Cuentas agregadas en esta sesión (sólo esas se pueden quitar) */
-  const nuevas = new Set<string>();
   const leerDatos = () => {
     const d = {} as Record<(typeof textos)[number], string>;
     for (const n of textos) d[n] = campo(n).value.trim();
     return { ...d, bloquear: campo('bloquearComisionTraslado').checked };
   };
-  const foto = () => JSON.stringify({ ...leerDatos(), c: emp.cuentas, t: emp.trasladosA ?? null, k: emp.comisionistasEmpresa, d: emp.documentos, s: emp.socios });
+  const foto = () => JSON.stringify({ ...leerDatos(), c: emp.cuentas, t: emp.trasladosA ?? null, k: emp.comisionistasEmpresa, d: emp.documentos });
 
   // Grupos activos (y el de la empresa aunque esté inactivo)
   const selGrupo = q<HTMLSelectElement>('[data-grupos]');
@@ -436,7 +429,8 @@ const opcion =
     q('[data-titulo]').textContent = guardada() ? (puedeAdministrar() ? 'Editar empresa' : emp.nombre) : 'Nueva empresa';
     q('[data-subtitulo]').textContent = guardada() ? `${emp.nombre} · ${emp.codigo} · Actualiza la información de la empresa.` : 'Ingresa los datos de la nueva empresa.';
     q('[data-unificar]').hidden = !guardada();
-    q<HTMLAnchorElement>('[data-volver]').href = guardada() ? `/directorio/empresa?codigo=${emp.codigo}` : '/directorio/empresas';
+    // Si se llegó desde la ficha de la empresa, al volver se abre otra vez su ficha
+    q<HTMLAnchorElement>('[data-volver]').href = !guardada() ? '/directorio/empresas' : desdeFicha ? `/directorio/empresas?ver=${encodeURIComponent(emp.codigo)}` : `/directorio/empresa?codigo=${emp.codigo}`;
     document.title = `${guardada() ? emp.nombre : 'Nueva empresa'} · Directorio · NORIA`;
   }
 
@@ -452,7 +446,6 @@ const opcion =
     q('[data-sucio]').textContent = hay ? 'Hay cambios sin guardar.' : guardada() ? 'Sin cambios.' : '';
     q('[data-si-no]').textContent = campo('bloquearComisionTraslado').checked ? 'Sí' : 'No';
     q('[data-n="traslados"]').textContent = emp.trasladosA ? String(emp.trasladosA.length) : 'Todas';
-    q('[data-n="socios"]').textContent = String(emp.socios?.length ?? 0);
     q('[data-n="cuentas"]').textContent = String(emp.cuentas.length);
     q('[data-n="comisiones"]').textContent = emp.comisionistasEmpresa?.length ? String(emp.comisionistasEmpresa.length) : '';
     q('[data-n="documentos"]').textContent = String(emp.documentos?.length ?? 0);
@@ -468,7 +461,7 @@ const opcion =
   q('[data-volver]').addEventListener('click', async (e) => {
     e.preventDefault();
     const href = (e.currentTarget as HTMLAnchorElement).href;
-    if (sucio() && !(await confirmar({ titulo: 'Salir sin guardar', mensaje: 'Tienes cambios sin guardar en esta empresa. Si sales, se pierden.', aceptar: 'Salir sin guardar' }))) return;
+    if (sucio() && !(await confirmar({ titulo: '¿Salir sin guardar?', mensaje: 'Tienes cambios sin guardar en esta empresa. Si sales, se pierden.', aceptar: 'Salir sin guardar', cancelar: 'Seguir editando', tono: 'salir' }))) return;
     saliendo = true;
     salir(href);
   });
@@ -518,26 +511,46 @@ const opcion =
   const buscarTr = q<HTMLInputElement>('[data-buscar-tr]');
   const intermediarias = () => todas.filter((c) => c.tipo === 'empresa' && c.activo && c.tipoEmpresa === 'Intermediaria' && c.codigo !== emp.codigo && (!campo('grupo').value || c.grupo === campo('grupo').value));
   const nombreDe = (codigo: string) => todas.find((c) => c.codigo === codigo)?.nombre ?? codigo;
-  function renderTraslados() {
+  function renderTraslados(nuevo?: string) {
     const sel = emp.trasladosA;
     for (const r of qa<HTMLInputElement>('input[name="trasladoModo"]')) r.checked = r.value === (sel ? 'seleccionadas' : 'todas');
+    // "Cualquier intermediaria del grupo": no hay nada más que configurar
+    q('[data-tr-editor]').hidden = !sel;
     q('[data-tr-grupo]').textContent = campo('grupo').value ? `· ${campo('grupo').value}` : '· todos los grupos';
     const t = buscarTr.value.trim();
+    const edita = puedeAdministrar();
     const libres = intermediarias().filter((c) => !sel?.includes(c.codigo) && (!t || coincide(t, [c.nombre, c.rfc])));
     q('[data-tr-lista]').innerHTML = libres.length
-      ? libres.map((c) => `<li><button type="button" data-autorizar="${c.codigo}" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-tinte/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1 truncate text-xs text-fg">${esc(c.nombre)}</span><span aria-hidden="true" class="text-base leading-none text-muted">+</span></button></li>`).join('')
+      ? libres
+          .map(
+            (c) =>
+              `<li ${edita ? `draggable="true" data-arrastrar="${c.codigo}" data-desde="lista"` : ''} class="${edita ? 'cursor-grab active:cursor-grabbing' : ''}"><button type="button" data-autorizar="${c.codigo}" class="flex w-full cursor-[inherit] items-center gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-tinte/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring">${agarre}<span class="min-w-0 flex-1 truncate text-xs text-fg">${esc(c.nombre)}</span><span aria-hidden="true" class="text-base leading-none text-muted">+</span></button></li>`,
+          )
+          .join('')
       : `<li class="px-3 py-8 text-center text-xs text-muted">${t ? `Ninguna intermediaria coincide con “${esc(t)}”.` : 'No hay más intermediarias en el grupo.'}</li>`;
-    q('[data-tr-n]').textContent = sel ? String(sel.length) : 'Todas';
-    q('[data-tr-elegidas]').innerHTML = !sel
-      ? `<li class="px-3 py-8 text-center text-xs text-muted">Puede trasladar a cualquier intermediaria del grupo.<br />Toca una de la izquierda para acotar.</li>`
-      : sel.length
-        ? sel.map((cod) => `<li class="flex items-center gap-2 rounded-lg px-2.5 py-2"><span class="min-w-0 flex-1 truncate text-xs text-fg">${esc(nombreDe(cod))}</span><button type="button" data-quitar-tr="${cod}" aria-label="Quitar ${esc(nombreDe(cod))}" class="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`).join('')
-        : '<li class="px-3 py-8 text-center text-xs text-muted">Ningún destino autorizado.</li>';
+    q('[data-tr-n]').textContent = String(sel?.length ?? 0);
+    q('[data-tr-diagrama]').innerHTML = diagramaTraslados(
+      campo('nombre').value.trim() || emp.nombre || 'Esta empresa',
+      (sel ?? []).map((codigo) => ({ codigo, nombre: nombreDe(codigo) })),
+      { editable: edita, nuevo },
+    );
     q('[data-tr-aviso]').hidden = !(sel && !sel.length);
     q('[data-err="traslados"]').hidden = !(sel && !sel.length);
   }
-  buscarTr.addEventListener('input', renderTraslados);
-  campo('grupo').addEventListener('change', renderTraslados);
+  const autorizar = (codigo: string) => {
+    if (!puedeAdministrar() || emp.trasladosA?.includes(codigo)) return;
+    emp.trasladosA = [...(emp.trasladosA ?? []), codigo];
+    renderTraslados(codigo);
+    sucio();
+  };
+  const quitarTraslado = (codigo: string) => {
+    if (!puedeAdministrar()) return;
+    emp.trasladosA = (emp.trasladosA ?? []).filter((c) => c !== codigo);
+    renderTraslados();
+    sucio();
+  };
+  buscarTr.addEventListener('input', () => renderTraslados());
+  campo('grupo').addEventListener('change', () => renderTraslados());
   for (const r of qa<HTMLInputElement>('input[name="trasladoModo"]'))
     r.addEventListener('change', () => {
       emp.trasladosA = r.value === 'todas' ? undefined : (emp.trasladosA ?? []);
@@ -546,272 +559,115 @@ const opcion =
     });
   q('[data-tr-lista]').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-autorizar]');
-    if (!b) return;
-    emp.trasladosA = [...(emp.trasladosA ?? []), b.dataset.autorizar!];
-    renderTraslados();
-    sucio();
+    if (b) autorizar(b.dataset.autorizar!);
   });
-  q('[data-tr-elegidas]').addEventListener('click', (e) => {
+  q('[data-tr-diagrama]').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-tr]');
-    if (!b) return;
-    emp.trasladosA = (emp.trasladosA ?? []).filter((c) => c !== b.dataset.quitarTr);
-    renderTraslados();
-    sucio();
+    if (b) quitarTraslado(b.dataset.quitarTr!);
   });
 
-  // ---------- Cuentas bancarias ----------
-  let elegida = 0;
-  const nombreCuenta = (c: Cuenta, i: number) => c.alias || `Cuenta ${i + 1}`;
-  const numero = (v?: number) => (v == null ? '' : String(v));
-  const dinero = (n: number) => `$${n.toLocaleString('es-MX', { maximumFractionDigits: 2 })}`;
-  function renderCuentas() {
-    renderLista();
-    renderEditorCuenta();
-  }
-  function renderLista() {
-    const l = emp.cuentas;
-    elegida = Math.min(elegida, Math.max(0, l.length - 1));
-    q('[data-cuentas]').innerHTML = l.length
-      ? l
-          .map((c, i) => {
-            const lim = c.limites && Object.values(c.limites).some((v) => v != null);
-            return `<li><button type="button" data-elegir="${i}" aria-current="${i === elegida}" class="flex w-full cursor-pointer flex-col gap-0.5 rounded-lg border border-transparent px-3 py-2 text-left transition hover:bg-tinte/[0.03] aria-[current=true]:border-brand/50 aria-[current=true]:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
-              <span class="flex items-center gap-2"><span class="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-fg">${esc(nombreCuenta(c, i))}</span><span class="text-[0.6875rem] font-semibold ${c.activa === false ? 'text-muted' : 'text-ok-fg'}">${c.activa === false ? 'Inactiva' : 'Activa'}</span></span>
-              <span class="flex items-center gap-2 text-[0.6875rem] text-muted"><span class="truncate">${esc(c.banco)} · ····${c.clabe.slice(-4)}</span><span class="rounded bg-tinte/[0.06] px-1">${c.moneda ?? 'MXN'}</span>${lim ? '<span class="text-warn-fg">Con límites</span>' : ''}${c.alias ? '' : '<span class="text-warn-fg">Sin alias</span>'}</span></button></li>`;
-          })
-          .join('')
-      : '<li class="px-3 py-10 text-center text-xs text-muted">No hay cuentas bancarias registradas.</li>';
-  }
-  const entrada = 'h-10 w-full rounded-lg border border-line bg-field px-3 text-sm text-fg outline-none transition placeholder:text-muted/80 hover:border-line-strong focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/20';
-  function renderEditorCuenta() {
-    const ed = q('[data-cuenta-editor]');
-    const c = emp.cuentas[elegida];
-    if (!c) {
-      ed.innerHTML = `<div class="m-auto flex flex-col items-center gap-3 py-10 text-center"><p class="m-0 text-sm text-fg-2">No hay cuentas bancarias registradas.</p><button type="button" data-agregar-cuenta class="${q('[data-agregar-cuenta]').className}">+ Agregar primera cuenta</button></div>`;
-      return;
-    }
-    const l = c.limites ?? {};
-    const it = c.internacional ?? {};
-    const aviso = l.operacion && l.mensual && l.mensual < l.operacion ? 'El límite mensual es menor que el límite por operación.' : l.mensual && l.anual && l.anual < l.mensual ? 'El límite anual es menor que el límite mensual.' : '';
-    ed.innerHTML = `
-      <div class="flex flex-wrap items-center gap-3">
-        <h2 class="m-0 min-w-0 flex-1 truncate text-[0.9375rem] font-semibold text-fg">${esc(nombreCuenta(c, elegida))} <span class="text-xs font-normal text-muted">Cuenta ${elegida + 1}</span></h2>
-        <span class="${q('[data-plantilla-seg]').className}">
-          <label class="${q('[data-plantilla-op]').className}"><input type="radio" name="cuentaActiva" value="1" ${c.activa !== false ? 'checked' : ''} class="sr-only" />Activa</label>
-          <label class="${q('[data-plantilla-op]').className}"><input type="radio" name="cuentaActiva" value="0" ${c.activa === false ? 'checked' : ''} class="sr-only" />Inactiva</label>
-        </span>
-        ${nuevas.has(c.clabe) ? `<button type="button" data-quitar-cuenta class="cursor-pointer rounded-md px-2 py-1 text-xs text-danger-fg hover:bg-danger/10">Quitar</button>` : ''}
-      </div>
-      <div class="grid gap-3.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>Banco</span><input data-c="banco" list="bancos-empresa" value="${esc(c.banco)}" class="${entrada}" /><span class="text-[0.6875rem] font-normal text-muted">El banco elegido se conserva para esta cuenta; no modifica el catálogo de bancos.</span></label>
-        <div class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>Moneda</span><span class="inline-flex h-10 items-center rounded-lg border border-ok/30 bg-ok/10 px-3 text-xs font-bold text-ok-fg">${c.moneda ?? 'MXN'}</span></div>
-      </div>
-      <div class="flex items-center gap-2 rounded-lg border border-line bg-well px-3 py-2"><span class="text-xs text-muted">CLABE</span><span class="flex-1 font-mono text-[0.8125rem] text-fg">${formatoClabe(c.clabe)}</span><button type="button" data-copiar-clabe class="cursor-pointer rounded px-1.5 text-xs font-semibold text-brand-soft hover:underline">Copiar</button></div>
-      <label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>Alias</span><input data-c="alias" value="${esc(c.alias ?? '')}" placeholder="${esc(c.banco)} ${c.moneda ?? 'MXN'}" autocomplete="off" class="${entrada}" />
-        <span class="text-[0.6875rem] font-normal ${c.alias ? 'text-muted' : 'text-warn-fg'}">${c.alias ? 'Con esto se identifica la cuenta al dispersar.' : 'Sin alias: al dispersar se listará con el nombre de la empresa.'}</span></label>
-      <details class="group/i rounded-lg border border-line" ${Object.values(it).some(Boolean) ? 'open' : ''}>
-        <summary class="cursor-pointer list-none px-3 py-2.5 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden"><span class="inline-block transition group-open/i:rotate-90">▸</span> Datos bancarios internacionales</summary>
-        <div class="grid gap-3 border-t border-line-soft p-3 sm:grid-cols-2">
-          ${[['swift', 'SWIFT / BIC'], ['aba', 'ABA / Routing'], ['iban', 'IBAN'], ['bancoIntermediario', 'Banco intermediario']].map(([k, t]) => `<label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>${t}</span><input data-i="${k}" value="${esc((it as Record<string, string | undefined>)[k] ?? '')}" autocomplete="off" class="${entrada} font-mono uppercase" /></label>`).join('')}
-        </div>
-      </details>
-      <fieldset class="m-0 flex flex-col gap-3 border-0 border-t border-line-soft p-0 pt-4">
-        <legend class="contents"><span class="flex items-center gap-2 text-[0.8125rem] font-semibold text-fg"><span class="text-warn">◆</span>Límites de ingresos <span class="text-xs font-normal text-muted">(opcional)</span></span></legend>
-        <div class="grid gap-3 sm:grid-cols-3">
-          ${[['operacion', 'Límite por operación', 'Ej. 500000', 'Máximo por depósito'], ['mensual', 'Límite mensual acumulado', 'Ej. 2000000', 'Acumulado en el mes'], ['anual', 'Límite anual acumulado', 'Ej. 24000000', 'Acumulado en el año']]
-            .map(([k, t, ph, h]) => {
-              const v = (l as Record<string, number | undefined>)[k];
-              return `<label class="flex flex-col gap-1.5 text-xs font-medium text-fg-2"><span>${t}</span><span class="relative"><span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">$</span><input data-l="${k}" type="number" min="0" step="1000" inputmode="decimal" value="${numero(v)}" placeholder="${ph}" class="${entrada} pl-6 tabular-nums" /></span><span class="text-[0.6875rem] font-normal text-muted">${v ? `${h}: ${dinero(v)}` : h}</span></label>`;
-            })
-            .join('')}
-        </div>
-        <p data-aviso-limites class="m-0 text-xs text-warn-fg" ${aviso ? '' : 'hidden'}>${aviso}</p>
-      </fieldset>`;
-  }
-  q('[data-cuentas]').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-elegir]');
-    if (!b) return;
-    elegida = Number(b.dataset.elegir);
-    renderCuentas();
-  });
-  const editor = q('[data-cuenta-editor]');
-  editor.addEventListener('change', (e) => {
-    const t = e.target as HTMLInputElement;
-    const c = emp.cuentas[elegida];
-    if (t.name === 'cuentaActiva') c.activa = t.value === '1' ? undefined : false;
-    else if (t.dataset.c === 'banco') c.banco = t.value.trim() || c.banco;
-    else return;
-    renderCuentas();
-    sucio();
-  });
-  editor.addEventListener('input', (e) => {
-    const t = e.target as HTMLInputElement;
-    const c = emp.cuentas[elegida];
-    if (t.dataset.c === 'alias') c.alias = t.value.trim() || undefined;
-    else if (t.dataset.i) c.internacional = { ...c.internacional, [t.dataset.i]: t.value.trim().toUpperCase() || undefined };
-    else if (t.dataset.l) {
-      const v = t.value === '' ? undefined : Math.max(0, Number(t.value));
-      c.limites = { ...c.limites, [t.dataset.l]: v };
-      const l = c.limites;
-      const aviso = l.operacion && l.mensual && l.mensual < l.operacion ? 'El límite mensual es menor que el límite por operación.' : l.mensual && l.anual && l.anual < l.mensual ? 'El límite anual es menor que el límite mensual.' : '';
-      const p = q('[data-aviso-limites]', editor);
-      p.textContent = aviso;
-      p.hidden = !aviso;
-    } else return;
-    sucio();
-  });
-  editor.addEventListener('focusout', (e) => {
-    // Al salir del alias o de un límite se refresca la lista (nombre, "Con límites")
-    const t = e.target as HTMLElement;
-    if (t.dataset.c === 'alias' || t.dataset.l) renderLista();
-  });
-  editor.addEventListener('click', async (e) => {
-    const t = e.target as HTMLElement;
-    if (t.closest('[data-copiar-clabe]')) copiar(emp.cuentas[elegida].clabe, 'CLABE');
-    if (t.closest('[data-agregar-cuenta]')) abrirCuenta();
-    if (t.closest('[data-quitar-cuenta]')) {
-      const c = emp.cuentas[elegida];
-      nuevas.delete(c.clabe);
-      emp.cuentas.splice(elegida, 1);
-      renderCuentas();
-      sucio();
-    }
-  });
-  const dlgCuenta = q<HTMLDialogElement>('[data-dlg-cuenta]');
-  const formCuenta = q<HTMLFormElement>('[data-form-cuenta]');
-  const campoC = (n: string) => formCuenta.elements.namedItem(n) as HTMLInputElement;
-  cerrables(dlgCuenta);
-  function abrirCuenta() {
-    formCuenta.reset();
-    for (const p of qa('[data-ce]', formCuenta)) p.hidden = true;
-    dlgCuenta.showModal();
-    campoC('clabe').focus();
-  }
-  q('[data-agregar-cuenta]').addEventListener('click', abrirCuenta);
-  formCuenta.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const clabe = digitos(campoC('clabe').value);
-    const banco = campoC('banco').value.trim();
-    const errores: Record<string, string> = {};
-    if (clabe.length !== 18) errores.clabe = 'La CLABE debe tener 18 dígitos.';
-    else if (emp.cuentas.some((c) => c.clabe === clabe)) errores.clabe = 'Esa CLABE ya está registrada en esta empresa.';
-    else {
+  // Arrastrar y soltar: de la lista al esquema agrega; del esquema a la lista quita
+  arrastrarYSoltar({ raiz: q('[data-tr-editor]'), puede: puedeAdministrar, agregar: autorizar, quitar: quitarTraslado });
+
+  // ---------- Cuentas bancarias (lib/editorCuentas, igual que en proveedores) ----------
+  const cuentasUI = editorCuentas({
+    cuentas: () => emp.cuentas,
+    bancos: 'bancos-empresa',
+    dueno: 'la empresa',
+    deOtro: (clabe) => {
       const otra = todas.find((c) => c.codigo !== emp.codigo && c.cuentas.some((x) => x.clabe === clabe));
-      if (otra) errores.clabe = `Esa CLABE ya es de ${otra.nombre} (${otra.codigo}).`;
-    }
-    if (!banco) errores.banco = 'Escribe el banco.';
-    for (const p of qa<HTMLElement>('[data-ce]', formCuenta)) {
-      p.hidden = !errores[p.dataset.ce!];
-      p.textContent = errores[p.dataset.ce!] ?? '';
-    }
-    const primero = Object.keys(errores)[0];
-    if (primero) return campoC(primero).focus();
-    emp.cuentas.push({ banco: banco.toUpperCase(), clabe, moneda: campoC('moneda').value as 'MXN' | 'USD', alias: campoC('alias').value.trim() || undefined });
-    nuevas.add(clabe);
-    elegida = emp.cuentas.length - 1;
-    dlgCuenta.close();
-    renderCuentas();
-    sucio();
+      return otra ? `${otra.nombre} (${otra.codigo})` : undefined;
+    },
+    alCambiar: () => sucio(),
   });
-
-  // ---------- Socios ----------
-  function renderSocios() {
-    const l = emp.socios ?? [];
-    q<HTMLButtonElement>('[data-nuevo-socio]').disabled = !guardada();
-    q('[data-socios]').innerHTML = l
-      .map((s) => `<li class="flex items-center gap-3 rounded-lg border border-line bg-panel px-3.5 py-2.5"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-chip text-[0.6875rem] font-bold text-fg-2">${esc(s.nombre.split(' ').slice(0, 2).map((x) => x[0]).join(''))}</span><span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(s.nombre)}</span><span class="block font-mono text-[0.6875rem] text-muted">${esc(s.rfc || 'Sin RFC')}</span></span><button type="button" data-quitar-socio="${s.id}" aria-label="Quitar ${esc(s.nombre)}" class="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`)
-      .join('');
-    q('[data-socios-vacio]').hidden = l.length > 0;
-    q('[data-socios-vacio-txt]').textContent = !guardada() ? 'Guarda la empresa para dar de alta sus socios.' : puedeAdministrar() ? 'Aún no tiene socios. Da de alta el primero con “Nuevo socio”.' : 'Aún no tiene socios.';
-  }
-  const socioForm = q('[data-socio-form]');
-  q('[data-nuevo-socio]').addEventListener('click', () => {
-    socioForm.hidden = false;
-    q<HTMLInputElement>('[data-socio-nombre]').focus();
-  });
-  q('[data-socio-cancelar]').addEventListener('click', () => (socioForm.hidden = true));
-  q('[data-socio-agregar]').addEventListener('click', () => {
-    const nombre = q<HTMLInputElement>('[data-socio-nombre]').value.trim().toUpperCase();
-    const rfc = q<HTMLInputElement>('[data-socio-rfc]').value.trim().toUpperCase();
-    const err = q('[data-socio-error]');
-    err.textContent = !nombre ? 'Escribe el nombre del socio.' : rfc && !RFC_VALIDO.test(rfc) ? 'El RFC no tiene un formato válido.' : (emp.socios ?? []).some((s) => normalizar(s.nombre) === normalizar(nombre)) ? 'Ese socio ya está dado de alta.' : '';
-    err.hidden = !err.textContent;
-    if (!err.hidden) return;
-    emp.socios = [...(emp.socios ?? []), { id: `s${Date.now()}`, nombre, rfc: rfc || undefined }];
-    q<HTMLInputElement>('[data-socio-nombre]').value = '';
-    q<HTMLInputElement>('[data-socio-rfc]').value = '';
-    socioForm.hidden = true;
-    renderSocios();
-    sucio();
-  });
-  q('[data-socios]').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-socio]');
-    if (!b) return;
-    emp.socios = (emp.socios ?? []).filter((s) => s.id !== b.dataset.quitarSocio);
-    renderSocios();
-    sucio();
-  });
+  const renderCuentas = () => cuentasUI.render();
 
   // ---------- Comisionistas ----------
   const comisionistas = todas.filter((c) => c.tipo === 'comisionista' && c.activo);
   const buscarCom = q<HTMLInputElement>('[data-buscar-com]');
-  const sugerencias = q('[data-com-sugerencias]');
-  function renderComisionistas() {
+  const nombreCom = (codigo: string) => comisionistas.find((x) => x.codigo === codigo)?.nombre ?? codigo;
+  function renderComisionistas(nuevo?: string) {
     const l = emp.comisionistasEmpresa ?? [];
-    q('[data-com-lista]').innerHTML = l.length
-      ? l
-          .map((v) => {
-            const c = comisionistas.find((x) => x.codigo === v.codigo);
-            return `<li class="flex items-center gap-2.5 rounded-lg border border-line bg-well px-3 py-2"><span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-medium text-fg">${esc(c?.nombre ?? v.codigo)}</span><span class="block text-[0.6875rem] ${v.comision ? 'text-muted' : 'text-warn-fg'}">${v.comision ? 'Cobra comisión de uso en las órdenes' : 'Sin porcentaje: no cobra uso'}</span></span>
-              <span class="relative w-24"><input data-comision="${v.codigo}" type="number" min="0" max="100" step="0.01" value="${v.comision ?? ''}" placeholder="0" aria-label="Porcentaje de ${esc(c?.nombre ?? '')}" class="h-9 w-full rounded-md border border-line bg-field pr-6 pl-2 text-right text-xs text-fg tabular-nums" /><span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[0.6875rem] text-muted">%</span></span>
-              <button type="button" data-quitar-com="${v.codigo}" aria-label="Quitar ${esc(c?.nombre ?? '')}" class="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger-fg">×</button></li>`;
-          })
-          .join('')
-      : '<li class="rounded-lg border border-dashed border-line-strong px-4 py-8 text-center text-xs text-fg-2">Sin relación configurada. La orden usará la comisión del grupo.</li>';
-  }
-  function renderSugerencias() {
+    const edita = puedeAdministrar();
+    const ya = new Set(l.map((v) => v.codigo));
     const t = buscarCom.value.trim();
-    const ya = new Set((emp.comisionistasEmpresa ?? []).map((v) => v.codigo));
-    const l = t ? comisionistas.filter((c) => !ya.has(c.codigo) && coincide(t, [c.nombre, c.rfc])).slice(0, 30) : [];
-    sugerencias.hidden = !t;
-    sugerencias.innerHTML = l.length
-      ? l.map((c) => `<li><button type="button" data-agregar-com="${c.codigo}" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-fg hover:bg-tinte/[0.05] focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1 truncate">${esc(c.nombre)}</span><span class="font-semibold text-brand-soft">Agregar</span></button></li>`).join('')
-      : `<li class="px-3 py-4 text-center text-xs text-muted">Ningún comisionista coincide con “${esc(t)}”.</li>`;
+    const libres = comisionistas.filter((c) => !ya.has(c.codigo) && (!t || coincide(t, [c.nombre, c.rfc])));
+    q('[data-com-libres]').innerHTML = libres.length
+      ? libres
+          .map(
+            (c) =>
+              `<li ${edita ? `draggable="true" data-arrastrar="${c.codigo}" data-desde="lista"` : ''} class="${edita ? 'cursor-grab active:cursor-grabbing' : ''}"><button type="button" data-agregar-com="${c.codigo}" class="flex w-full cursor-[inherit] items-center gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-tinte/[0.04] focus-visible:outline-2 focus-visible:outline-brand-ring">${agarre}<span class="min-w-0 flex-1 truncate text-xs text-fg">${esc(c.nombre)}</span><span aria-hidden="true" class="text-base leading-none text-muted">+</span></button></li>`,
+          )
+          .join('')
+      : `<li class="px-3 py-8 text-center text-xs text-muted">${t ? `Ningún comisionista coincide con “${esc(t)}”.` : 'Ya están todos en el esquema.'}</li>`;
+    q('[data-com-n]').textContent = String(l.length);
+    q('[data-com-vacio]').hidden = l.length > 0;
+    const pct = (codigo: string) => l.find((v) => v.codigo === codigo)?.comision;
+    q('[data-com-diagrama]').innerHTML = diagramaFlujo(
+      campo('nombre').value.trim() || emp.nombre || 'Esta empresa',
+      l.map((v) => ({ codigo: v.codigo, nombre: nombreCom(v.codigo) })),
+      {
+        editable: edita,
+        nuevo,
+        quitar: 'quitar-com',
+        etiqueta: 'Comisionistas de la empresa',
+        vacio: { editable: 'Suelta aquí a los comisionistas de esta empresa', consulta: 'Sin comisionistas' },
+        // Su porcentaje, en la misma pastilla; sin porcentaje no cobra uso
+        extra: (d) => {
+          const v = pct(d.codigo);
+          return edita
+            ? `<span class="relative w-20 shrink-0" title="${v ? 'Cobra comisión de uso en las órdenes' : 'Sin porcentaje: no cobra uso'}"><input data-comision="${d.codigo}" type="number" min="0" max="100" step="0.01" value="${v ?? ''}" placeholder="0" aria-label="Porcentaje de ${esc(d.nombre)}" class="h-8 w-full rounded-full border bg-field pr-6 pl-2.5 text-right text-xs text-fg tabular-nums outline-none focus:border-brand-ring ${v ? 'border-line' : 'border-warn/50'}" /><span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[0.6875rem] text-muted">%</span></span>`
+            : `<span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${v ? 'bg-brand/15 text-brand-soft' : 'bg-warn/10 text-warn-fg'}" title="${v ? 'Cobra comisión de uso en las órdenes' : 'Sin porcentaje: no cobra uso'}">${v ? `${v}%` : 'Sin %'}</span>`;
+        },
+      },
+    );
   }
-  buscarCom.addEventListener('input', renderSugerencias);
+  const agregarCom = (codigo: string) => {
+    if (!puedeAdministrar() || (emp.comisionistasEmpresa ?? []).some((v) => v.codigo === codigo)) return;
+    emp.comisionistasEmpresa = [...(emp.comisionistasEmpresa ?? []), { codigo }];
+    renderComisionistas(codigo);
+    sucio();
+    q<HTMLInputElement>(`[data-comision="${codigo}"]`).focus();
+  };
+  const quitarCom = (codigo: string) => {
+    if (!puedeAdministrar()) return;
+    emp.comisionistasEmpresa = (emp.comisionistasEmpresa ?? []).filter((v) => v.codigo !== codigo);
+    renderComisionistas();
+    sucio();
+  };
+  buscarCom.addEventListener('input', () => renderComisionistas());
   buscarCom.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       buscarCom.value = '';
-      renderSugerencias();
+      renderComisionistas();
     }
   });
-  sugerencias.addEventListener('click', (e) => {
+  q('[data-com-libres]').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-agregar-com]');
-    if (!b) return;
-    emp.comisionistasEmpresa = [...(emp.comisionistasEmpresa ?? []), { codigo: b.dataset.agregarCom! }];
-    buscarCom.value = '';
-    renderSugerencias();
-    renderComisionistas();
-    sucio();
-    q<HTMLInputElement>(`[data-comision="${b.dataset.agregarCom}"]`).focus();
+    if (b) agregarCom(b.dataset.agregarCom!);
   });
-  q('[data-com-lista]').addEventListener('input', (e) => {
+  const esquemaCom = q('[data-com-diagrama]');
+  esquemaCom.addEventListener('input', (e) => {
     const i = e.target as HTMLInputElement;
     const v = (emp.comisionistasEmpresa ?? []).find((x) => x.codigo === i.dataset.comision);
     if (!v) return;
     v.comision = i.value === '' ? undefined : Math.min(100, Math.max(0, Number(i.value)));
     sucio();
   });
-  q('[data-com-lista]').addEventListener('focusout', (e) => {
-    if ((e.target as HTMLElement).dataset.comision) renderComisionistas();
+  // Al salir del porcentaje solo cambia su tono (sin volver a pintar, para que Tab pase al siguiente)
+  esquemaCom.addEventListener('focusout', (e) => {
+    const i = e.target as HTMLInputElement;
+    if (!i.dataset.comision) return;
+    const con = Number(i.value) > 0;
+    i.classList.toggle('border-line', con);
+    i.classList.toggle('border-warn/50', !con);
+    i.parentElement!.title = con ? 'Cobra comisión de uso en las órdenes' : 'Sin porcentaje: no cobra uso';
   });
-  q('[data-com-lista]').addEventListener('click', (e) => {
+  esquemaCom.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-com]');
-    if (!b) return;
-    emp.comisionistasEmpresa = (emp.comisionistasEmpresa ?? []).filter((v) => v.codigo !== b.dataset.quitarCom);
-    renderComisionistas();
-    sucio();
+    if (b) quitarCom(b.dataset.quitarCom!);
   });
+  arrastrarYSoltar({ raiz: q('[data-com-editor]'), puede: puedeAdministrar, agregar: agregarCom, quitar: quitarCom });
 
   // ---------- Documentos (sólo sus datos) ----------
   const peso = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
@@ -992,7 +848,7 @@ const opcion =
     guardarContrapartes(todas);
     avisarGuardado();
     emp = structuredClone(emp);
-    nuevas.clear();
+    cuentasUI.guardadas();
     history.replaceState(null, '', `/directorio/empresa-editar?codigo=${emp.codigo}${location.hash}`);
     pintarTodo();
     avisar(mensaje ?? (nueva ? `${emp.nombre} se creó como ${emp.codigo}.` : 'Cambios guardados.'));
@@ -1001,7 +857,6 @@ const opcion =
 
   function pintarTodo() {
     pintarDatos();
-    renderSocios();
     renderTraslados();
     renderCuentas();
     renderComisionistas();
@@ -1019,8 +874,7 @@ const opcion =
   }
   const hash = location.hash.slice(1);
   if (hash && document.querySelector(`[data-panel="${hash}"]`)) irA(hash);
-  addEventListener('beforeunload', (e) => {
-    if (!saliendo && foto() !== base) e.preventDefault();
-  });
+  // Salir por el menú u otro enlace también pregunta; recargar o cerrar la pestaña usa el aviso del navegador
+  avisoAlSalir({ hayCambios: () => !saliendo && foto() !== base, mensaje: 'Tienes cambios sin guardar en esta empresa. Si sales, se pierden.' });
 </script>
 

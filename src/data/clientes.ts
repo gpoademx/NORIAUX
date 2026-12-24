@@ -77,6 +77,7 @@ export const clientesDirectorio: Cliente[] = [
     nombre: 'CONFORT TOTAL',
     rfc: 'MYS170826WW0',
     activo: true,
+    comisionistas: [{ codigo: 'COM-00110', comision: 0.5 }],
     contacto: { nombre: 'Regina Campos', email: 'pagos@confortotal.mx', telefono: '81 8765 4321' },
     cuentas: [
       { banco: 'Banorte', clabe: '072580728633736856' },
@@ -91,6 +92,7 @@ export const clientesDirectorio: Cliente[] = [
     nombre: 'A.C. PLUMA NORESTE',
     rfc: 'LPY0904234P5',
     activo: true,
+    comisionistas: [{ codigo: 'COM-00110' }],
     contacto: { nombre: 'Gustavo Leyva', email: 'tesoreria@plumanoreste.org', telefono: '81 2233 4455' },
     cuentas: [{ banco: 'BBVA', clabe: '012580928959268800' }],
     ingresoMaximoMensual: 400000,

@@ -10,13 +10,14 @@
  * sin llave; "Guardar" se activa con un cambio.
  * Seguridad: la llave completa nunca se guarda en el navegador; solo sus últimos 4 caracteres.
  */
+import Interruptor from '../../components/Interruptor.astro';
 import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/configuracion/Pestanas.astro';
 import { fieldClass } from '../../components/field';
-import { tarjeta, ancho, botonPrimario, errorCampo, interruptor } from '../../components/directorio/estilos';
+import { tarjeta, ancho, botonPrimario, errorCampo } from '../../components/directorio/estilos';
 
 const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-40';
 ---
@@ -37,7 +38,7 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
             </div>
           </div>
           <label class="relative flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3.5 py-3 transition hover:border-line-strong has-checked:border-brand/40 has-checked:bg-brand-tint">
-            <input type="checkbox" name="encendido" class="peer sr-only" /><span class:list={[interruptor, 'mt-0.5']}></span>
+            <input type="checkbox" name="encendido" class="peer sr-only" /><Interruptor class="mt-0.5" />
             <span><span class="block text-[0.8125rem] font-semibold text-fg">Encender el asistente</span><span class="block text-xs text-fg-2">Necesita además una llave válida.</span></span>
           </label>
           <div class="grid gap-3 sm:grid-cols-2">
@@ -98,6 +99,7 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
 </Layout>
 
 <script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
   import { q, qa } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
@@ -207,4 +209,6 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
 
   pintarCampos();
   render();
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
 </script>

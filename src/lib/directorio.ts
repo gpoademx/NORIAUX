@@ -31,7 +31,8 @@ export const digitos = (s: string) => s.replace(/\D/g, '');
 /** RFC de empresa (12) o persona física (13). */
 export const RFC_VALIDO = /^[A-ZÑ&]{3,4}\d{6}[A-Z\d]{3}$/;
 export const PARECE_RFC = /^[A-ZÑ&]{3,4}\d{6}[A-Z\d]{0,3}$/i;
-export const formatoClabe = (c: string) => c.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4');
+/** CLABE en grupos de 4, como en NORIA: 0145 8065 5101 4689 07 */
+export const formatoClabe = (c: string) => c.replace(/\s/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
 
 /** Crear, editar, desactivar y eliminar: solo aprobación y admins (el rol está en <html data-rol>, ver Layout). */
 export const puedeAdministrar = () => document.documentElement.dataset.rol !== 'ejecutivo';
