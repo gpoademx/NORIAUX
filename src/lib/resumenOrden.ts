@@ -6,7 +6,7 @@
 import { gruposDirectorio, contrapartesDirectorio } from '../data/contrapartes';
 import { colorEstrategia } from '../data/inicio';
 import { ordenesReporte, textoEntrega, type OrdenReporte, type EstatusReporte } from '../data/reportes';
-import { comisionDe, comisionComisionistas, comisionTotal, loadOrden, retornoCliente, saldoNeto, toNum, totalDeposito, type NodoTraslado, type Orden } from './orden';
+import { comisionDe, comisionComisionistas, comisionFactura, comisionTotal, loadOrden, retornoCliente, saldoNeto, toNum, totalDeposito, type NodoTraslado, type Orden } from './orden';
 
 export const cent = (n: number) => Math.round(n * 100) / 100;
 export const grupoPct = (g: string) => gruposDirectorio.find((x) => x.nombre.toLowerCase() === g.toLowerCase())?.comision ?? 1.5;
@@ -43,7 +43,7 @@ export interface Resumen {
   totales: { total: number; subtotal: number; comGlobal: number; comEmpresa: number; comComisionistas: number; retorno: number };
   ingresos: { tipo: string; detalle: string; fecha: string; monto: number }[];
   estrategias: { clave: string; nombre: string; detalle: string; monto: number }[];
-  comisionistas: { nombre: string; monto: number }[];
+  comisionistas: { nombre: string; detalle?: string; monto: number }[];
   recorrido: { de: string; a: string; comision: number; neto: number }[];
   dispersiones: { tipo: string; detalle: string; monto: number }[];
   reparto: [string, number][];
@@ -120,6 +120,7 @@ export function deProceso(o: Orden, ejecutivo: string): Resumen {
   const recorrido = (['receptora', 'intermediaria', 'pagadora'] as NodoTraslado[]).flatMap((n) => {
     const tr = t[n];
     if (!tr?.done || tr.omitido) return [];
+    if (tr.empresa === de && !tr.comisionPct) return []; // la receptora es la misma empresa de origen: no hubo traslado
     const r = { de, a: tr.empresa, comision: cent((tr.monto * tr.comisionPct) / 100), neto: cent(saldoNeto(tr)) };
     de = tr.empresa;
     return [r];
@@ -143,13 +144,17 @@ export function deProceso(o: Orden, ejecutivo: string): Resumen {
     origen: o.origenEmpresa ? { tipo: o.origenTipo ?? 'Empresa', empresa: o.origenEmpresa, cuenta: o.origenCuenta } : undefined,
     totales: { total, subtotal: cent(total / 1.16), comGlobal, comEmpresa, comComisionistas, retorno },
     ingresos: o.ingresos.map((i) => ({ tipo: i.tipoCorto, detalle: [i.banco, i.referencia].filter(Boolean).join(' · '), fecha: i.fecha, monto: i.monto })),
-    estrategias: o.estrategias.map((e) => ({
+    estrategias: [
+      ...(o.facturaInicial
+        ? [{ clave: 'factura', nombre: 'Factura inicial', detalle: o.facturaInicial.cobra === 'iva' ? 'IVA del depósito' : `${o.facturaInicial.pct}% sobre ${o.facturaInicial.base.toLowerCase()}`, monto: cent(comisionFactura(o.facturaInicial, total)) }]
+        : []),
+      ...o.estrategias.map((e) => ({
       clave: e.k,
       nombre: e.varianteLabel ? `${e.label} · ${e.varianteLabel}` : e.label,
       detalle: `${e.empresa} · ${e.pct}% sobre ${e.base.toLowerCase()}`,
       monto: cent(comisionDe(e, total)),
-    })),
-    comisionistas: o.comisionistas.map((c) => ({ nombre: c.nombre, monto: cent(comisionDe(c, total)) })),
+    }))],
+    comisionistas: o.comisionistas.map((c) => ({ nombre: c.nombre, detalle: `${c.estrategia} · ${c.residual ? 'residual del retorno, por definir' : `${c.pct}% sobre ${c.base.toLowerCase()}`}`, monto: cent(comisionDe(c, total)) })),
     recorrido,
     dispersiones,
     reparto: [

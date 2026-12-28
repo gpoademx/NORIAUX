@@ -185,6 +185,16 @@ export const efectivosEjemplo: Efectivo[] = [
 ];
 
 export const mxn = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+/** Monto con su moneda cuando no son pesos: "$1,000.00 USD" */
+export const conMoneda = (n: number, moneda: string) => `${mxn(n)}${moneda === 'MXN' ? '' : ` ${moneda}`}`;
+/** Suma sin mezclar monedas: "$1,000.00" o "$1,000.00 + $50.00 USD" */
+export function sumaPorMoneda<T extends { moneda: string }>(lista: T[], monto: (x: T) => number) {
+  const total = new Map<string, number>();
+  for (const x of lista) total.set(x.moneda, (total.get(x.moneda) ?? 0) + monto(x));
+  const otras = [...total].filter(([m, n]) => m !== 'MXN' && n);
+  const pesos = total.get('MXN') ?? 0;
+  return [...(pesos || !otras.length ? [mxn(pesos)] : []), ...otras.map(([m, n]) => conMoneda(n, m))].join(' + ');
+}
 const aFecha = (iso: string) => new Date(iso.includes('T') ? iso : `${iso}T12:00:00`);
 export const fechaCorta = (iso: string) =>
   aFecha(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');

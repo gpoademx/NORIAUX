@@ -261,6 +261,11 @@ body {
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
   }
+  /* Cajas que solo se desplazan hacia abajo: nunca hacia los lados (el tinte de los renglones sale un poco de ellas) */
+  [class*='overflow-y-auto']:not([class*='overflow-x-auto'], [class*='overflow-auto']) {
+    overflow-x: clip;
+    overflow-clip-margin: 0.5rem;
+  }
   :is(h1, h2, h3) {
     letter-spacing: -0.012em;
     text-wrap: balance;
@@ -896,6 +901,10 @@ table.tabla-apilable[data-apilada] {
   width: 100%;
   min-width: 0 !important;
 }
+/* Apilada ocupa justo el ancho de su caja: nada que desplazar hacia los lados */
+table.tabla-apilable[data-apilada] {
+  overflow-x: clip;
+}
 table.tabla-apilable[data-apilada] thead {
   position: absolute;
   width: 1px;
@@ -944,9 +953,34 @@ table.tabla-apilable[data-apilada] :is(td, th)[data-label]:not([data-label='']):
   font-weight: 500;
   text-align: left;
 }
-/* El valor cede espacio (se recorta con "…") para que la etiqueta siempre se lea completa. */
+/* Encabezado de un grupo de filas (día, sección): ocupa todo el ancho de la tarjetita. */
+table.tabla-apilable[data-apilada] .fila-grupo {
+  position: static;
+  grid-column: 1 / -1;
+  margin: -0.625rem -1rem;
+}
+/* Celda con título y detalle: todo el ancho y a la izquierda, sin repetir su encabezado. */
+table.tabla-apilable[data-apilada] td.celda-larga:not(.hidden) {
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  text-align: left !important;
+}
+table.tabla-apilable[data-apilada] td.celda-larga::before {
+  display: none;
+}
+/* El valor cede espacio y baja de renglón, para que se lean completos la etiqueta y el nombre. */
 table.tabla-apilable[data-apilada] :is(td, th[scope='row']):not(.hidden) > * {
   min-width: 0;
+}
+table.tabla-apilable[data-apilada] td .truncate {
+  overflow: visible;
+  white-space: normal;
+}
+/* Sobran al apilar: la flecha de "ver" (toda la tarjetita abre) y las celdas vacías del total */
+table.tabla-apilable[data-apilada] :is(td.no-apilar, tfoot td:empty) {
+  display: none !important;
 }
 
 /* Pantalla cargada dentro de un drawer (src/lib/drawerPagina.ts): sin menú principal y con el fondo del drawer */
@@ -1056,3 +1090,34 @@ html[data-tema='dia'] .onoff {
   box-shadow: inset 0 1px 2px rgb(15 30 60 / 0.1), inset 0 0 0 1px var(--color-line-strong);
 }
 html[data-tema='dia'] .onoff-bola { box-shadow: 0 1px 3px rgb(15 30 60 / 0.3); }
+
+/* Flecha de los desplegables con el estilo de la app (les quitamos la del navegador). Los que ya traen su ícono al
+   lado (SelectField) no la llevan. */
+select.appearance-none:not(:has(+ svg)) {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f8cab' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem;
+}
+
+/* ---------- Cajas a las que les falta poquito para caber (lib/sinScroll.ts) ----------
+   Se aprietan sus espacios y renglones, en tres niveles, en lugar de mostrar un scroll de unos pixeles. */
+[data-apretar='1'] {
+  --spacing: 0.235rem;
+  --leading-relaxed: 1.55;
+  line-height: 1.42;
+}
+[data-apretar='2'] {
+  --spacing: 0.22rem;
+  --leading-relaxed: 1.48;
+  line-height: 1.36;
+}
+[data-apretar='3'] {
+  --spacing: 0.205rem;
+  --leading-relaxed: 1.4;
+  line-height: 1.3;
+}
+[data-midiendo] :is(*, ::before, ::after) {
+  transition: none !important;
+}

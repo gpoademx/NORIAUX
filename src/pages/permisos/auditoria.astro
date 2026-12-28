@@ -29,7 +29,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
             <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
             <input type="search" data-buscar autocomplete="off" placeholder="Buscar acción, usuario, detalle…" class={campoBusqueda} />
           </label>
-          <fieldset class="m-0 flex border-0 p-0">
+          <fieldset data-libre class="m-0 flex border-0 p-0">
             <legend class="sr-only">Categoría</legend>
             <span class={grupoSegmentos}>
               <label class={segmento}><input type="radio" name="categoria" value="" checked class="sr-only" />Todas<span data-cuenta="" class={conteo}></span></label>
@@ -60,6 +60,9 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
               </thead>
               <tbody data-filas></tbody>
             </table>
+            <div data-mas-caja hidden class="flex justify-center border-t border-line-soft px-4 py-3">
+              <button type="button" data-mas class="min-h-9 cursor-pointer rounded-lg border border-line-strong px-4 text-xs font-semibold text-fg transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring"></button>
+            </div>
             <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
               <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
               <p data-vacio-texto class="m-0 max-w-md text-sm text-fg-2"></p>
@@ -110,6 +113,14 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
       .join('<span aria-hidden="true" class="text-line-strong">·</span>');
   }
 
+  // Se pintan por partes: con cientos de entradas, en celular la página se hacía interminable
+  const PASO = 40;
+  let tope = PASO;
+  const diaDe = (e: EntradaAuditoria) => fechaDe(new Date(e.fecha));
+  const desdeElInicio = () => {
+    tope = PASO;
+    render();
+  };
   function render() {
     const t = buscar.value.trim();
     const base = lista.filter((e) => !t || coincide(t, [e.accion, e.objetivo, e.detalle, e.por, categorias[e.categoria].nombre]));
@@ -120,33 +131,40 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
     q('[data-limpiar]').hidden = !t && !c;
     let html = '';
     let actual = '';
-    for (const e of visibles) {
-      const d = e.fecha.slice(0, 10);
+    for (const e of visibles.slice(0, tope)) {
+      const d = diaDe(e);
       if (d !== actual) {
         actual = d;
-        const n = visibles.filter((x) => x.fecha.startsWith(d)).length;
-        html += `<tr><th colspan="5" class="sticky top-[2.3rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-semibold text-fg-2 first-letter:uppercase">${dia(d)} <span class="font-normal text-muted">· ${n} ${n === 1 ? 'entrada' : 'entradas'}</span></th></tr>`;
+        const n = visibles.filter((x) => diaDe(x) === d).length;
+        html += `<tr><th colspan="5" class="fila-grupo sticky top-[2.3rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-semibold text-fg-2 first-letter:uppercase">${dia(d)} <span class="font-normal text-muted">· ${n} ${n === 1 ? 'entrada' : 'entradas'}</span></th></tr>`;
       }
       const cat = categorias[e.categoria];
       html += `<tr class="border-b border-line-soft align-top transition-colors hover:bg-tinte/[0.02]">
         <td class="px-3 py-2.5 text-xs whitespace-nowrap text-fg-2 tabular-nums">${hora(e.fecha)}</td>
         <td class="px-3 py-2.5"><span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${cat.chip}"><span class="size-1.5 rounded-full bg-current"></span>${cat.nombre}</span></td>
-        <td class="px-3 py-2.5"><span class="block font-medium text-fg">${esc(e.accion)}</span>${e.detalle ? `<span class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-2">${detalle(e.detalle)}</span>` : ''}</td>
+        <td class="celda-larga px-3 py-2.5"><span class="block font-medium text-fg">${esc(e.accion)}</span>${e.detalle ? `<span class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-2">${detalle(e.detalle)}</span>` : ''}</td>
         <td class="px-3 py-2.5"><span class="block truncate text-fg-2" title="${esc(e.objetivo)}">${esc(e.objetivo)}</span></td>
         <td class="px-3 py-2.5"><span class="block truncate text-fg-2">${esc(e.por)}</span></td>
       </tr>`;
     }
     q('[data-filas]').innerHTML = html;
+    const faltan = visibles.length - tope;
+    q('[data-mas-caja]').hidden = faltan <= 0;
+    q('[data-mas]').textContent = `Ver ${Math.min(PASO, faltan)} más (${faltan === 1 ? 'falta 1' : `faltan ${faltan}`})`;
     q('[data-vacio]').hidden = visibles.length > 0;
     q('[data-vacio-texto]').textContent = t ? `No hay entradas que coincidan con “${t}”.` : 'No hay entradas en esta categoría.';
   }
 
-  buscar.addEventListener('input', render);
-  for (const r of qa('input[name="categoria"]')) r.addEventListener('change', render);
+  buscar.addEventListener('input', desdeElInicio);
+  for (const r of qa('input[name="categoria"]')) r.addEventListener('change', desdeElInicio);
+  q('[data-mas]').addEventListener('click', () => {
+    tope += PASO;
+    render();
+  });
   q('[data-limpiar]').addEventListener('click', () => {
     buscar.value = '';
     q<HTMLInputElement>('input[name="categoria"][value=""]').checked = true;
-    render();
+    desdeElInicio();
   });
   document.addEventListener('flujo:auditoria-permisos', () => {
     cargar();

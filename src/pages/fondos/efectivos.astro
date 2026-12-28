@@ -112,7 +112,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
               <ul data-filas class="m-0 list-none divide-y divide-line-soft p-0"></ul>
             </div>
             <ul data-tarjetas hidden class="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3 p-3"></ul>
-            <div data-kanban hidden class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch"></div>
+            <div data-kanban hidden class="grid gap-3 p-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] escritorio:h-full escritorio:auto-rows-[minmax(0,1fr)]"></div>
             <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
               <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
               <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
@@ -134,8 +134,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
           </div>
           <button type="button" data-ne-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} /></button>
         </div>
-        <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_12rem] content-start gap-4 overflow-y-auto px-5 py-4">
-          <label class:list={[labelClass, 'col-span-2']}><span>Cliente <span class="text-danger">*</span></span>
+        <div class="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+          <label class:list={[labelClass, 'sm:col-span-2']}><span>Cliente <span class="text-danger">*</span></span>
             <input data-ne="cliente" list="ne-clientes" autocomplete="off" placeholder="Busca o selecciona un cliente" class={fieldClass} />
             <datalist id="ne-clientes"></datalist>
           </label>
@@ -151,7 +151,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
           <label class={labelClass}><span>Lugar de entrega</span>
             <input data-ne="lugar" placeholder="Ej. Oficina central" class={fieldClass} />
           </label>
-          <div class="col-span-2 flex flex-col gap-1.5 border-t border-line-soft pt-4">
+          <div class="flex flex-col gap-1.5 border-t sm:col-span-2 border-line-soft pt-4">
             <span class="text-xs font-medium text-fg-2">Comprobante de entrega <span class="text-danger">*</span></span>
             <button type="button" data-ne-subir class="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line-strong px-4 py-3 text-left transition hover:border-brand/60 hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-brand-ring">
               <Icon name="upload" size={18} class="shrink-0 text-muted" />
@@ -160,10 +160,10 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
             <span class="text-[0.6875rem] text-muted">Obligatorio para registrar el efectivo.</span>
           </div>
         </div>
-        <div class="flex items-center justify-end gap-2 border-t border-line-soft px-5 py-3.5">
-          <span data-ne-falta class="mr-auto text-xs text-muted"></span>
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft px-5 py-3.5 sm:flex-nowrap">
+          <span data-ne-falta role="status" class="mr-auto text-xs text-muted max-sm:basis-full"></span>
           <button type="button" data-ne-cerrar class="cursor-pointer rounded-lg px-3 py-2 text-[0.8125rem] font-medium text-fg-2 hover:bg-chip">Cancelar</button>
-          <button type="submit" data-ne-crear disabled class="inline-flex h-10 cursor-pointer items-center rounded-lg bg-amber-600 px-4 text-[0.8125rem] font-semibold text-white transition hover:bg-amber-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring disabled:cursor-not-allowed disabled:opacity-50">Crear efectivo</button>
+          <button type="submit" data-ne-crear disabled class:list={[botonPrimario, 'shrink-0 whitespace-nowrap']}>Crear efectivo</button>
         </div>
       </form>
     </dialog>
@@ -212,7 +212,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
               <button type="button" role="tab" id="tab-historial" data-tab="historial" aria-controls="panel-historial" aria-selected="false" class={pestanaDrawer}>
                 <Icon name="clock" size={15} />Línea de tiempo
               </button>
-              <span data-f-usos-cuenta class="ml-auto truncate pl-2 text-[0.6875rem] text-muted"></span>
+              <span data-f-usos-cuenta class="ml-auto truncate max-sm:hidden pl-2 text-[0.6875rem] text-muted"></span>
             </div>
             <div id="panel-detalle" role="tabpanel" aria-labelledby="tab-detalle" data-panel="detalle" class={drawerPanel}>
                             <ol data-f-usos class="m-0 flex list-none flex-col divide-y divide-line-soft rounded-xl border border-line bg-well p-0"></ol>
@@ -235,6 +235,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
 </Layout>
 
 <script>
+  import { nombreActual } from '../../lib/sesion';
   import { leerEfectivos, guardarEn, CLAVES } from '../../lib/almacen';
   import { cargarClientes } from '../../lib/directorioDatos';
   import { pedirArchivo } from '../../lib/listaTesoreria';
@@ -255,6 +256,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     avance,
     usosActivos,
     mxn,
+    conMoneda,
+    sumaPorMoneda,
     fechaCorta,
     fechaHora,
     type Efectivo,
@@ -328,9 +331,9 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       <span class="hidden text-xs text-fg-2 @4xl:block">${fechaCorta(e.fechaEntrega)}${vencido(e)}</span>
       <span class="hidden @4xl:block">${chipEstado(e)}<span class="mt-1 block text-[0.6875rem] text-muted">${act ? `${act} ${act === 1 ? 'solicitud activa' : 'solicitudes activas'}` : 'Sin pendientes'}</span></span>
       <span class="hidden @4xl:block">${barra(e)}<span class="mt-1 block text-[0.6875rem] text-muted tabular-nums">${Math.round(avance(e) * 100)}% entregado</span></span>
-      <span class="text-right"><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-sm font-semibold text-fg tabular-nums">${mxn(monto)}</span></span>
+      <span class="text-right"><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-sm font-semibold text-fg tabular-nums">${conMoneda(monto, e.moneda)}</span></span>
       <span aria-hidden="true" class="hidden text-muted @4xl:block"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="M9 6l6 6-6 6"/></svg></span>
-      <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chipEstado(e)}<span class="min-w-0 flex-1">${barra(e)}</span><span class="text-[0.6875rem] text-muted">${fechaCorta(e.fechaEntrega)}</span></span>
+      <span class="col-span-2 flex items-center gap-3 @4xl:hidden">${chipEstado(e)}<span class="min-w-0 flex-1">${barra(e)}</span><span class="text-[0.6875rem] ${diasVencido(e) ? 'text-danger-fg' : 'text-muted'}">${diasVencido(e) ? 'Venció ' : ''}${fechaCorta(e.fechaEntrega)}</span></span>
     </button>`;
     q('[data-ver]', li).setAttribute('aria-label', `Ver detalle de ${e.cliente}`);
     return li;
@@ -344,8 +347,8 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     const [etq, monto] = montoPrincipal(e);
     li.innerHTML = `<button type="button" data-ver class="flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring motion-reduce:hover:translate-y-0">
       <span class="flex items-center gap-3">${icono(e, 'size-10')}<span class="min-w-0 flex-1"><span class="line-clamp-2 text-sm leading-snug font-semibold text-fg">${esc(e.cliente)}</span><span class="block text-[0.6875rem] text-muted">${tipos[e.tipo].nombre}</span></span></span>
-      <span><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${mxn(monto)}</span></span>
-      <span>${barra(e)}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted tabular-nums"><span>${mxn(entregado(e))} entregado</span><span>${Math.round(avance(e) * 100)}%</span></span></span>
+      <span><span class="block text-[0.6875rem] text-muted">${etq}</span><span class="block text-xl font-semibold tracking-tight text-fg tabular-nums">${conMoneda(monto, e.moneda)}</span></span>
+      <span>${barra(e)}<span class="mt-1 flex justify-between text-[0.6875rem] text-muted tabular-nums"><span>${conMoneda(entregado(e), e.moneda)} entregado</span><span>${Math.round(avance(e) * 100)}%</span></span></span>
       <span class="flex flex-col gap-1 text-xs text-fg-2"><span class="truncate"><span class="text-muted">Entrega:</span> ${fechaCorta(e.fechaEntrega)}</span>${vencido(e)}<span class="truncate"><span class="text-muted">${e.tipo === 'entrega' ? 'Fuente' : 'Destino'}:</span> ${esc(org)}</span></span>
       <span class="mt-auto flex border-t border-line-soft pt-3">${chipEstado(e)}</span>
     </button>`;
@@ -358,7 +361,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       ...(Object.keys(estados) as EstadoEfectivo[]).map((k) => {
         const deEste = lista.filter((e) => estadoDe(e) === k);
         const col = document.createElement('section');
-        col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
+        col.className = 'flex min-w-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft escritorio:max-h-full escritorio:min-h-0';
         col.innerHTML = `<h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${estados[k].punto}"><span class="text-fg-2">${estados[k].plural}</span><span class="ml-auto rounded-full bg-tinte/5 px-2 font-normal text-muted tabular-nums">${deEste.length}</span></h3><ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>`;
         const ul = q('ul', col);
         if (!deEste.length) ul.innerHTML = '<li class="rounded-lg border border-dashed border-line-soft px-3 py-4 text-center text-xs text-muted">Nada por aquí</li>';
@@ -367,7 +370,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
           li.dataset.id = e.id;
           const [etq, monto] = montoPrincipal(e);
           li.innerHTML = `<button type="button" data-ver class="flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-line-soft bg-panel px-3 py-2.5 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring">
-            <span class="flex items-center gap-2.5">${icono(e, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${etq} ${mxn(monto)}</span></span></span>
+            <span class="flex items-center gap-2.5">${icono(e, 'size-8')}<span class="min-w-0 flex-1"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(e.cliente)}</span><span class="block truncate text-[0.6875rem] text-muted">${etq} ${conMoneda(monto, e.moneda)}</span></span></span>
             ${barra(e)}
             <span class="flex justify-between text-[0.6875rem] text-muted"><span>${tipos[e.tipo].nombre}</span><span>${fechaCorta(e.fechaEntrega)}</span></span>
           </button>`;
@@ -398,9 +401,9 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       .filter((e) => vista === 'kanban' || estado === 'todos' || estadoDe(e) === estado)
       .sort((a, b) => orden[estadoDe(a)] - orden[estadoDe(b)] || a.fechaEntrega.localeCompare(b.fechaEntrega));
 
-    q('[data-kpi="porEntregar"]').textContent = mxn(lista.filter((e) => e.tipo === 'entrega').reduce((a, e) => a + pendiente(e), 0));
-    q('[data-kpi="entregado"]').textContent = mxn(lista.reduce((a, e) => a + entregado(e), 0));
-    q('[data-kpi="disponible"]').textContent = mxn(lista.filter((e) => e.tipo === 'manual').reduce((a, e) => a + disponible(e), 0));
+    q('[data-kpi="porEntregar"]').textContent = sumaPorMoneda(lista.filter((e) => e.tipo === 'entrega'), pendiente);
+    q('[data-kpi="entregado"]').textContent = sumaPorMoneda(lista, entregado);
+    q('[data-kpi="disponible"]').textContent = sumaPorMoneda(lista.filter((e) => e.tipo === 'manual'), disponible);
     const venc = lista.filter((e) => diasVencido(e) > 0).length;
     q('[data-kpi="vencidos"]').textContent = `${venc} ${venc === 1 ? 'efectivo' : 'efectivos'}`;
     q('[data-kpi="vencidos"]').classList.toggle('text-danger-fg', venc > 0);
@@ -464,9 +467,12 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
   q('#ne-clientes').innerHTML = clientesActivos.map((n) => `<option value="${esc(n)}"></option>`).join('');
   let neArchivo: File | null = null;
   const neMonto = () => Number(ne('monto').value.replace(/[$,\s]/g, ''));
+  /** El nombre tal como está en el Directorio, aunque se escriba en minúsculas o sin acentos */
+  const llano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+  const neCliente = () => clientesActivos.find((n) => llano(n) === llano(ne('cliente').value));
   function validarNe() {
     const falta = [
-      !clientesActivos.includes(ne('cliente').value) && 'cliente',
+      !neCliente() && (ne('cliente').value.trim() ? 'elegir un cliente de la lista' : 'cliente'),
       !(neMonto() > 0) && 'monto',
       !ne('fecha').value && 'fecha de entrega',
       !neArchivo && 'comprobante',
@@ -503,7 +509,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     const e: Efectivo = {
       id: `EFE-${String(num).padStart(4, '0')}`,
       tipo: 'manual',
-      cliente: ne('cliente').value,
+      cliente: neCliente()!,
       moneda: ne('moneda').value as 'MXN' | 'USD',
       fechaEntrega: ne('fecha').value,
       lugar: ne('lugar').value.trim() || 'Sin especificar',
@@ -553,7 +559,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
   function tarjetaUso(e: Efectivo, u: Uso) {
     const li = document.createElement('li');
     const cerrado = u.estado === 'cerrado';
-    li.className = `flex items-center gap-3 px-3.5 py-2 ${cerrado ? 'opacity-75' : ''}`;
+    li.className = `flex items-center gap-3 px-3.5 py-2 max-sm:flex-wrap ${cerrado ? 'opacity-75' : ''}`;
     const n = pasos.findIndex((p) => p.clave === u.estado);
     const puntos = pasos
       .map((p, i) => {
@@ -568,9 +574,9 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       <span class="sr-only">${paso}.</span>
       <div class="min-w-0 flex-1">
         <p class="m-0 flex min-w-0 items-center gap-2 text-sm font-semibold whitespace-nowrap text-fg"><span class="tabular-nums">${mxn(u.monto)}</span><span class="text-xs font-normal text-muted">${e.moneda}</span></p>
-        <p data-meta class="m-0 mt-0.5 truncate text-[0.6875rem] text-muted"></p>
+        <p data-meta class="m-0 mt-0.5 line-clamp-2 break-words text-[0.6875rem] text-muted"></p>
       </div>
-      <div data-accion class="shrink-0"></div>`;
+      <div data-accion class="flex shrink-0 max-sm:basis-full max-sm:justify-end"></div>`;
     const meta = q('[data-meta]', li);
     meta.textContent = [`OC ${u.orden}`, u.solicito, fechaCorta(u.fecha), u.comprobante ?? (u.nota ? `“${u.nota}”` : '')].filter(Boolean).join(' · ');
     meta.title = meta.textContent;
@@ -605,13 +611,13 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
     dl.replaceChildren();
     const p = Math.round(avance(e) * 100);
     if (e.tipo === 'entrega') {
-      dl.className = 'm-0 grid grid-cols-3 gap-3';
+      dl.className = 'm-0 grid grid-cols-2 gap-3 sm:grid-cols-3';
       monto(dl, 'Monto a entregar', e.monto, 'text-fg', e.moneda);
       monto(dl, 'Entregado al cliente', entregado(e), 'text-ok-fg', 'con VoBo');
       monto(dl, 'Pendiente de entrega', pendiente(e), pendiente(e) ? 'text-warn-fg' : 'text-muted');
     } else {
       dl.className = 'm-0 grid grid-cols-2 gap-3 sm:grid-cols-3';
-      monto(dl, 'Original', e.monto);
+      monto(dl, 'Original', e.monto, 'text-fg', e.moneda);
       monto(dl, 'Reservado', reservado(e), 'text-warn-fg', 'en solicitudes activas');
       monto(dl, 'Disponible para solicitar', disponible(e), 'text-violet-fg');
       monto(dl, 'Entregado', entregado(e), 'text-ok-fg');
@@ -664,7 +670,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
   }
 
   // ---------- Línea de tiempo ----------
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   type Fase = 'hecha' | 'curso' | 'pendiente';
   const fases: Record<Fase, { texto: string; color: string; marca: string }> = {
     hecha: { texto: 'Completada', color: 'text-ok-fg', marca: 'bg-ok/15 text-ok-fg ring-ok/40' },
@@ -832,7 +838,7 @@ const encabezado = 'text-xs font-medium whitespace-nowrap text-muted';
       detalle: [
         ['Cliente', u.cliente],
         ['Orden', `OC ${u.orden}`],
-        ['Monto', mxn(u.monto)],
+        ['Monto', conMoneda(u.monto, e.moneda)],
         ['Comprobante', u.comprobante ?? '—'],
       ],
     });

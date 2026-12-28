@@ -92,6 +92,8 @@ const filtro = [fieldClass, 'h-9 text-[0.8125rem]'];
 </Layout>
 
 <script>
+  import { fechaISO } from '../../lib/exportar';
+  import { nombreActual } from '../../lib/sesion';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, cerrables, puedeAdministrar, copiar } from '../../lib/directorio';
@@ -100,7 +102,7 @@ const filtro = [fieldClass, 'h-9 text-[0.8125rem]'];
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
   import { estadosIngreso, type Ingreso, type EstadoIngreso } from '../../data/ingresos';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   const ingresos: Ingreso[] = leerIngresos();
   const guardar = () => guardarEn(CLAVES.ingresos, ingresos);
   const buscarIng = (id: string) => ingresos.find((i) => i.id === id)!;
@@ -158,7 +160,7 @@ const filtro = [fieldClass, 'h-9 text-[0.8125rem]'];
       <span class="flex justify-between text-[0.6875rem] text-muted"><span>${fechaCorta(i.fecha)}</span><span class="tabular-nums ${montoClase(i)}">${mxn(i.monto)}</span></span>`,
     kpis: () => {
       const por = ingresos.filter((i) => i.estado === 'porVerificar');
-      const mes = new Date().toISOString().slice(0, 7);
+      const mes = fechaISO().slice(0, 7);
       const viejo = por.reduce((m, i) => Math.max(m, dias(i)), 0);
       return {
         porVerificar: `<span class="${por.length ? 'text-warn-fg' : ''}">${por.length}</span>`,

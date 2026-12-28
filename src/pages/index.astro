@@ -123,7 +123,8 @@ const tonoEspera = (h: number) =>
                     </div>
                     <div class="col-span-2 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
                       <div class="flex gap-0.5" aria-hidden="true">
-                        {pasosNombre.map((_, i) => <span class:list={['h-1 flex-1 rounded-full', i < b.paso - 1 ? 'bg-brand' : i === b.paso - 1 ? 'bg-brand/40' : 'bg-line']} />)}
+                        {/* El ejecutivo tiene 5 pasos: Aprobación es solo de quien aprueba */}
+                        {pasosNombre.map((_, i) => <span class:list={['h-1 flex-1 rounded-full', i === 5 && 'in-data-[rol=ejecutivo]:hidden', i < b.paso - 1 ? 'bg-brand' : i === b.paso - 1 ? 'bg-brand/40' : 'bg-line']} />)}
                       </div>
                       <p class="m-0 mt-1 text-[0.6875rem] text-fg-2">Sigue: <strong class="font-semibold text-fg">Paso {b.paso} · {pasosNombre[b.paso - 1]}</strong></p>
                     </div>
@@ -322,10 +323,10 @@ const tonoEspera = (h: number) =>
 
 <script>
   import { q, qa, animar } from '../lib/ui';
-  import { loadOrden, saveOrden, ordenEjemplo, toNum, money, empezarOrden, type Orden } from '../lib/orden';
+  import { loadOrden, saveOrden, ordenDeLista, toNum, totalDeposito, money, empezarOrden, type Orden } from '../lib/orden';
   import { clientes } from '../data/orden';
   import { pasosNombre, pasosHref } from '../data/inicio';
-  import { primerNombre } from '../lib/sesion';
+  import { nombreVisible } from '../lib/perfil';
 
   const html = document.documentElement;
 
@@ -333,7 +334,7 @@ const tonoEspera = (h: number) =>
   const ahora = new Date();
   const h = ahora.getHours();
   q('[data-saludo]').textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
-  q('[data-primer-nombre]').textContent = primerNombre();
+  q('[data-primer-nombre]').textContent = nombreVisible().split(' ')[0];
   const hoy = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   q('[data-hoy]').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
 
@@ -463,14 +464,11 @@ const tonoEspera = (h: number) =>
   // Las órdenes de la lista son de ejemplo: se carga la orden de muestra con su número y cliente.
   for (const a of qa<HTMLAnchorElement>('[data-abrir-orden]')) {
     a.addEventListener('click', () => {
-      const { orden, cliente, monto } = a.dataset;
+      const { orden, cliente } = a.dataset;
       if (!orden || !cliente) return;
-      saveOrden({
-        ...structuredClone(ordenEjemplo),
-        orden,
-        cliente,
-        monto: monto ? money(Number(monto)) : ordenEjemplo.monto,
-      });
+      // Las notificaciones no traen monto: se toma del renglón de esa misma orden, si está en la pantalla
+      const monto = Number(a.dataset.monto ?? qa(`[data-abrir-orden][data-monto][data-orden="${orden}"]`)[0]?.dataset.monto ?? 0);
+      saveOrden(ordenDeLista({ orden, cliente, monto, enviada: a.getAttribute('href') === '/aprobacion' }));
     });
   }
 
@@ -488,9 +486,14 @@ const tonoEspera = (h: number) =>
   if (propia && !propia.aprobacion?.aprobada) {
     const paso = pasoDe(propia);
     const cliente = propia.cliente || 'Sin cliente';
-    const sub = `${propia.orden ? `Orden ${propia.orden}` : 'Sin número'}${toNum(propia.monto) ? ` · ${money(toNum(propia.monto), propia.moneda || 'MXN')}` : ''}`;
+    const montoPropia = totalDeposito(propia) || toNum(propia.monto);
+    const sub = `${propia.orden ? `Orden ${propia.orden}` : 'Sin número'}${montoPropia ? `, ${money(montoPropia, propia.moneda || 'MXN')}` : ''}`;
+    // Ya enviada: el ejecutivo solo la puede ver; quien aprueba sigue en el paso 6
+    const enviada = !!propia.aprobacion?.enviada;
+    const soloEjecutivo = 'hidden in-data-[rol=ejecutivo]:inline';
+    const soloRevisa = 'in-data-[rol=ejecutivo]:hidden';
     const barras = pasosNombre
-      .map((_, i) => `<span class="h-1 flex-1 rounded-full ${i < paso - 1 ? 'bg-brand' : i === paso - 1 ? 'bg-brand/40' : 'bg-line'}"></span>`)
+      .map((_, i) => `<span class="h-1 flex-1 rounded-full ${i === 5 ? 'in-data-[rol=ejecutivo]:hidden ' : ''}${i < paso - 1 ? 'bg-brand' : i === paso - 1 ? 'bg-brand/40' : 'bg-line'}"></span>`)
       .join('');
     const flecha = '<svg viewBox="0 0 24 24" width="14" height="14" style="width:0.875rem;height:0.875rem" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -508,9 +511,9 @@ const tonoEspera = (h: number) =>
       </div>
       <div class="col-span-2 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
         <div class="flex gap-0.5" aria-hidden="true">${barras}</div>
-        <p class="m-0 mt-1 text-[0.6875rem] text-fg-2">Sigue: <strong class="font-semibold text-fg">Paso ${paso} · ${pasosNombre[paso - 1]}</strong></p>
+        <p class="m-0 mt-1 text-[0.6875rem] text-fg-2">${enviada ? `<span class="${soloEjecutivo}">Enviada: <strong class="font-semibold text-fg">En revisión</strong></span>` : ''}<span class="${enviada ? soloRevisa : ''}">Sigue: <strong class="font-semibold text-fg">Paso ${paso} · ${pasosNombre[paso - 1]}</strong></span></p>
       </div>
-      <a href="${pasosHref[paso - 1]}" class="col-start-2 row-start-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white no-underline transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring @2xl:col-start-3">Continuar${flecha}</a>`;
+      <a href="${pasosHref[paso - 1]}" class="col-start-2 row-start-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white no-underline transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring @2xl:col-start-3">${enviada ? `<span class="${soloEjecutivo}">Ver orden</span><span class="${soloRevisa}">Continuar</span>` : 'Continuar'}${flecha}</a>`;
     q('[data-borradores]').prepend(fila);
     const total = q('[data-borradores-total]');
     total.textContent = String(Number(total.textContent) + 1);

@@ -53,10 +53,10 @@ export function pintarVista<T>(o: Opciones<T>) {
     return;
   }
   const mini = o.mini ?? o.tarjeta;
-  caja.innerHTML = `<div class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch">${o.columnas
+  caja.innerHTML = `<div class="grid gap-3 p-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] escritorio:h-full escritorio:auto-rows-[minmax(0,1fr)]">${o.columnas
     .map((c) => {
       const xs = o.items.filter(c.es);
-      return `<section class="flex w-[17rem] shrink-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0">
+      return `<section class="flex min-w-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft escritorio:max-h-full escritorio:min-h-0">
         <h3 class="m-0 flex items-center gap-2 rounded-t-xl border-t-2 border-current px-3.5 pt-3 pb-2.5 text-xs font-semibold ${c.punto}"><span class="text-fg-2">${esc(c.titulo)}</span><span class="ml-auto rounded-full bg-tinte/5 px-2 font-normal text-muted tabular-nums">${xs.length}</span></h3>
         <ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto">${
           xs.length

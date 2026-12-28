@@ -1,4 +1,4 @@
-/** Las 8 pestañas de Reportes de NORIA, en su orden. `listo`: ya está en FLUJO. */
+/** Las 10 pestañas de Reportes de NORIA, en su orden. `listo`: ya está en FLUJO. */
 import type { Pestana } from '../EncabezadoPestanas.astro';
 
 export const reportes: (Pestana & { slug: string; listo?: boolean })[] = [
@@ -10,4 +10,6 @@ export const reportes: (Pestana & { slug: string; listo?: boolean })[] = [
   { slug: 'utilidad-corporativa', href: '/reportes/utilidad-corporativa', label: 'Utilidad corporativa', icono: 'trending', texto: 'text-violet-fg', listo: true },
   { slug: 'retenciones', href: '/reportes/retenciones', label: 'Retenciones entre empresas', icono: 'scale', texto: 'text-s-caja', listo: true },
   { slug: 'comisionistas', href: '/reportes/comisionistas', label: 'Comisiones por comisionista', icono: 'handshake', texto: 'text-s-sindicato', listo: true },
+  { slug: 'tiempo-retornos', href: '/reportes/tiempo-retornos', label: 'Tiempo de retornos', icono: 'clock', texto: 'text-brand-soft', listo: true },
+  { slug: 'metas', href: '/reportes/metas', label: 'Metas', icono: 'target', texto: 'text-ok-fg', listo: true },
 ];

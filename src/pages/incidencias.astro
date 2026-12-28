@@ -374,7 +374,7 @@ const caja = 'rounded-xl border border-line-soft bg-tinte/[0.015] p-3.5';
     const soltar = q('[data-soltar]', z);
     const agregar = async (fs: File[]) => {
       const buenos = fs.filter(valido);
-      if (buenos.length < fs.length) avisar('Sólo capturas JPG o PNG, o documentos PDF.');
+      if (buenos.length < fs.length) avisar('Solo capturas JPG o PNG, o documentos PDF.');
       if (buenos.length) alAgregar(await Promise.all(buenos.map(leerArchivo)));
     };
     q('[data-elegir]', z).addEventListener('click', async () => {

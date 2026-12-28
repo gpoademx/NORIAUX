@@ -98,10 +98,10 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
 
 <script>
   import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
-  import { loadOrden, saveOrden, comisionistasEjemplo, type Ingreso, type Orden } from '../lib/orden';
+  import { loadOrden, saveOrden, type Ingreso, type Orden } from '../lib/orden';
   import { confirmarMaximo, usoPorNombre, casiAlMaximo, enPesos, avisoDe, pctTexto, AVISO } from '../lib/ingresoMaximo';
   import { mxn } from '../data/inicio';
-  import { cargarClientes, cargarContrapartes, cargarGrupos } from '../lib/directorioDatos';
+  import { cargarClientes, cargarContrapartes, cargarGrupos, enGrupo } from '../lib/directorioDatos';
   import { leerSesion } from '../lib/sesion';
   import { sesion as sesionEjemplo } from '../data/orden';
 
@@ -184,11 +184,12 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
     sel.value = valores.includes(actual) ? actual : '';
   }
   llenarSelect(clienteInput, clientesLista, 'Seleccionar cliente…');
-  llenarSelect(grupoSelect, cargarGrupos().filter((g) => g.activo).map((g) => g.nombre), 'Seleccionar grupo…');
+  const grupos = cargarGrupos().filter((g) => g.activo);
+  llenarSelect(grupoSelect, grupos.map((g) => g.nombre), 'Seleccionar grupo…');
 
-  /** Empresas del grupo elegido, o los sindicatos */
+  /** Empresas del grupo elegido (en un meta-grupo, las de sus grupos miembro), o los sindicatos */
   const opcionesEmpresa = () =>
-    tipoSelect.value === 'Sindicato' ? contrapartes.filter((c) => c.tipo === 'sindicato') : contrapartes.filter((c) => c.tipo === 'empresa' && c.grupo === grupoSelect.value);
+    tipoSelect.value === 'Sindicato' ? contrapartes.filter((c) => c.tipo === 'sindicato') : contrapartes.filter((c) => enGrupo(c, grupos.find((g) => g.nombre === grupoSelect.value)));
   const cuentaTexto = (c: { banco: string; clabe: string }) => `${c.banco} · **** ${c.clabe.slice(-4)}`;
 
   /** Encadena: Empresa/Sindicato y Grupo → empresa → cuenta (cada una se habilita cuando la anterior está lista) */
@@ -299,7 +300,7 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
       origenDone: state.origen,
       estrategias: actual?.estrategias ?? [],
       ingresos: state.ingresos,
-      comisionistas: actual?.comisionistas ?? structuredClone(comisionistasEjemplo),
+      comisionistas: actual?.comisionistas ?? [],
       avisoMaximo: avisoMaximo === undefined ? actual?.avisoMaximo : (avisoMaximo ?? undefined),
     };
   }
@@ -324,7 +325,9 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
     state.origen = o.origenDone;
     markDone('datos', o.datosDone);
     markDone('origen', o.origenDone);
-    setOpen(!o.datosDone ? 'datos' : !o.origenDone ? 'origen' : 'ingresos');
+    // ?seccion=origen: "Cambio de grupo" del menú de la orden lleva directo a esa sección
+    const seccion = new URLSearchParams(location.search).get('seccion');
+    setOpen(seccion === 'origen' ? 'origen' : !o.datosDone ? 'datos' : !o.origenDone ? 'origen' : 'ingresos');
   }
 
   // ---------- Render ----------

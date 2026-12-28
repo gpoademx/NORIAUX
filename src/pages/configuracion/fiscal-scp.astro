@@ -35,22 +35,22 @@ const reglas = [
   <AppShell>
     <Pestanas actual="fiscal-scp" />
 
-    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
-      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]']}>
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0 escritorio:max-lg:overflow-y-auto">
+      <div class:list={[ancho, 'grid gap-3 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]']}>
         <!-- Matriz + cómo afecta -->
-        <div class="flex min-w-0 flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto">
+        <div class="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
           <section aria-labelledby="m-titulo" class:list={[tarjeta, 'flex shrink-0 flex-col gap-3 p-4']}>
             <div class="flex flex-wrap items-start gap-3">
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 max-sm:basis-full">
                 <h2 id="m-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Matriz gravable SCP · Global</h2>
                 <p class="m-0 mt-1 text-xs leading-relaxed text-muted">Una misma matriz para todos los grupos. Define qué porcentaje del acumulado bruto mensual de cada socio se convierte en base gravable.</p>
               </div>
-              <button type="button" data-publicar class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="upload" size={15} />Publicar nueva versión</button>
+              <button type="button" data-publicar data-solo-edicion class:list={[botonPrimario, 'max-sm:w-full min-h-9 px-3 text-[0.8125rem]']}><Icon name="upload" size={15} />Publicar nueva versión</button>
             </div>
             <div class="overflow-hidden rounded-lg border border-line">
               <div class="flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line-soft bg-well px-3 py-2">
                 <span data-version class="shrink-0 rounded-full bg-ok/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-ok-fg"></span>
-                <p data-nota class="m-0 min-w-0 flex-1 text-xs leading-relaxed text-fg-2"></p>
+                <p data-nota class="m-0 min-w-0 flex-1 max-sm:basis-full text-xs leading-relaxed text-fg-2"></p>
               </div>
               <table class="tabla-apilable w-full border-collapse text-[0.8125rem]">
                 <thead><tr><th class:list={[enc, 'text-left']}>Desde</th><th class:list={[enc, 'text-left']}>Hasta</th><th class:list={[enc, 'text-right']}>Porción gravable</th></tr></thead>
@@ -70,7 +70,7 @@ const reglas = [
         </div>
 
         <!-- Tarifa ISR + ejemplo -->
-        <div class="flex min-w-0 flex-col gap-3 escritorio:min-h-0 escritorio:overflow-y-auto">
+        <div class="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
         <section aria-labelledby="t-titulo" class:list={[tarjeta, 'flex shrink-0 flex-col overflow-hidden']}>
           <div class="shrink-0 border-b border-line-soft px-4 py-3">
             <h2 id="t-titulo" class="m-0 text-[0.9375rem] font-semibold text-fg">Tarifa ISR mensual 2026 · <span class="text-ok-fg">Configurada</span></h2>
@@ -101,7 +101,7 @@ const reglas = [
               <span class="text-[0.8125rem] font-medium text-fg-2">Ejemplo: acumulado bruto mensual del socio</span>
               <span class="relative">
                 <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted">$</span>
-                <input data-ejemplo inputmode="decimal" autocomplete="off" value="100,000" class:list={[fieldClass, 'pl-6 tabular-nums']} />
+                <input data-ejemplo data-libre inputmode="decimal" autocomplete="off" value="100,000" class:list={[fieldClass, 'pl-6 tabular-nums']} />
               </span>
             </label>
             <div data-resultado class="flex flex-col gap-2"></div>
@@ -154,6 +154,7 @@ const reglas = [
 <script>
   import { q, qa } from '../../lib/ui';
   import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { nombreActual } from '../../lib/sesion';
   import { esc } from '../../lib/listaTesoreria';
   import { matrizScpNoria, tarifaIsr2026, isrMensual, rangoDe, type VersionScp, type RangoScp } from '../../data/fiscal';
 
@@ -306,7 +307,7 @@ const reglas = [
     errNota.hidden = !!nota;
     errNota.textContent = 'Escribe por qué cambia la matriz.';
     if (error || !nota) return;
-    const v: VersionScp = { version: vigente().version + 1, vigenteDesde: campo('desde').value || hoy(), nota, rangos: rangos.map((r) => ({ hasta: Math.round(r.hasta * 100) / 100, porcion: Math.round(r.porcion * 100) / 100 })), por: 'Valentina Ortega' };
+    const v: VersionScp = { version: vigente().version + 1, vigenteDesde: campo('desde').value || hoy(), nota, rangos: rangos.map((r) => ({ hasta: Math.round(r.hasta * 100) / 100, porcion: Math.round(r.porcion * 100) / 100 })), por: nombreActual() };
     versiones.push(v);
     localStorage.setItem(CLAVE, JSON.stringify(versiones));
     dlg.close();

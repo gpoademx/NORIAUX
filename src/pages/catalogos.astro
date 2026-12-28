@@ -191,17 +191,11 @@ const sel = [fieldClass, 'h-10 text-[0.8125rem]'];
   import { avisar, cerrables, coincide, puedeAdministrar, normalizar } from '../lib/directorio';
   import { esc } from '../lib/listaTesoreria';
   import { modulos } from '../data/permisos';
-  import { catalogosEjemplo, type TipoCatalogo, type OpcionCatalogo } from '../data/catalogos';
+  import { CLAVE_CATALOGOS, leerCatalogos } from '../lib/tasasIva';
+  import type { TipoCatalogo, OpcionCatalogo } from '../data/catalogos';
 
-  const CLAVE = 'flujo:catalogos:v1';
-  const tipos: TipoCatalogo[] = (() => {
-    try {
-      const s = localStorage.getItem(CLAVE);
-      if (s) return JSON.parse(s) as TipoCatalogo[];
-    } catch {}
-    return structuredClone(catalogosEjemplo);
-  })();
-  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(tipos));
+  const tipos = leerCatalogos();
+  const guardar = () => localStorage.setItem(CLAVE_CATALOGOS, JSON.stringify(tipos));
   let tipoSel = tipos[0].clave;
   const tipo = () => tipos.find((t) => t.clave === tipoSel)!;
   const claveDe = (n: string) => normalizar(n.trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -39,6 +39,22 @@ const first = lista[0];
 
         <div class="p-4 sm:p-5">
           <div class="flex flex-col gap-4">
+            <!-- De dónde salen las comisiones: el plan del cliente con su comisionista (Directorio) -->
+            <div data-plan-orden class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[0.625rem] border border-line bg-well px-4 py-2.5">
+              <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-chip text-fg-2"><Icon name="pawn" size={16} /></span>
+              <div class="min-w-0 flex-1">
+                <p data-plan-titulo class="m-0 text-[0.8125rem] font-semibold"></p>
+                <p data-plan-detalle class="m-0 text-xs text-muted" aria-live="polite"></p>
+                <p data-plan-minimo role="alert" hidden class="m-0 mt-0.5 text-xs text-danger-fg"></p>
+              </div>
+              <!-- Solo si el cliente tiene varios -->
+              <label data-plan-elegir hidden class="relative block w-full sm:w-56">
+                <span class="sr-only">Comisionista de la orden</span>
+                <select name="comisionistaOrden" class:list={[fieldClass, 'appearance-none pr-9']}></select>
+                <Icon name="chevron-down" size={16} strokeWidth={2} class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+              </label>
+            </div>
+
             <!-- Tipos de estrategia: si no caben en un renglón, bajan al siguiente (sin desplazamiento de lado) -->
             <div class="flex items-center gap-2.5">
               <button type="button" data-scroll="-1" aria-label="Estrategias anteriores" hidden class="size-11 shrink-0 cursor-pointer place-items-center rounded-full">
@@ -161,7 +177,8 @@ const first = lista[0];
               </div>
 
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-                <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg sm:mr-auto">Escribe un porcentaje mayor a 0.</p>
+                <p data-del-plan class="m-0 text-xs text-muted sm:mr-auto"></p>
+                <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Escribe un porcentaje mayor a 0.</p>
                 <Button type="submit" class="w-full sm:w-auto"><Icon name="plus" size={14} strokeWidth={2.4} /><span data-add-label>Agregar estrategia</span></Button>
               </div>
 
@@ -216,10 +233,12 @@ const first = lista[0];
   import { datosCliente } from '../data/orden';
   import { leerCatalogo, disponible, normalizarSlug, pasosConfigurados, pintarColor, sinDispersionesDe } from '../lib/catalogo';
   import { loadOrden, saveOrden, ordenEjemplo, toNum, money, comisionDe, totalDeposito, type EstrategiaAgregada } from '../lib/orden';
+  import { aplicarPlan, cobroEmpresa, comisionistaDe, comisionistasDe, debajoDelGrupo, faltaMonto } from '../lib/planOrden';
 
   const orden = loadOrden() ?? structuredClone(ordenEjemplo);
   orden.estrategias ??= [];
   for (const r of orden.estrategias) r.k = normalizarSlug(r.k); // ids viejos de órdenes ya guardadas
+  aplicarPlan(orden);
   const state = {
     sel: 'transferencia',
     seq: Math.max(0, ...orden.estrategias.map((r) => r.id)) + 1,
@@ -348,6 +367,7 @@ const first = lista[0];
     q('[data-sel-icon]').replaceChildren(icon);
     q('[data-sel-label]').textContent = q(`[data-strategy="${k}"]`).dataset.label!;
     pintarFlujo();
+    llenarDelPlan();
   }
   for (const t of tiles) t.addEventListener('click', () => selectStrategy(t.dataset.strategy!));
 
@@ -451,6 +471,58 @@ const first = lista[0];
     if (n > 0) field('montoEspecifico').value = fmtMonto(n);
   });
 
+  // ---------- Plan de comisiones (lib/planOrden) ----------
+  // Al elegir una estrategia se llenan porcentaje y base con el plan; si no está en él, se captura a mano.
+  const delPlan = q('[data-del-plan]');
+  const plan = () => comisionistaDe(orden)?.plan;
+  function pintarDelPlan() {
+    const c = cobroEmpresa(plan(), state.sel);
+    const igual = !!c && toNum(field('pct').value) === c.pct && baseSelect.value === c.base;
+    delPlan.textContent = !plan() ? '' : !c ? 'No está en el plan: captura el porcentaje.' : igual ? 'Porcentaje y base tomados del plan.' : `Ajustado a mano. En el plan: ${c.pct}% sobre ${c.base.toLowerCase()}.`;
+    return igual;
+  }
+  function llenarDelPlan() {
+    if (plan()) {
+      const c = cobroEmpresa(plan(), state.sel);
+      field('pct').value = c ? c.pct.toFixed(2) : '';
+      if (!baseSelect.disabled) baseSelect.value = c?.base ?? 'Subtotal';
+      mostrarMontos();
+    }
+    pintarDelPlan();
+  }
+  field('pct').addEventListener('input', pintarDelPlan);
+  baseSelect.addEventListener('change', pintarDelPlan);
+
+  const elegirCom = q<HTMLSelectElement>('[name="comisionistaOrden"]');
+  function pintarPlan() {
+    const lista = comisionistasDe(orden.cliente);
+    const com = comisionistaDe(orden);
+    const p = com?.plan;
+    const f = p?.factura.empresa;
+    q('[data-plan-elegir]').hidden = lista.length < 2;
+    elegirCom.replaceChildren(...lista.map((c) => new Option(c.plan ? c.nombre : `${c.nombre} (sin plan)`, c.codigo)));
+    elegirCom.value = com?.codigo ?? '';
+    q('[data-plan-titulo]').textContent = com ? `Comisionista: ${com.nombre}` : 'Sin comisionista vinculado';
+    q('[data-plan-detalle]').textContent = !com
+      ? 'Este cliente no tiene comisionistas; captura los porcentajes de la empresa.'
+      : !p
+        ? 'Aún no tiene plan con este cliente: captura los porcentajes. Su comisión no se calcula hasta que se configure en Directorio.'
+        : [
+            'Las comisiones se llenan con su plan',
+            f?.aplica && (f.cobra === 'iva' ? 'factura inicial: IVA' : `factura inicial: ${f.pct}% sobre ${f.base.toLowerCase()}`),
+            p.estrategias.length && `en el plan: ${p.estrategias.map((e) => e.label).join(', ')}`,
+          ].filter(Boolean).join(' · ');
+    q('[data-plan-detalle]').classList.toggle('text-warn-fg', !!com && !p);
+    q('[data-plan-detalle]').classList.toggle('text-muted', !com || !!p);
+  }
+  elegirCom.addEventListener('change', () => {
+    orden.comisionista = elegirCom.value;
+    aplicarPlan(orden);
+    pintarPlan();
+    llenarDelPlan();
+    render();
+  });
+
   estrForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const pct = toNum(field('pct').value);
@@ -471,7 +543,9 @@ const first = lista[0];
       ...(cajaTarjetas.hidden ? {} : { tarjetas: leerTarjetas() }),
       empresa: field('empresa').value,
       pct,
+      ...(pintarDelPlan() && { delPlan: true }),
     });
+    aplicarPlan(orden);
     field('montoEspecifico').value = '';
     q('[data-add-label]').textContent = 'Agregar estrategia';
     render();
@@ -483,6 +557,7 @@ const first = lista[0];
       cantidadTarjetas.value = String(r.tarjetas.cantidad || 1);
     }
     orden.estrategias = orden.estrategias.filter((x) => x.id !== r.id);
+    aplicarPlan(orden);
     selectStrategy(r.k, r.variante);
     baseSelect.value = r.base;
     // Órdenes guardadas antes del cambio: el monto específico venía en montoBase.
@@ -491,6 +566,7 @@ const first = lista[0];
     mostrarMontos();
     field('empresa').value = r.empresa;
     field('pct').value = r.pct.toFixed(2);
+    pintarDelPlan();
     q('[data-add-label]').textContent = 'Guardar estrategia';
     field('pct').focus();
     render();
@@ -515,12 +591,14 @@ const first = lista[0];
             ? ` · ${r.tarjetas.cantidad} tarjeta${r.tarjetas.cantidad === 1 ? '' : 's'} ${r.tarjetas.tiene ? (r.tarjetas.cantidad === 1 ? 'adicional' : 'adicionales') : 'a emitir'} (${fmt(r.tarjetas.cantidad * r.tarjetas.costo)})`
             : ` · usa sus ${typeof r.tarjetas.tiene === 'number' ? `${r.tarjetas.tiene} ` : ''}tarjetas actuales`
           : '';
-        q('[data-row-meta]', li).textContent = `· ${r.empresa} · ${r.pct.toFixed(2)}% · ${base}${tarjetas}`;
+        q('[data-row-meta]', li).textContent = `${r.empresa} · ${r.pct.toFixed(2)}% · ${faltaMonto(r) ? 'falta el monto específico: edítala' : base}${r.delPlan ? ' · del plan' : ''}${tarjetas}`;
+        q('[data-row-meta]', li).classList.toggle('text-warn-fg', faltaMonto(r));
         q('[data-row-amount]', li).textContent = fmt(comisionDe(r, deposito));
         q('[data-edit]', li).addEventListener('click', () => editRow(r));
         q('[data-remove]', li).addEventListener('click', () =>
           salir(li, () => {
             orden.estrategias = orden.estrategias.filter((x) => x.id !== r.id);
+            aplicarPlan(orden);
             render();
           }),
         );
@@ -534,7 +612,13 @@ const first = lista[0];
     q('[data-empty]').hidden = n > 0;
 
     // Los números (depósito, comisión, retorno…) los muestra NumerosOrden al guardar.
-    setReady(n > 0);
+    // La factura inicial no puede quedar debajo de la comisión del grupo de la orden (regla TC-CP-158)
+    const bajo = debajoDelGrupo(orden);
+    const minimo = q('[data-plan-minimo]');
+    minimo.hidden = !bajo;
+    minimo.textContent = bajo ? `La factura inicial queda debajo de la comisión de ${bajo.grupo} (${bajo.comision}%). Ajusta el plan o activa “Permitir debajo del grupo” en el cliente (Directorio).` : '';
+    q('[data-hint]').textContent = bajo ? 'La factura inicial queda debajo de la comisión del grupo.' : 'Agrega al menos una estrategia para continuar.';
+    setReady(n > 0 && !orden.estrategias.some(faltaMonto) && !bajo);
     saveOrden(orden);
   }
 
@@ -548,6 +632,7 @@ const first = lista[0];
     location.href = '/comisiones';
   });
 
+  pintarPlan();
   // Arranca en la primera estrategia disponible (Transferencia, si está activa).
   if (visibles.length) selectStrategy((visibles.find((t) => t.dataset.strategy === state.sel) ?? visibles[0]).dataset.strategy!);
 

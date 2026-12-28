@@ -36,7 +36,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
             <h2 id="p1" class="m-0 flex items-center gap-2 text-sm font-semibold"><span class={paso}>1</span>Reporte general de flujos</h2>
             <p class="m-0 max-w-3xl text-xs text-muted">Exporta MTY, MAYAB, RIO y DALIA, con dólares en DOLARESMTY y el detalle de beneficiarios y reparto del dinero.</p>
           </div>
-          <div class="mt-3 grid gap-3 sm:grid-cols-[11rem_repeat(4,minmax(0,1fr))]">
+          <div class="mt-3 grid gap-3 sm:grid-cols-2 sm:max-lg:*:first:col-span-2 lg:grid-cols-[11rem_repeat(4,minmax(0,1fr))]">
             <label class={labelClass}><span>Mes del reporte</span><input type="month" data-mes class:list={[fieldClass, 'h-10']} /></label>
             {
               hojas.map((h) => (
@@ -112,7 +112,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
                 </summary>
                 <ul class="m-0 flex list-disc flex-col gap-1 px-3 pt-1 pb-3 pl-7 text-[0.6875rem] text-muted">
                   <li>La misma operación requiere número de orden e ingreso (TOTAL DE DEPOSITO) iguales al centavo. El ejecutivo se analiza después.</li>
-                  <li>La tolerancia sólo aplica a otros montos.</li>
+                  <li>La tolerancia solo aplica a otros montos.</li>
                   <li>Las celdas vacías indican datos sin fuente verificable.</li>
                   <li>Las operaciones identificadas pueden tener campos distintos o datos pendientes.</li>
                   <li>La hoja Criterios documenta las fuentes, la comisión empresa y el alcance de los montos.</li>
@@ -140,7 +140,8 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
 
   const mes = q<HTMLInputElement>('[data-mes]');
   const hoy = new Date();
-  mes.value = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+  const mesDeHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+  mes.value = mesDeHoy;
   const selects = qa<HTMLSelectElement>('[data-hoja]');
   const exportar = q<HTMLButtonElement>('[data-exportar]');
   let consulta: { mes: string; hojas: { hoja: string; grupo: string; moneda: string; ordenes: OrdenReporte[] }[] } | null = null;
@@ -149,6 +150,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
   const repetidos = () => new Set(selects.map((s) => s.value)).size < selects.length;
   /** Cambiar el mes o los grupos invalida la consulta */
   function invalidar() {
+    if (!mes.value) mes.value = mesDeHoy;
     q('[data-repetido]').hidden = !repetidos();
     if (!consulta) return;
     consulta = null;
@@ -185,7 +187,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
     const sinHoja = delMes.filter((o) => !consulta!.hojas.some((h) => h.grupo === o.grupo)).length;
     const p = q('[data-consultado]');
     p.hidden = false;
-    p.textContent = `${delMes.length} órdenes en el mes, de todos los estatus.${sinHoja ? ` ${sinHoja} son de grupos sin plantilla regional: solo van en Beneficiarios y Reparto del dinero.` : ''}`;
+    p.textContent = `${delMes.length} ${delMes.length === 1 ? 'orden' : 'órdenes'} en el mes, de todos los estatus.${sinHoja ? ` ${sinHoja} son de grupos sin plantilla regional: solo van en Beneficiarios y Reparto del dinero.` : ''}`;
     q('[data-tabla]').hidden = false;
     q('[data-sin-consulta]').hidden = true;
     exportar.disabled = false;
@@ -200,6 +202,15 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
     const delMes = ordenesVisibles().filter((o) => o.fecha.startsWith(consulta!.mes));
     descargarLibro(`flujos-${consulta.mes}.xls`, [
       ...consulta.hojas.map((h) => ({ nombre: h.hoja, columnas, filas: h.ordenes.map(fila) })),
+      {
+        nombre: 'Beneficiarios',
+        columnas: ['# ORDEN', 'GRUPO', 'MONEDA', 'BENEFICIARIO', 'CONCEPTO', 'MONTO'],
+        filas: delMes.flatMap((o) => [
+          ...(o.dispersado ? [[o.orden, o.grupo, o.moneda, o.origen, 'Dispersado al cliente', o.dispersado]] : []),
+          ...(o.comisionistas ?? []).map((c) => [o.orden, o.grupo, o.moneda, c.nombre, 'Comisionista (neto)', c.bruto - c.descuentos]),
+          ...(o.tramos ?? []).filter((t) => t.comision).map((t) => [o.orden, o.grupo, o.moneda, t.empresa, 'Comisión de paso', t.comision]),
+        ]),
+      },
       {
         nombre: 'Reparto del dinero',
         columnas: ['# ORDEN', 'GRUPO', 'MONEDA', 'TOTAL DE DEPOSITO', 'COMISION GLOBAL', 'COMISION EMPRESA', 'COMISION COMISIONISTAS', 'COMISIONES ADICIONALES', 'COMISION DE PASO', 'DISPERSADO AL CLIENTE'],

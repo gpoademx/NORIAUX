@@ -6,8 +6,8 @@
  *   dirección, ciudad, estado, código postal; contacto adicional (nombre y teléfono).
  * - Socios: socios de la SCP (se les paga el desvío y se les acumula el ISR por mes); hay que guardar el cliente antes.
  * - Cuentas bancarias: agregar cuentas.
- * - Comisiones y cargos: comisionistas vinculados (buscar y vincular; la comisión se configura con el cliente
- *   guardado) y ajustes del cliente: retención en la cadena de traslados y comisión debajo del grupo (se guardan con
+ * - Comisiones y cargos: comisionistas vinculados (buscar y vincular; cada uno tiene su plan de comisiones
+ *   por estrategia, también desde el alta, components/directorio/PlanComisiones.astro) y ajustes del cliente: retención en la cadena de traslados y comisión debajo del grupo (se guardan con
  *   "Guardar" del encabezado).
  * - Documentos: subir documentos.
  * Guardar en el encabezado; flecha para volver. Editar usa la misma página (?codigo=CLI-…).
@@ -21,6 +21,7 @@ import Layout from '../../layouts/Layout.astro';
 import AppShell from '../../components/AppShell.astro';
 import Icon from '../../components/Icon.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
+import PlanComisiones from '../../components/directorio/PlanComisiones.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, cerrar, errorCampo } from '../../components/directorio/estilos';
 import { bancosSpei } from '../../data/bancos';
@@ -55,11 +56,11 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
     <header class="px-4 pt-4 sm:px-6">
       <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
         <a href="/directorio/clientes" data-volver aria-label="Volver a Clientes" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></a>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-3.5rem)]">
           <h1 data-titulo class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl">Nuevo cliente</h1>
           <p data-subtitulo class="m-0 text-xs text-muted">Ingresa los datos del nuevo cliente.</p>
         </div>
-        <span data-sucio class="text-xs text-muted"></span>
+        <span data-sucio class="text-xs text-muted max-sm:flex-1"></span>
         <button type="button" data-guardar class={botonPrimario}><Icon name="save" size={16} />Guardar</button>
       </div>
       <nav aria-label="Secciones del cliente" class:list={[ancho, 'mt-3 flex flex-wrap gap-x-1 border-b border-line-soft']}>
@@ -89,7 +90,7 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
             <h2 class={cabeza}>Información del cliente</h2>
             <div class="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-brand/40 bg-brand-tint px-3.5 py-3">
               <Icon name="doc" size={18} class="shrink-0 text-brand-soft" />
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]">
                 <p class="m-0 text-[0.8125rem] font-semibold text-fg">Llenar con la Constancia de Situación Fiscal</p>
                 <p class="m-0 text-xs text-fg-2">Carga el PDF del SAT: verás los cambios y los registros existentes antes de aplicar nada. La constancia no se guarda.</p>
               </div>
@@ -189,18 +190,18 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
               <Interruptor />
               <span class="min-w-0">
                 <span class="block text-[0.6875rem] font-medium text-muted">Comisión debajo del grupo</span>
-                <span class="flex items-center gap-1 text-[0.8125rem] font-semibold text-fg">Permitir debajo del grupo: <strong data-si-no="comisionDebajo" class="font-semibold"></strong><Ayuda etiqueta="Qué hace permitir comisión debajo del grupo" texto="Permite que la factura inicial del plan de este cliente cobre menos que la comisión del grupo (normalmente no puede quedar debajo del grupo más caro ni del grupo de la orden). Sólo la cambia quien edita comisiones de clientes; queda en la bitácora. Guarda el cliente antes de capturar el plan con el porcentaje menor." /></span>
+                <span class="flex items-center gap-1 text-[0.8125rem] font-semibold text-fg">Permitir debajo del grupo: <strong data-si-no="comisionDebajo" class="font-semibold"></strong><Ayuda etiqueta="Qué hace permitir comisión debajo del grupo" texto="Permite que la factura inicial de las órdenes de este cliente cobre menos que la comisión del grupo de la orden (normalmente no puede quedar debajo). Solo la cambia quien edita comisiones de clientes; queda en la bitácora." /></span>
               </span>
             </label>
           </div>
           <div class="flex flex-col gap-3 escritorio:min-h-0 escritorio:flex-1">
             <div class="shrink-0">
               <h2 class={cabeza}>Comisionistas vinculados</h2>
-              <p class={sub}>Vincula comisionistas y configura su comisión por este cliente.</p>
+              <p class={sub}>Vincula comisionistas y ajusta, en el plan de cada uno, lo que se cobra por estrategia en las órdenes de este cliente.</p>
             </div>
-            <p data-com-aviso class="m-0 shrink-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-fg">Guarda el cliente primero para poder configurar la comisión de cada comisionista.</p>
-            <!-- Se arrastran (o se tocan) los comisionistas al esquema; ahí se captura su porcentaje -->
-            <div data-com-editor class="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:in-data-[rol=ejecutivo]:grid-cols-1 escritorio:min-h-0 escritorio:flex-1">
+            <p data-com-aviso class="m-0 shrink-0 rounded-lg border border-info-line bg-info-bg px-3 py-2 text-xs text-sky-fg">Puedes configurar el plan de cada comisionista desde ahora: se guarda junto con el cliente.</p>
+            <!-- Se arrastran (o se tocan) los comisionistas al esquema; ahí se abre el plan de cada uno -->
+            <div data-com-editor class="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:in-data-[rol=ejecutivo]:grid-cols-1 escritorio:min-h-0 escritorio:flex-1">
               <div data-solo-edicion data-soltar="lista" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
                 <div class="shrink-0 pb-2">
                   <p class="m-0 text-xs font-semibold text-fg">Comisionistas <span data-disponibles class="font-normal text-muted"></span></p>
@@ -291,6 +292,7 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
       </form>
     </dialog>
 
+    <PlanComisiones />
     <Aviso />
   </AppShell>
 </Layout>
@@ -302,6 +304,7 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
   import { q, qa } from '../../lib/ui';
   import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, formatoClabe, digitos, soloConsulta } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
+  import { botonPlan, prepararPlan, planSucio } from '../../lib/planComisiones';
 
   // El ejecutivo ve esta pantalla en solo consulta (los admins y aprobadores la editan)
   q('[data-guardar]').closest('header')!.dataset.soloLectura = '';
@@ -309,7 +312,7 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
   import { salir, avisarGuardado } from '../../lib/drawerPagina';
   import { esc } from '../../lib/listaTesoreria';
   import { cargarClientes, guardarClientes, cargarContrapartes } from '../../lib/directorioDatos';
-  import { clientesDirectorio, type Cliente } from '../../data/clientes';
+  import { clientesDirectorio, type Cliente, type PlanComision } from '../../data/clientes';
 
   // ---------- Cliente: nuevo o el de ?codigo= ----------
   const params = new URLSearchParams(location.search);
@@ -521,7 +524,6 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
   const comisionistas = cargarContrapartes().filter((c) => c.tipo === 'comisionista' && c.activo);
   const buscarCom = q<HTMLInputElement>('[data-buscar-com]');
   const nombreCom = (codigo: string) => comisionistas.find((x) => x.codigo === codigo)?.nombre ?? codigo;
-  const sinPct = 'Sin porcentaje: no cobra por este cliente';
   function renderComisionistas(nuevo?: string) {
     const l = cliente.comisionistas ?? [];
     const edita = puedeAdministrar();
@@ -540,7 +542,6 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
           .join('')
       : `<li class="px-3 py-8 text-center text-xs text-muted">${t ? `Ningún comisionista coincide con “${esc(t)}”.` : 'Ya están todos en el esquema.'}</li>`;
     q('[data-com-n]').textContent = String(l.length);
-    const pct = (codigo: string) => l.find((v) => v.codigo === codigo)?.comision;
     q('[data-com-diagrama]').innerHTML = diagramaFlujo(
       campo('nombre').value.trim() || cliente.nombre || 'Este cliente',
       l.map((v) => ({ codigo: v.codigo, nombre: nombreCom(v.codigo) })),
@@ -550,13 +551,8 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
         quitar: 'quitar-com',
         etiqueta: 'Comisionistas vinculados',
         vacio: { editable: 'Suelta aquí a los comisionistas de este cliente', consulta: 'Ningún comisionista vinculado' },
-        // Su comisión por este cliente, en la misma pastilla (se captura cuando el cliente ya está guardado)
-        extra: (d) => {
-          const v = pct(d.codigo);
-          return edita
-            ? `<span class="relative w-20 shrink-0" title="${guardado() ? (v ? 'Comisión por este cliente' : sinPct) : 'Guarda el cliente para configurar su comisión'}"><input data-comision="${d.codigo}" type="number" min="0" max="100" step="0.01" value="${v ?? ''}" ${guardado() ? '' : 'disabled'} placeholder="0" aria-label="Comisión de ${esc(d.nombre)}" class="h-8 w-full rounded-full border bg-field pr-6 pl-2.5 text-right text-xs text-fg tabular-nums outline-none focus:border-brand-ring disabled:opacity-40 ${v || !guardado() ? 'border-line' : 'border-warn/50'}" /><span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[0.6875rem] text-muted">%</span></span>`
-            : `<span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${v ? 'bg-brand/15 text-brand-soft' : 'bg-warn/10 text-warn-fg'}" title="${v ? 'Comisión por este cliente' : sinPct}">${v ? `${v}%` : 'Sin %'}</span>`;
-        },
+        // Su plan por este cliente, en la misma pastilla (en el alta queda listo y se guarda con el cliente)
+        extra: (d) => botonPlan(d, l.find((v) => v.codigo === d.codigo)?.plan),
       },
     );
   }
@@ -565,7 +561,7 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
     cliente.comisionistas = [...(cliente.comisionistas ?? []), { codigo }];
     renderComisionistas(codigo);
     sucio();
-    if (guardado()) q<HTMLInputElement>(`[data-comision="${codigo}"]`).focus();
+    q(`[data-plan="${codigo}"]`).focus();
   };
   const quitarCom = (codigo: string) => {
     if (!puedeAdministrar()) return;
@@ -585,25 +581,41 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
     if (b) agregarCom(b.dataset.agregarCom!);
   });
   const esquemaCom = q('[data-com-diagrama]');
-  esquemaCom.addEventListener('input', (e) => {
-    const i = e.target as HTMLInputElement;
-    const v = (cliente.comisionistas ?? []).find((x) => x.codigo === i.dataset.comision);
-    if (!v) return;
-    v.comision = i.value === '' ? undefined : Math.min(100, Math.max(0, Number(i.value)));
+  // Plan de comisiones: se guarda al momento, sin esperar al "Guardar" del encabezado (como en NORIA).
+  // Al dar de alta un cliente todavía no hay dónde guardarlo: queda listo y se va con el cliente
+  const abrirPlan = prepararPlan();
+  function guardarPlan(codigo: string, plan: PlanComision) {
+    const poner = (l: Cliente['comisionistas'] = []) => (l.some((v) => v.codigo === codigo) ? l.map((v) => (v.codigo === codigo ? { ...v, plan } : v)) : [...l, { codigo, plan }]);
+    cliente.comisionistas = poner(cliente.comisionistas);
+    const enLista = clientes.find((c) => c.codigo === cliente.codigo);
+    if (enLista) {
+      enLista.comisionistas = poner(enLista.comisionistas);
+      guardarClientes(clientes);
+      avisarGuardado();
+      // Lo demás que estuviera sin guardar sigue sin guardar: solo cambia el plan en la foto de lo guardado
+      const { cuentas, socios, documentos, comisionistas: _, ...datos } = JSON.parse(base);
+      base = JSON.stringify({ ...datos, cuentas, socios, comisionistas: enLista.comisionistas, documentos });
+    }
+    renderComisionistas();
     sucio();
-  });
-  // Al salir del porcentaje solo cambia su tono (sin volver a pintar, para que Tab pase al siguiente)
-  esquemaCom.addEventListener('focusout', (e) => {
-    const i = e.target as HTMLInputElement;
-    if (!i.dataset.comision) return;
-    const con = Number(i.value) > 0;
-    i.classList.toggle('border-line', con);
-    i.classList.toggle('border-warn/50', !con);
-    i.parentElement!.title = con ? 'Comisión por este cliente' : sinPct;
-  });
+    q(`[data-plan="${codigo}"]`).focus();
+  }
+  const verPlan = (codigo: string) => {
+    const v = (cliente.comisionistas ?? []).find((x) => x.codigo === codigo);
+    if (!v) return;
+    abrirPlan({
+      cliente: cliente.nombre || campo('nombre').value.trim().toUpperCase() || 'Nuevo cliente',
+      comisionista: nombreCom(codigo),
+      plan: v.plan,
+      pendiente: guardado() ? undefined : 'cliente',
+      guardar: (p) => guardarPlan(codigo, p),
+    });
+  };
   esquemaCom.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar-com]');
-    if (b) quitarCom(b.dataset.quitarCom!);
+    if (b) return quitarCom(b.dataset.quitarCom!);
+    const plan = (e.target as HTMLElement).closest<HTMLElement>('[data-plan]');
+    if (plan) verPlan(plan.dataset.plan!);
   });
   arrastrarYSoltar({ raiz: q('[data-com-editor]'), puede: puedeAdministrar, agregar: agregarCom, quitar: quitarCom });
 
@@ -690,7 +702,7 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
     // Ya guardado: se queda en la página para seguir con socios y comisiones
     history.replaceState(null, '', `/directorio/cliente?codigo=${cliente.codigo}${location.hash}`);
     pintarTodo();
-    avisar(nuevo ? `${cliente.nombre} se creó como ${cliente.codigo}. Ya puedes dar de alta sus socios y comisiones.` : 'Cambios guardados.');
+    avisar(nuevo ? `${cliente.nombre} se creó como ${cliente.codigo}. ${cliente.comisionistas?.length ? 'Ya puedes dar de alta sus socios.' : 'Ya puedes dar de alta sus socios y comisiones.'}` : 'Cambios guardados.');
   });
 
   function pintarTodo() {
@@ -714,6 +726,6 @@ const ajuste = 'flex cursor-pointer items-center gap-4 rounded-xl border border-
   const hash = location.hash.slice(1);
   if (hash && document.querySelector(`[data-panel="${hash}"]`)) irA(hash);
   // Salir por el menú u otro enlace también pregunta; recargar o cerrar la pestaña usa el aviso del navegador
-  avisoAlSalir({ hayCambios: () => !saliendo && foto() !== base, mensaje: 'Tienes cambios sin guardar en este cliente. Si sales, se pierden.' });
+  avisoAlSalir({ hayCambios: () => !saliendo && (foto() !== base || planSucio()), mensaje: 'Tienes cambios sin guardar en este cliente. Si sales, se pierden.' });
   campo('nombre').focus();
 </script>

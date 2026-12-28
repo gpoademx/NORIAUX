@@ -111,6 +111,7 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
 </Layout>
 
 <script>
+  import { nombreActual } from '../../lib/sesion';
   import { soloMias, recargarAlCambiarRol } from '../../lib/ordenesVisibles';
   recargarAlCambiarRol();
   import { leerDivisas, guardarEn, CLAVES } from '../../lib/almacen';
@@ -121,7 +122,7 @@ const descripcion = 'Solicitudes de la estrategia Divisas. Confirma cada operaci
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
   import { estadosDivisa, estadoDivisa, pesos, confirmadas, porConfirmar, dinero, type SolicitudDivisa, type Operacion, type EstadoDivisa, type Moneda } from '../../data/divisas';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   let solicitudes: SolicitudDivisa[] = leerDivisas();
   const guardar = () => guardarEn(CLAVES.divisas, solicitudes);
   const buscarSol = (id: string) => solicitudes.find((s) => s.id === id)!;

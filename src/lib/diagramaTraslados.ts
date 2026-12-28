@@ -1,6 +1,6 @@
 /**
  * Esquema de flujo de una empresa (Traslados y Comisionistas de la empresa), como un flujo: la empresa de origen es un nodo luminoso y de él salen, en
- * abanico, curvas hacia cada intermediaria a la que puede trasladar ("Sólo las seleccionadas"). Por cada curva corre
+ * abanico, curvas hacia cada intermediaria a la que puede trasladar ("Solo las seleccionadas"). Por cada curva corre
  * una partícula, como el dinero que pasa (se apaga con "reducir movimiento").
  * Lo usan la pantalla de Editar empresa (con arrastrar y soltar) y la ficha de la empresa (solo para ver).
  *
@@ -108,7 +108,8 @@ function lista(destinos: Destino[], { ancho = 'flex-1', editable = false, nuevo,
 }
 
 export function diagramaFlujo(origen: string, destinos: Destino[], o: Opciones = {}) {
-  return `<div class="flex min-h-40 min-w-0 items-center pr-1 pb-10 pl-9">
+  // En celular va en vertical (origen arriba, destinos debajo, sin curvas) para que se lean los nombres
+  return `<div class="flex min-h-40 min-w-0 items-center pr-1 pb-10 pl-9 max-sm:flex-col max-sm:gap-14 max-sm:pt-2 max-sm:pb-2 max-sm:pl-1 max-sm:[&>svg]:hidden max-sm:[&>ul]:w-full">
       ${nodoCentral(origen, o.rotulo ?? 'Origen')}
       ${curvas(Math.max(destinos.length, 1), !destinos.length)}
       ${lista(destinos, o)}
@@ -124,10 +125,10 @@ export function diagramaPulpo(origen: string, izquierda: Lado, derecha: Lado, ro
   const { destinos: iz } = izquierda;
   const { destinos: de } = derecha;
   return `<div class="flex min-h-40 min-w-0 items-center px-1 pb-10">
-      ${lista(iz, { ancho: 'w-80 max-w-[40%] shrink', ...izquierda })}
+      ${lista(iz, { ancho: 'w-80 max-w-[40%] shrink max-lg:w-44 max-lg:max-w-none max-lg:shrink-0', ...izquierda })}
       ${curvas(Math.max(iz.length, 1), !iz.length, true)}
       ${nodoCentral(origen, rotulo)}
       ${curvas(Math.max(de.length, 1), !de.length)}
-      ${lista(de, derecha)}
+      ${lista(de, { ancho: 'flex-1 max-lg:min-w-56', ...derecha })}
     </div>`;
 }

@@ -29,10 +29,13 @@ export interface Fondeo {
   moneda: 'MXN' | 'USD';
   estado: EstadoFondeo;
   anulado?: { fecha: string; por: string };
+  /** De qué saldo a favor salió (SaldoAFavor.id); los de ejemplo no lo traen */
+  saldo?: string;
 }
 
 /** Saldo a favor que está en un sindicato: lo que se puede fondear */
 export interface SaldoAFavor {
+  id: string;
   para: ParaFondeo;
   nombre: string;
   tipo: string;
@@ -121,5 +124,7 @@ export const fondeosEjemplo: Fondeo[] = [
   },
 ];
 
-/** En NORIA ningún cliente tiene saldo a favor en un sindicato, así que "Nuevo fondeo" no ofrece nada. */
-export const saldosAFavorEjemplo: SaldoAFavor[] = [];
+/** El saldo que se ve en NORIA; los demás salen del Directorio y de Saldos a favor (lib/saldosFondeo) */
+export const saldosAFavorEjemplo: SaldoAFavor[] = [
+  { id: 'ej:1', para: 'cliente', nombre: 'A.C PLUMA CENTRIKA', tipo: 'Resguardo', sindicato: { nombre: 'SINDICATO 4660', banco: 'BANORTE', cuenta: '072580275872411427' }, monto: 19.09, moneda: 'MXN' },
+];

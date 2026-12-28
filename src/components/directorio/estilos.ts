@@ -33,7 +33,7 @@ export const soloAdministra = 'in-data-[rol=ejecutivo]:hidden';
 export const vacioCaja = 'm-0 flex items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-muted';
 /** Drawers de detalle anchos (mitad de pantalla, mínimo 54rem) en dos columnas: resumen fijo | lista */
 export const drawerAncho = 'sm:max-w-[min(100vw,max(50vw,54rem))]';
-export const drawerCuerpo = 'grid min-h-0 flex-1 border-t border-line-soft max-md:overflow-y-auto md:grid-cols-2';
+export const drawerCuerpo = 'grid min-h-0 flex-1 grid-cols-1 border-t border-line-soft max-md:overflow-y-auto md:grid-cols-2';
 export const drawerResumen = 'flex flex-col gap-4 border-line-soft p-5 max-md:border-b md:min-h-0 md:overflow-y-auto md:border-r';
 export const drawerLista = 'flex flex-col md:min-h-0';
 /** Caja que se desplaza sola cuando la lista es larga (el drawer no) */

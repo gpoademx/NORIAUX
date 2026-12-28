@@ -104,32 +104,34 @@ export interface Usuario {
   departamento: Departamento;
   rol: Rol;
   activo: boolean;
+  /** Fecha de ingreso (AAAA-MM-DD) */
+  ingreso?: string;
   /** Si tiene permisos propios; si no, hereda los de su departamento */
   personalizados?: Mapa | undefined;
 }
 
 export const usuariosEjemplo: Usuario[] = [
-  { id: 'u01', nombre: 'Ricardo Navarro', email: 'rnavarro@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u02', nombre: 'Valentina Ortega', email: 'vortega@noria-demo.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
-  { id: 'u03', nombre: 'Emilio Paredes', email: 'eparedes@noria-demo.mx', departamento: 'Operaciones', rol: 'Coordinador', activo: true },
-  { id: 'u04', nombre: 'Leonel Rojas', email: 'lrojas@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u05', nombre: 'Leonel Operación', email: 'loperacion@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver', 'crear', 'editar', 'eliminar'], clientes: ['ver', 'crear', 'editar'], efectivos: ['ver'] } },
-  { id: 'u06', nombre: 'Camila Herrera', email: 'cherrera@noria-demo.mx', departamento: 'Tesorería', rol: 'Aprobador', activo: true },
-  { id: 'u07', nombre: 'Andrés Fuentes', email: 'afuentes@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
-  { id: 'u08', nombre: 'Regina Campos', email: 'rcampos@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true, personalizados: { tesoreria: ['ver'], pagos: ['ver', 'crear', 'editar'], ingresos: ['ver', 'editar'], conciliacion: ['ver', 'crear', 'editar'], reportes: ['ver'] } },
-  { id: 'u09', nombre: 'Gustavo Leyva', email: 'gleyva@noria-demo.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
-  { id: 'u10', nombre: 'Teresa Aguilar', email: 'taguilar@noria-demo.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
-  { id: 'u11', nombre: 'Fernando Ibarra', email: 'fibarra@noria-demo.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true },
-  { id: 'u12', nombre: 'Ana Sofía Lara', email: 'alara@noria-demo.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver'], facturacion: ['ver', 'crear', 'editar', 'eliminar'], reportes: ['ver'] } },
-  { id: 'u13', nombre: 'Hugo Medrano', email: 'hmedrano@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u14', nombre: 'Iván Robles', email: 'irobles@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u15', nombre: 'Fabiola Pacheco', email: 'fpacheco@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
-  { id: 'u16', nombre: 'Saúl Domínguez', email: 'sdominguez@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u17', nombre: 'Omar Castañeda', email: 'ocastaneda@noria-demo.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
-  { id: 'u18', nombre: 'Bruno Salazar', email: 'bsalazar@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u19', nombre: 'Joel Cárdenas', email: 'jcardenas@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
-  { id: 'u20', nombre: 'Renata Villalobos', email: 'rvillalobos@noria-demo.mx', departamento: 'Comercial', rol: 'Coordinador', activo: true },
-  { id: 'u21', nombre: 'Pablo Zúñiga', email: 'pzuniga@noria-demo.mx', departamento: 'Comercial', rol: 'Ejecutivo', activo: true },
+  { id: 'u01', ingreso: '2021-06-08', nombre: 'Ricardo Navarro', email: 'rnavarro@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u02', ingreso: '2022-11-15', nombre: 'Valentina Ortega', email: 'vortega@noria-demo.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
+  { id: 'u03', ingreso: '2023-04-22', nombre: 'Emilio Paredes', email: 'eparedes@noria-demo.mx', departamento: 'Operaciones', rol: 'Coordinador', activo: true },
+  { id: 'u04', ingreso: '2024-09-02', nombre: 'Leonel Rojas', email: 'lrojas@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u05', ingreso: '2025-02-09', nombre: 'Leonel Operación', email: 'loperacion@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver', 'crear', 'editar', 'eliminar'], clientes: ['ver', 'crear', 'editar'], efectivos: ['ver'] } },
+  { id: 'u06', ingreso: '2020-07-16', nombre: 'Camila Herrera', email: 'cherrera@noria-demo.mx', departamento: 'Tesorería', rol: 'Aprobador', activo: true },
+  { id: 'u07', ingreso: '2021-12-23', nombre: 'Andrés Fuentes', email: 'afuentes@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
+  { id: 'u08', ingreso: '2022-05-03', nombre: 'Regina Campos', email: 'rcampos@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true, personalizados: { tesoreria: ['ver'], pagos: ['ver', 'crear', 'editar'], ingresos: ['ver', 'editar'], conciliacion: ['ver', 'crear', 'editar'], reportes: ['ver'] } },
+  { id: 'u09', ingreso: '2023-10-10', nombre: 'Gustavo Leyva', email: 'gleyva@noria-demo.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
+  { id: 'u10', ingreso: '2024-03-17', nombre: 'Teresa Aguilar', email: 'taguilar@noria-demo.mx', departamento: 'Dirección', rol: 'Aprobador', activo: true },
+  { id: 'u11', ingreso: '2025-08-24', nombre: 'Fernando Ibarra', email: 'fibarra@noria-demo.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true },
+  { id: 'u12', ingreso: '2020-01-04', nombre: 'Ana Sofía Lara', email: 'alara@noria-demo.mx', departamento: 'Contabilidad', rol: 'Ejecutivo', activo: true, personalizados: { ordenes: ['ver'], facturacion: ['ver', 'crear', 'editar', 'eliminar'], reportes: ['ver'] } },
+  { id: 'u13', ingreso: '2021-06-11', nombre: 'Hugo Medrano', email: 'hmedrano@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u14', ingreso: '2022-11-18', nombre: 'Iván Robles', email: 'irobles@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u15', ingreso: '2023-04-25', nombre: 'Fabiola Pacheco', email: 'fpacheco@noria-demo.mx', departamento: 'Tesorería', rol: 'Ejecutivo', activo: true },
+  { id: 'u16', ingreso: '2024-09-05', nombre: 'Saúl Domínguez', email: 'sdominguez@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u17', ingreso: '2025-02-12', nombre: 'Omar Castañeda', email: 'ocastaneda@noria-demo.mx', departamento: 'Administración', rol: 'Administrador', activo: true },
+  { id: 'u18', ingreso: '2020-07-19', nombre: 'Bruno Salazar', email: 'bsalazar@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u19', ingreso: '2021-12-26', nombre: 'Joel Cárdenas', email: 'jcardenas@noria-demo.mx', departamento: 'Operaciones', rol: 'Ejecutivo', activo: true },
+  { id: 'u20', ingreso: '2022-05-06', nombre: 'Renata Villalobos', email: 'rvillalobos@noria-demo.mx', departamento: 'Comercial', rol: 'Coordinador', activo: true },
+  { id: 'u21', ingreso: '2023-10-13', nombre: 'Pablo Zúñiga', email: 'pzuniga@noria-demo.mx', departamento: 'Comercial', rol: 'Ejecutivo', activo: true },
 ];
 
 

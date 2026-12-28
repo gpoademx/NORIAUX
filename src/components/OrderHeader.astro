@@ -30,12 +30,18 @@ const { backHref } = Astro.props;
   </div>
   <div class="flex flex-wrap items-center gap-2.5">
     <slot name="actions" />
-    {
-      !Astro.slots.has('actions') && (
-        <button type="button" aria-label="Más opciones" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-strong">
-          <Icon name="kebab" size={16} />
-        </button>
-      )
-    }
   </div>
 </header>
+
+<script>
+  import { esEjecutivo, loadOrden } from '../lib/orden';
+  import { rutaOrden } from '../lib/rutas';
+  // Mientras está en revisión (o ya aprobada), el ejecutivo no puede modificar la orden: la ve, pero no entra a los pasos
+  const soloVer = () => {
+    const o = loadOrden();
+    if (!esEjecutivo() || !o?.aprobacion?.enviada) return;
+    location.replace(o.aprobacion.aprobada ? rutaOrden(o.orden) : '/orden-enviada');
+  };
+  soloVer();
+  document.addEventListener('flujo:rol', soloVer);
+</script>

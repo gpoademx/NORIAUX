@@ -40,7 +40,7 @@ const vacio = 'm-0 rounded-lg border border-dashed border-line-strong px-3 py-6 
 
 <div data-ficha-pestanas class="flex min-h-0 flex-1 flex-col border-t border-line-soft">
   <div class="shrink-0 px-5 pt-3">
-  <nav role="tablist" aria-label="Información" class="flex gap-0.5 overflow-x-auto rounded-xl border border-line bg-well p-1 [scrollbar-width:none]">
+  <nav role="tablist" aria-label="Información" class="flex gap-0.5 overflow-x-auto max-sm:flex-wrap rounded-xl border border-line bg-well p-1 [scrollbar-width:none]">
     {
       pestanas.map((p, i) => (
         <button type="button" role="tab" data-ft={p.id} aria-selected={i === 0 ? 'true' : 'false'} class={pestana}>

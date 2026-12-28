@@ -53,6 +53,9 @@ export function montarReportePeriodo<T>(c: ConfigPeriodo<T>) {
         (!t || coincide(t, [o.orden, o.origen])),
     );
   }
+  // En la lista, solo empresas o comisionistas de las órdenes que esta persona puede ver
+  const visibles = ordenesVisibles();
+  for (const op of [...entidad.options]) if (op.value && !c.filas(visibles, op.value).length) op.remove();
   let actuales: T[] = [];
   function render() {
     const os = ordenes();
@@ -63,7 +66,7 @@ export function montarReportePeriodo<T>(c: ConfigPeriodo<T>) {
     q('[data-filas]').innerHTML = actuales.map((t) => `<tr class="transition-colors hover:bg-tinte/[0.03]">${c.fila(t, dinero)}</tr>`).join('');
     q('[data-pie]').innerHTML = c.pie && actuales.length > 1 ? `<tr class="border-t border-line bg-tinte/[0.02] font-semibold">${c.pie(actuales, dinero)}</tr>` : '';
     q('[data-vacio]').hidden = actuales.length > 0;
-    q('[data-vacio-texto]').textContent = buscar.value.trim() ? `No hay resultados para “${buscar.value.trim()}” en este período.` : 'No hay resultados en este período con estos filtros.';
+    q('[data-vacio-texto]').textContent = desde.value && hasta.value && desde.value > hasta.value ? 'La fecha de inicio es posterior a la final.' : buscar.value.trim() ? `No hay resultados para “${buscar.value.trim()}” en este período.` : 'No hay resultados en este período con estos filtros.';
     const n = [moneda.value !== 'MXN', estado.value !== 'aprobadas', !!entidad.value].filter(Boolean).length;
     const marca = q('[data-filtros-n]');
     marca.hidden = !n;
@@ -107,7 +110,7 @@ export function montarReportePeriodo<T>(c: ConfigPeriodo<T>) {
         ],
       },
     ]);
-    avisar(`Se descargaron ${actuales.length} resultados.`);
+    avisar(actuales.length === 1 ? 'Se descargó 1 resultado.' : `Se descargaron ${actuales.length} resultados.`);
   });
   render();
 }

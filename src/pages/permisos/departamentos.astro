@@ -36,9 +36,9 @@ const filtros = [
     <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
       <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-[17rem_minmax(0,1fr)]']}>
         <!-- Departamentos -->
-        <section aria-label="Departamentos" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 max-lg:max-h-72']}>
-          <div class="shrink-0 border-b border-line-soft p-3">
-            <button data-accion="principal" type="button" data-nuevo-depto class:list={[botonPrimario, 'w-full']}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo departamento</button>
+        <section aria-label="Departamentos" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 max-lg:max-h-96']}>
+          <div data-solo-edicion class="shrink-0 border-b border-line-soft p-3">
+            <button data-accion="principal" type="button" data-nuevo-depto data-solo-edicion class:list={[botonPrimario, 'w-full']}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo departamento</button>
           </div>
           <ul data-deptos class="m-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5"></ul>
         </section>
@@ -52,12 +52,12 @@ const filtros = [
                 <h2 id="d-nombre" class="m-0 text-base font-bold"><span data-d-nombre></span></h2>
                 <p data-d-clave class="m-0 font-mono text-xs text-fg-2"></p>
                 <p data-d-nota class="m-0 mt-0.5 text-xs text-muted"></p>
-                <fieldset data-d-niveles hidden class="m-0 mt-2.5 flex flex-wrap items-center gap-2 border-0 p-0">
+                <fieldset data-d-niveles data-libre hidden class="m-0 mt-2.5 flex flex-wrap items-center gap-2 border-0 p-0">
                   <legend class="float-left mr-1 text-xs font-medium text-fg-2">Nivel</legend>
                   <span data-niveles class={grupoSegmentos} data-seg={segmento}></span>
                 </fieldset>
               </div>
-              <div class="flex flex-wrap gap-1.5">
+              <div data-solo-edicion class="flex flex-wrap gap-1.5 max-sm:w-full">
                 <button type="button" data-todos="1" class:list={[accion, 'border-ok/50 text-ok-fg hover:bg-ok/10']}><Icon name="check" size={13} />Activar todos</button>
                 <button type="button" data-todos="0" class:list={[accion, 'border-danger/50 text-danger-fg hover:bg-danger/10']}><Icon name="x" size={13} />Desactivar todos</button>
               </div>
@@ -72,7 +72,7 @@ const filtros = [
                 <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
                 <input type="search" data-buscar-modulo autocomplete="off" placeholder="Buscar módulo" class={campoBusqueda} />
               </label>
-              <fieldset class="m-0 border-0 p-0">
+              <fieldset data-libre class="m-0 border-0 p-0">
                 <legend class="sr-only">Módulos</legend>
                 <span class={grupoSegmentos}>
                   {
@@ -104,7 +104,7 @@ const filtros = [
             <p class="m-0 flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-line-soft px-4 py-2 text-[0.6875rem] text-muted">
               <span class="flex items-center gap-1.5"><Icon name="info" size={12} />Activa “Ver” para habilitar los demás permisos.</span>
               <span class="flex items-center gap-1.5"><span aria-hidden="true" class="font-semibold">—</span>No tiene efecto en ese módulo.</span>
-              <span class="flex items-center gap-1.5"><span aria-hidden="true" class="h-2.5 w-4 rounded-full bg-brand"></span>Da o quita todo el módulo.</span>
+              <span data-solo-edicion class="flex items-center gap-1.5"><span aria-hidden="true" class="h-2.5 w-4 rounded-full bg-brand"></span>Da o quita todo el módulo.</span>
             </p>
           </div>
         </section>
@@ -232,7 +232,7 @@ const filtros = [
     for (const k of ['completo', 'parcial', 'ninguno'] as const) q(`[data-cm="${k}"]`).textContent = String(base.filter((m) => estadoDe(d, m) === k).length);
     const ver = valor('ver-modulos');
     const l = base.filter((m) => !ver || estadoDe(d, m) === ver);
-    q('[data-modulos]').innerHTML = filasPermisos(l, d, { editable: true, interruptor: true });
+    q('[data-modulos]').innerHTML = filasPermisos(l, d, { editable: puedeAdministrar(), motivo: 'Solo consulta', interruptor: puedeAdministrar() });
     const vacio = q('[data-sin-modulos]');
     vacio.hidden = l.length > 0;
     vacio.textContent = t ? `Ningún módulo coincide con “${t}”.` : 'No hay módulos en este filtro.';
@@ -354,6 +354,7 @@ const filtros = [
     renderDepto();
     renderModulos();
   }
+  document.addEventListener('flujo:rol', renderTodo);
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
       e.preventDefault();

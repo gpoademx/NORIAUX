@@ -12,7 +12,7 @@ import { fieldClass, labelClass } from '../../components/field';
 import Aviso from '../../components/directorio/Aviso.astro';
 import Pestanas from '../../components/fondos/Pestanas.astro';
 import Lista from '../../components/tesoreria/Lista.astro';
-import { botonPrimario, botonSecundario, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
+import { botonPrimario, botonSecundario, campoBusqueda, errorCampo, drawer, drawerCaja, cerrar, subtitulo, drawerAncho, drawerCuerpo, drawerResumen, drawerLista, drawerPanel, datosCaja } from '../../components/directorio/estilos';
 import { estadosFondeo, paraFondeo } from '../../data/fondeos';
 
 const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, de un sindicato a una empresa.';
@@ -91,18 +91,60 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
       </div>
     </dialog>
 
-    <!-- Nuevo fondeo: elegir el saldo a favor -->
+    <!-- Nuevo fondeo, en la misma ventana: 1. elegir el saldo a favor; 2. a qué empresa llega y cuánto -->
     <dialog data-nuevo-dialogo aria-labelledby="nuevo-titulo" class:list={[drawer, 'sm:max-w-[34rem]']}>
       <div class={drawerCaja}>
         <div class="flex items-start gap-3 border-b border-line-soft px-5 pt-5 pb-4">
+          <button type="button" data-regresar hidden aria-label="Elegir otro saldo" title="Elegir otro saldo" class={cerrar}><Icon name="chevron-left" size={18} strokeWidth={2.2} /></button>
           <div class="min-w-0 flex-1">
-            <h2 id="nuevo-titulo" class="m-0 text-lg font-bold">Nuevo fondeo</h2>
-            <p class="m-0 mt-1 text-xs text-muted">Elige el saldo a favor que vas a mover. Solo se listan los que están en un sindicato: un saldo que ya está en una empresa no necesita fondeo.</p>
+            <h2 id="nuevo-titulo" data-n-titulo class="m-0 text-lg font-bold"></h2>
+            <p data-n-texto class="m-0 mt-1 text-xs text-muted"></p>
           </div>
           <button type="button" data-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
-        <ul data-saldos class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-5 py-4"></ul>
-        <div class="flex justify-end border-t border-line-soft px-5 py-4"><button type="button" data-cerrar class={botonSecundario}>Cancelar</button></div>
+
+        <div data-paso="1" class="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
+          <label class="relative mx-5 mt-4 block shrink-0">
+            <span class="sr-only">Buscar saldo</span>
+            <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+            <input type="search" data-buscar-saldo autocomplete="off" placeholder="Cliente, sindicato, cuenta o monto" class={campoBusqueda} />
+          </label>
+          <ul data-saldos class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-5 py-4"></ul>
+          <div class="flex justify-end border-t border-line-soft px-5 py-4"><button type="button" data-cerrar class={botonSecundario}>Cancelar</button></div>
+        </div>
+
+        <form data-paso="2" data-form-fondeo novalidate hidden class="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
+          <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+            <div class="rounded-xl border border-ok/30 bg-ok/10 px-4 py-3">
+              <p class="m-0 text-[0.8125rem] text-fg-2">Sale de <strong data-s-sindicato class="text-fg"></strong></p>
+              <p class="m-0 mt-0.5 text-xs text-muted">Disponible en esa cuenta: <strong data-s-disponible class="text-ok-fg tabular-nums"></strong></p>
+            </div>
+            {
+              [
+                ['grupo', 'Grupo destino'],
+                ['empresa', 'Empresa'],
+                ['cuenta', 'Cuenta destino'],
+              ].map(([n, t]) => (
+                <label class={labelClass}>
+                  <span>{t} <span aria-hidden="true" class="text-danger-fg">*</span></span>
+                  <span class="relative block">
+                    <select name={n} required class:list={[fieldClass, 'pr-9 disabled:cursor-not-allowed disabled:opacity-60']} />
+                    <Icon name="chevron-down" size={16} class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
+                  </span>
+                </label>
+              ))
+            }
+            <div class={labelClass}>
+              <span class="flex items-center justify-between gap-2"><label for="fon-monto">Monto <span aria-hidden="true" class="text-danger-fg">*</span></label><button type="button" data-todo class="cursor-pointer rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Usar todo</button></span>
+              <input id="fon-monto" name="monto" inputmode="decimal" autocomplete="off" required data-monto placeholder="$0.00" aria-describedby="fon-error" class:list={[fieldClass, 'tabular-nums']} />
+              <p id="fon-error" data-error-monto role="alert" hidden class={errorCampo}></p>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 border-t border-line-soft px-5 py-4">
+            <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
+            <button type="submit" data-registrar disabled class={botonPrimario}>Registrar fondeo</button>
+          </div>
+        </form>
       </div>
     </dialog>
 
@@ -111,20 +153,26 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
 </Layout>
 
 <script>
+  import { nombreActual } from '../../lib/sesion';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
-  import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
+  import { avisar, cerrables, coincide, puedeAdministrar } from '../../lib/directorio';
+  import { cargarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
+  import { saldosPorFondear } from '../../lib/saldosFondeo';
+  import { fechaISO } from '../../lib/exportar';
+  import { toNum } from '../../lib/orden';
+  import type { Contraparte } from '../../data/contrapartes';
   import { montarLista, esc, chip, dato } from '../../lib/listaTesoreria';
   import { leerFondeos, guardarEn, CLAVES } from '../../lib/almacen';
-  import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
-  import { estadosFondeo, paraFondeo, saldosAFavorEjemplo, type Fondeo, type Cuenta } from '../../data/fondeos';
+  import { mxn, conMoneda, sumaPorMoneda, fechaCorta, fechaHora } from '../../data/tesoreria';
+  import { estadosFondeo, paraFondeo, type Fondeo, type Cuenta, type SaldoAFavor } from '../../data/fondeos';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   const fondeos: Fondeo[] = leerFondeos();
   const guardar = () => guardarEn(CLAVES.fondeos, fondeos);
   const buscarFon = (id: string) => fondeos.find((f) => f.id === id)!;
 
-  const dinero = (f: Fondeo) => `${mxn(f.monto)}${f.moneda !== 'MXN' ? ` ${f.moneda}` : ''}`;
+  const dinero = (f: Fondeo) => conMoneda(f.monto, f.moneda);
   const icono = (f: Fondeo, tam = 'size-9') =>
     `<span aria-hidden="true" class="grid ${tam} shrink-0 place-items-center rounded-lg ${f.estado === 'activo' ? 'bg-ok/12 text-ok-fg' : 'bg-tinte/[0.04] text-muted'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>`;
   const cuentaCorta = (c: Cuenta) => `${esc(c.banco)} · <span class="font-mono">${esc(c.cuenta)}</span>`;
@@ -153,7 +201,7 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
       { el: fSindicato, pasa: (f, v) => f.origen.nombre === v },
       { el: fTipo, pasa: (f, v) => f.tipo === v },
     ],
-    ordenar: (a, b) => (a.estado === b.estado ? 0 : a.estado === 'activo' ? -1 : 1) || b.fecha.localeCompare(a.fecha),
+    ordenar: (a, b) => (a.estado === b.estado ? 0 : a.estado === 'activo' ? -1 : 1) || b.fecha.localeCompare(a.fecha) || b.id.localeCompare(a.id),
     fila: (f) => `
       <span class="flex min-w-0 items-center gap-3">${icono(f)}<span class="min-w-0"><span class="block truncate text-[0.8125rem] font-semibold text-fg">${esc(f.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${paraFondeo[f.para].nombre} · ${esc(f.tipo)}</span></span></span>
       ${celdaCuenta(f.origen)}
@@ -175,10 +223,10 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
       const act = fondeos.filter((f) => f.estado === 'activo');
       const ultimo = [...act].sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
       return {
-        monto: mxn(act.reduce((a, f) => a + f.monto, 0)),
+        monto: sumaPorMoneda(act, (f) => f.monto),
         activos: String(act.length),
         anulados: String(fondeos.length - act.length),
-        ultimo: ultimo ? `${fechaCorta(ultimo.fecha)} <span class="text-xs font-normal text-muted">${esc(ultimo.nombre)}</span>` : '—',
+        ultimo: ultimo ? `${fechaCorta(ultimo.fecha)} <span class="text-xs font-normal text-muted max-lg:hidden">${esc(ultimo.nombre)}</span>` : '—',
       };
     },
     vacio: (t) => (t ? `No hay fondeos que coincidan con “${t}” con estos filtros.` : 'No hay fondeos en este estado.'),
@@ -255,22 +303,130 @@ const descripcion = 'Movimientos de saldo a favor de un cliente o comisionista, 
 
   // ---------- Nuevo fondeo ----------
   const nuevo = q<HTMLDialogElement>('[data-nuevo-dialogo]');
+  const form = q<HTMLFormElement>('[data-form-fondeo]');
+  const buscar = q<HTMLInputElement>('[data-buscar-saldo]');
+  const campo = <T extends HTMLElement = HTMLSelectElement>(n: string) => form.elements.namedItem(n) as unknown as T;
+  const [grupo, empresa, cuenta, monto] = [campo('grupo'), campo('empresa'), campo('cuenta'), campo<HTMLInputElement>('monto')];
   cerrables(nuevo);
-  q('[data-nuevo]').addEventListener('click', () => {
+  let saldos: SaldoAFavor[] = [];
+  let elegido: SaldoAFavor | undefined;
+  let empresas: Contraparte[] = [];
+
+  /** Paso 1 (elegir el saldo) o 2 (a dónde llega y cuánto) */
+  function ponerPaso(s?: SaldoAFavor) {
+    elegido = s;
+    q('[data-paso="1"]', nuevo).hidden = !!s;
+    form.hidden = !s;
+    q('[data-regresar]', nuevo).hidden = !s;
+    q('[data-n-titulo]').textContent = s ? 'Fondear saldo a favor' : 'Nuevo fondeo';
+    q('[data-n-texto]').innerHTML = s
+      ? `Mueve el saldo de <strong class="text-fg-2">${esc(s.nombre)}</strong> a una empresa para poder dispersarlo desde ahí.`
+      : 'Elige el saldo a favor que vas a mover. Solo se listan los que están en un sindicato: un saldo que ya está en una empresa no necesita fondeo.';
+  }
+
+  function pintarSaldos() {
+    const t = buscar.value.trim();
+    const lista = saldos.filter((s) => !t || coincide(t, [s.nombre, s.sindicato.nombre, s.sindicato.banco, s.sindicato.cuenta, s.tipo, String(s.monto), conMoneda(s.monto, s.moneda)]));
     const ul = q('[data-saldos]', nuevo);
-    if (!saldosAFavorEjemplo.length) {
-      ul.innerHTML = '<li class="rounded-lg border border-dashed border-line-strong px-3 py-8 text-center text-sm text-muted">Ningún cliente tiene saldo a favor en un sindicato.</li>';
-    } else {
-      ul.replaceChildren(
-        ...saldosAFavorEjemplo.map((s) => {
-          const li = document.createElement('li');
-          li.innerHTML = `<button type="button" class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0"><span class="block truncate text-sm font-semibold text-fg">${esc(s.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${paraFondeo[s.para].nombre} · ${esc(s.tipo)} · ${esc(s.sindicato.nombre)}</span></span><span class="shrink-0 text-sm font-semibold text-ok-fg tabular-nums">${mxn(s.monto)}</span></button>`;
-          q('button', li).addEventListener('click', () => avisar('El siguiente paso del fondeo estará disponible pronto.'));
-          return li;
-        }),
-      );
+    if (!lista.length) {
+      ul.innerHTML = `<li class="rounded-lg border border-dashed border-line-strong px-3 py-8 text-center text-sm text-muted">${t && saldos.length ? `Ningún saldo coincide con “${esc(t)}”.` : 'Ningún cliente tiene saldo a favor en un sindicato.'}</li>`;
+      return;
     }
+    ul.innerHTML = lista
+      .map(
+        (s) => `<li><button type="button" data-saldo="${esc(s.id)}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-fg">${esc(s.nombre)}</span><span class="block truncate text-[0.6875rem] text-muted">${esc(s.sindicato.nombre)} · ${esc(s.tipo)}${s.para === 'comisionista' ? ' · Comisionista' : ''}</span><span class="block break-words text-[0.6875rem] text-muted">${cuentaCorta(s.sindicato)}</span></span><span class="shrink-0 text-sm font-semibold text-ok-fg tabular-nums">${conMoneda(s.monto, s.moneda)}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4 shrink-0 text-muted"><path d="M9 6l6 6-6 6"/></svg></button></li>`,
+      )
+      .join('');
+  }
+  buscar.addEventListener('input', pintarSaldos);
+
+  q('[data-nuevo]').addEventListener('click', () => {
+    saldos = saldosPorFondear(fondeos);
+    buscar.value = '';
+    ponerPaso();
+    pintarSaldos();
     nuevo.showModal();
+    buscar.focus();
+  });
+  q('[data-regresar]', nuevo).addEventListener('click', () => {
+    ponerPaso();
+    buscar.focus();
+  });
+
+  const opciones = (sel: HTMLSelectElement, vacio: string, lista: [string, string][]) => {
+    sel.replaceChildren(new Option(vacio, ''), ...lista.map(([v, t]) => new Option(t, v)));
+    sel.disabled = !lista.length;
+    if (lista.length === 1) sel.value = lista[0][0]; // si solo hay una, queda elegida
+  };
+  const cuentasDe = (e: Contraparte | undefined) => (e?.cuentas ?? []).filter((c) => c.activa !== false && (c.moneda ?? 'MXN') === elegido?.moneda);
+  const laEmpresa = () => empresas.find((e) => e.codigo === empresa.value);
+  function llenarCuentas() {
+    const l = cuentasDe(laEmpresa());
+    opciones(cuenta, !empresa.value ? 'Elige primero la empresa' : l.length ? 'Selecciona' : 'Esta empresa no tiene cuentas registradas', l.map((c) => [c.clabe, `${c.banco} ${c.clabe}`]));
+  }
+  function llenarEmpresas() {
+    const l = empresas.filter((e) => e.grupo === grupo.value);
+    opciones(empresa, !grupo.value ? 'Elige primero el grupo' : l.length ? 'Selecciona' : 'Este grupo no tiene empresas activas', l.map((e) => [e.codigo, e.nombre]));
+    llenarCuentas();
+  }
+  /** Revisa el monto contra lo disponible y habilita Registrar */
+  function revisar() {
+    const n = toNum(monto.value);
+    const excede = !!elegido && n > elegido.monto;
+    const err = q('[data-error-monto]');
+    err.hidden = !excede;
+    err.textContent = excede ? `Excede el saldo disponible en esa cuenta (${conMoneda(elegido!.monto, elegido!.moneda)}).` : '';
+    monto.toggleAttribute('aria-invalid', excede);
+    q<HTMLButtonElement>('[data-registrar]').disabled = !elegido || !cuenta.value || !(n > 0) || excede;
+  }
+  q('[data-saldos]', nuevo).addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-saldo]')?.dataset.saldo;
+    const s = saldos.find((x) => x.id === id);
+    if (!s) return;
+    ponerPaso(s);
+    form.reset();
+    q('[data-s-sindicato]').textContent = s.sindicato.nombre;
+    q('[data-s-disponible]').textContent = conMoneda(s.monto, s.moneda);
+    empresas = cargarContrapartes().filter((c) => c.tipo === 'empresa' && c.activo);
+    const grupos = cargarGrupos().filter((g) => g.activo && empresas.some((x) => x.grupo === g.nombre));
+    opciones(grupo, 'Selecciona', grupos.map((g) => [g.nombre, g.nombre]));
+    llenarEmpresas();
+    revisar();
+    (grupo.value ? empresa : grupo).focus();
+  });
+  grupo.addEventListener('change', () => (llenarEmpresas(), revisar()));
+  empresa.addEventListener('change', () => (llenarCuentas(), revisar()));
+  cuenta.addEventListener('change', revisar);
+  monto.addEventListener('input', revisar);
+  q('[data-todo]').addEventListener('click', () => {
+    monto.value = mxn(elegido!.monto);
+    revisar();
+    monto.focus();
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    revisar();
+    const c = cuentasDe(laEmpresa()).find((x) => x.clabe === cuenta.value);
+    if (!elegido || !c || q<HTMLButtonElement>('[data-registrar]').disabled) return;
+    const n = Math.max(0, ...fondeos.map((f) => Number(f.id.replace(/\D/g, '')) || 0)) + 1;
+    fondeos.push({
+      id: `FON-${String(n).padStart(4, '0')}`,
+      para: elegido.para,
+      nombre: elegido.nombre,
+      tipo: elegido.tipo,
+      origen: elegido.sindicato,
+      destino: { nombre: laEmpresa()!.nombre, banco: c.banco, cuenta: c.clabe },
+      fecha: fechaISO(),
+      monto: toNum(monto.value),
+      moneda: elegido.moneda,
+      estado: 'activo',
+      saldo: elegido.id,
+    });
+    guardar();
+    for (const [sel, v] of [[fSindicato, elegido.sindicato.nombre], [fTipo, elegido.tipo]] as const) if (![...sel.options].some((o) => o.value === v)) sel.add(new Option(v, v));
+    nuevo.close();
+    render();
+    avisar('Fondeo registrado.');
   });
 
   document.addEventListener('flujo:rol', () => ficha.open && llenarDetalle(buscarFon(actual)));

@@ -5,6 +5,8 @@ import { aparecer, desaparecer, DURACION, DISTANCIA } from './movimiento';
 export interface Cuenta {
   banco: string;
   clabe: string;
+  /** Cuándo se dio de alta (AAAA-MM-DD); la pone directorioDatos al guardar */
+  alta?: string | undefined;
   /** A nombre de quién está (p. ej. "PAGOEFE SAPI") */
   titular?: string | undefined;
   /** Saldo de la cuenta según el sistema (no se edita a mano) */
@@ -57,7 +59,8 @@ export function soloConsulta(raiz: HTMLElement, aviso?: HTMLElement | null) {
   function aplicar() {
     const consulta = !puedeAdministrar();
     for (const el of campos()) {
-      if (el.type === 'search' || el.type === 'file') continue; // los buscadores siguen sirviendo para filtrar
+      // Los buscadores y lo marcado con data-libre (filtros, calculadoras) siguen sirviendo
+      if (el.type === 'search' || el.type === 'file' || el.closest('[data-libre]')) continue;
       if (consulta) {
         if (esTexto(el)) {
           if (!(el as HTMLInputElement).readOnly) el.dataset.bloqueado = 'ro';
@@ -95,12 +98,20 @@ export function avisar(msg: string) {
   cancelarSalida?.(); // si se estaba yendo, regresa completo
   aviso.textContent = msg;
   aviso.hidden = false;
+  // Como popover queda encima de cualquier ficha o ventana abierta; se vuelve a abrir para pasar al frente
+  if (aviso.popover) {
+    if (aviso.matches(':popover-open')) aviso.hidePopover();
+    aviso.showPopover();
+  }
   animar(aviso, 'animate-toast');
   clearTimeout(avisoTimer);
   // Se va desvaneciéndose y bajando un poco (Motion, lib/movimiento.ts) en lugar de desaparecer de golpe
   avisoTimer = window.setTimeout(() => {
     aviso.classList.remove('animate-toast'); // su entrada (CSS) ya terminó; así no tapa la salida
-    cancelarSalida = desaparecer(aviso, () => (aviso.hidden = true));
+    cancelarSalida = desaparecer(aviso, () => {
+      aviso.hidden = true;
+      if (aviso.popover) aviso.hidePopover();
+    });
   }, 2600);
 }
 
@@ -350,7 +361,7 @@ export function pintarKanban(cont: HTMLElement, items: DatosTarjeta[]) {
     ...(Object.keys(estatusInfo) as Estatus[]).map((e) => {
       const deEste = items.filter((o) => o.estatus === e);
       const col = document.createElement('section');
-      col.className = 'flex w-[17rem] shrink-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft sm:w-auto sm:min-w-[14rem] sm:flex-1 escritorio:max-h-full escritorio:min-h-0';
+      col.className = 'flex min-w-0 flex-col rounded-xl bg-tinte/[0.02] ring-1 ring-line-soft escritorio:max-h-full escritorio:min-h-0';
       col.innerHTML =
         `<h3 class="m-0 flex items-center gap-2 border-t-2 px-3.5 pt-3 pb-2.5 text-xs font-semibold text-fg-2 rounded-t-xl ${estatusInfo[e].punto} border-current"><span class="text-fg-2"></span><span class="ml-auto rounded-full bg-tinte/5 px-2 font-normal text-muted tabular-nums"></span></h3>` +
         '<ul class="m-0 flex list-none flex-col gap-2 p-2 pt-0 escritorio:min-h-0 escritorio:overflow-y-auto"></ul>';

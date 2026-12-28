@@ -20,47 +20,47 @@ const etiqueta = 'text-[0.6875rem] font-semibold text-fg-2';
 ---
 
 <aside data-numeros data-paso={paso} aria-label="Números de la orden" class="overflow-hidden rounded-xl border border-line-soft bg-panel md:sticky md:top-0">
-  <div class="flex items-center gap-3 border-b border-line-soft px-4 py-3.5">
+  <div class="flex items-center gap-3 border-b border-line-soft px-4 py-3.5 bajo:py-2.5">
     <h2 class="m-0 flex-1 text-[0.9375rem] font-bold">Números de la orden</h2>
     <span data-n="moneda" class="rounded-md border border-line-strong bg-chip px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">MXN</span>
   </div>
 
-  <dl class="m-0 flex flex-col gap-2.5 px-4 pt-3.5 text-[0.8125rem]">
+  <dl class="m-0 flex flex-col gap-2.5 px-4 pt-3.5 text-[0.8125rem] bajo:gap-1.5 bajo:pt-2.5">
     <div class={fila}><dt class="text-fg-2">Total depósito</dt><dd data-n="deposito" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
     <div class={fila}><dt class="text-fg-2">Subtotal sin IVA</dt><dd data-n="subtotal" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
     <div class={fila}><dt class="text-fg-2">Comisión empresa</dt><dd data-n="empresa" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
     <div class={fila}><dt class="text-fg-2">Comisionistas</dt><dd data-n="comisionistas" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
   </dl>
 
-  <div data-n-retorno-box data-listo="false" class="group mx-4 mt-4 mb-4 overflow-hidden rounded-xl border border-line-strong bg-card transition-colors data-[listo=true]:border-brand/70">
-    <div class="px-4 py-3.5 transition-colors group-data-[listo=true]:bg-brand-tint">
+  <div data-n-retorno-box data-listo="false" class="group mx-4 mt-4 mb-4 bajo:my-3 overflow-hidden rounded-xl border border-line-strong bg-card transition-colors data-[listo=true]:border-brand/70">
+    <div class="px-4 py-3.5 bajo:py-2.5 transition-colors group-data-[listo=true]:bg-brand-tint">
       <div class="flex items-center justify-between gap-2">
         <p class:list={[etiqueta, 'm-0']}>Retorno al cliente</p>
         <span data-n="retorno-nota" class="shrink-0 rounded-full border border-line-strong px-2 py-0.5 text-[0.6875rem] whitespace-nowrap text-muted">Pendiente</span>
       </div>
-      <p data-n="retorno" class="m-0 mt-1 text-[1.75rem] leading-tight font-bold text-fg-2/40 tabular-nums group-data-[listo=true]:text-brand-soft">$0.00</p>
+      <p data-n="retorno" class="m-0 mt-1 text-[1.75rem] bajo:text-2xl leading-tight font-bold text-fg-2/40 tabular-nums group-data-[listo=true]:text-brand-soft">$0.00</p>
     </div>
-    <div class="flex items-baseline justify-between gap-3 border-t border-line-soft px-4 py-3 group-data-[listo=true]:border-brand/40">
+    <div class="flex items-baseline justify-between gap-3 border-t border-line-soft px-4 py-3 bajo:py-2 group-data-[listo=true]:border-brand/40">
       <p class:list={[etiqueta, 'm-0']}>Saldo restante cliente</p>
       <p data-n="saldo" class="m-0 text-lg font-bold text-fg-2/40 tabular-nums data-[listo=true]:text-warn-fg">$0.00</p>
     </div>
   </div>
 
-  <dl class="m-0 flex flex-col gap-1.5 border-t border-line-soft px-4 py-3.5 text-xs">
+  <dl class="m-0 flex flex-col gap-1.5 border-t border-line-soft px-4 py-3.5 bajo:py-2.5 text-xs">
     <div class={fila}><dt class="text-muted">Fecha</dt><dd data-n="fecha" class="m-0 text-fg-2 tabular-nums">—</dd></div>
     <div class={fila}><dt class="text-muted">Ejecutivo</dt><dd data-n="ejecutivo" class="m-0 text-right text-fg-2">{sesion.ejecutivo}</dd></div>
     <div class={fila}><dt class="text-muted">Registrado por</dt><dd class="m-0 text-right text-fg-2">{sesion.registradoPor}</dd></div>
   </dl>
 
   <!-- Incidencias: todos pueden reportar; la lista y su estado solo los ven los admins de sistemas -->
-  <div class="flex flex-col gap-2.5 border-t border-line-soft px-4 pt-3 pb-4">
+  <div class="flex flex-col gap-2.5 border-t border-line-soft px-4 pt-3 pb-4 bajo:gap-1.5 bajo:py-1.5">
     <div class="flex items-center justify-between gap-3">
       <p class:list={[etiqueta, 'm-0']}>Incidencias</p>
       <button type="button" data-inc-abrir class="-mr-2 min-h-9 cursor-pointer rounded-md px-2 text-[0.8125rem] font-semibold text-brand-soft transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring">Reportar incidencia</button>
     </div>
-    <p class="m-0 flex items-start gap-2 text-xs text-muted in-data-[rol=admin]:hidden"><Icon name="lifebuoy" size={16} class="shrink-0" />¿Algo no cuadra? Repórtalo y el equipo de sistemas le dará seguimiento.</p>
+    <p class="m-0 flex items-start gap-2 text-xs text-muted bajo:hidden in-data-[rol=admin]:hidden"><Icon name="lifebuoy" size={16} class="shrink-0" />¿Algo no cuadra? Repórtalo y el equipo de sistemas le dará seguimiento.</p>
     <div class="contents in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">
-      <p data-inc-vacio class="m-0 flex items-center gap-2 text-[0.8125rem] text-fg-2"><Icon name="lifebuoy" size={16} class="shrink-0 text-muted" />Sin incidencias activas.</p>
+      <p data-inc-vacio class="m-0 flex bajo:hidden items-center gap-2 text-[0.8125rem] text-fg-2"><Icon name="lifebuoy" size={16} class="shrink-0 text-muted" />Sin incidencias activas.</p>
       <ul data-inc-lista class="m-0 flex list-none flex-col gap-2 p-0"></ul>
     </div>
     <template data-inc-tpl>
@@ -105,6 +105,7 @@ const etiqueta = 'text-[0.6875rem] font-semibold text-fg-2';
 </dialog>
 
 <script>
+  import { fechaISO } from '../lib/exportar';
   import { q, setText, toast as avisoPie, salir } from '../lib/ui';
   import { loadOrden, money, totalDeposito, comisionTotal, comisionComisionistas, retornoCliente, saldoRestanteCliente, fechaCorta, IVA, type Orden } from '../lib/orden';
 
@@ -207,7 +208,7 @@ const etiqueta = 'text-[0.6875rem] font-semibold text-fg-2';
     q('[data-inc-error]').hidden = !!t;
     if (!t) return;
     const todo = todas();
-    (todo[numOrden] ??= []).push({ id: Date.now(), texto: t, fecha: new Date().toISOString().slice(0, 10) });
+    (todo[numOrden] ??= []).push({ id: Date.now(), texto: t, fecha: fechaISO() });
     localStorage.setItem(CLAVE, JSON.stringify(todo));
     modal.close();
     renderIncidencias(numOrden);

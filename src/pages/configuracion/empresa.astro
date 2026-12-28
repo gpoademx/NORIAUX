@@ -1,0 +1,196 @@
+---
+/**
+ * Configuración · Empresa y metas (en NORIA: pestaña "Empresa" y, de "Órdenes y comisiones", "Tiempo objetivo de los
+ * retornos" y "Metas de registros").
+ * Igual que NORIA: nombre y logo con los que se firman los correos (vacíos = no se nombra a ninguna empresa; el logo
+ * también va en el imprimible si el grupo no tiene el suyo); horas naturales contra las que compara el reporte
+ * "Tiempo de retornos"; y cuántos clientes, empresas y cuentas activas debe haber (vacío = sin meta).
+ * Cambia la forma: se ve cómo queda la firma mientras se escribe, y las horas se traducen a días.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import Guardar from '../../components/configuracion/Guardar.astro';
+import { cabeza, sub, caja, sufijo } from '../../components/configuracion/estilos';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, errorCampo } from '../../components/directorio/estilos';
+
+const metas = [
+  { nombre: 'metaClientes', titulo: 'Clientes activos', icono: 'user' },
+  { nombre: 'metaEmpresas', titulo: 'Empresas activas', icono: 'building' },
+  { nombre: 'metaCuentas', titulo: 'Cuentas bancarias', icono: 'card' },
+] as const;
+---
+
+<Layout title="Empresa y metas · Configuración · NORIA" description="Datos de la empresa, tiempo objetivo de los retornos y metas de registros.">
+  <AppShell>
+    <Pestanas actual="empresa" />
+
+    <main class="relative flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class:list={[ancho, 'grid items-start gap-3 lg:grid-cols-2']}>
+        <form data-seccion="empresa" novalidate class:list={[tarjeta, caja]}>
+          <div>
+            <h2 class={cabeza}>Datos de la empresa</h2>
+            <p class={sub}>Firman los correos. Vacíos, no se nombra a ninguna empresa.</p>
+          </div>
+          <label class={labelClass}><span>Nombre</span><input name="nombre" autocomplete="off" maxlength="80" placeholder="Nombre de la empresa" class={fieldClass} /></label>
+          <label class={labelClass}>
+            <span>Logo</span>
+            <input name="logo" autocomplete="off" spellcheck="false" placeholder="/logos/empresa.png" class={fieldClass} />
+            <span class="text-xs text-muted">También va en el imprimible si el grupo no tiene logo.</span>
+          </label>
+          <div class="flex flex-col gap-2 rounded-lg border border-line bg-well px-3.5 py-3">
+            <p class="m-0 text-xs text-muted">Así se firman los correos</p>
+            <div class="flex min-h-10 items-center gap-3">
+              <span data-marco class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-chip text-muted">
+                <span data-sin-logo><Icon name="building" size={18} /></span>
+                <img data-logo alt="" hidden class="size-full object-contain" />
+              </span>
+              <span class="min-w-0"><span data-firma class="block truncate text-sm font-semibold text-fg"></span><span data-logo-nota class="block text-xs text-muted"></span></span>
+            </div>
+          </div>
+          <Guardar />
+        </form>
+
+        <div class="flex min-w-0 flex-col gap-3">
+          <form data-seccion="retornos" novalidate class:list={[tarjeta, caja]}>
+            <div>
+              <h2 class={cabeza}>Tiempo objetivo de los retornos</h2>
+              <p class={sub}>Para el reporte <a href="/reportes/tiempo-retornos" class="font-medium text-brand-soft hover:underline">Tiempo de retornos</a>. Cambiarlo recalcula meses anteriores, no órdenes.</p>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="relative w-36"><span class="sr-only">Tiempo objetivo en horas</span><input name="retornoHoras" type="number" min="1" step="1" inputmode="numeric" class:list={[fieldClass, 'pr-14 tabular-nums']} /><span class={sufijo}>horas</span></label>
+                <Guardar enLinea />
+              </div>
+              <span data-dias class="text-xs text-muted"></span>
+              <p data-e="retornoHoras" hidden class={errorCampo}></p>
+            </div>
+          </form>
+
+          <form data-seccion="metas" novalidate class:list={[tarjeta, caja]}>
+            <div>
+              <h2 class={cabeza}>Metas de registros</h2>
+              <p class={sub}>El reporte <a href="/reportes/metas" class="font-medium text-brand-soft hover:underline">Metas</a> se pone en verde al llegar. Vacío = sin meta.</p>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-3">
+              {
+                metas.map((m) => (
+                  <label class="flex min-w-0 flex-col gap-1.5">
+                    <span class="flex items-center gap-1.5 text-xs font-medium text-fg-2"><Icon name={m.icono} size={14} class="shrink-0 text-muted" />{m.titulo}</span>
+                    <input name={m.nombre} type="number" min="1" step="1" inputmode="numeric" placeholder="Sin meta" class:list={[fieldClass, 'tabular-nums']} />
+                    <p data-e={m.nombre} hidden class={errorCampo} />
+                  </label>
+                ))
+              }
+            </div>
+            <Guardar />
+          </form>
+        </div>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
+  import { q } from '../../lib/ui';
+  import { avisar } from '../../lib/directorio';
+  import { soloAdmin, form, campo, estado, error } from '../../lib/formConfig';
+  import { leerConfigEmpresa, guardarConfigEmpresa } from '../../lib/configuracion';
+
+  const config = leerConfigEmpresa();
+  const listo = (texto: string) => {
+    guardarConfigEmpresa(config);
+    avisar(texto);
+  };
+
+  // ---------- Datos de la empresa ----------
+  const nombre = campo('empresa', 'nombre');
+  const logo = campo('empresa', 'logo');
+  const img = q<HTMLImageElement>('[data-logo]');
+  nombre.value = config.nombre;
+  logo.value = config.logo;
+  const verLogo = (hay: boolean, nota: string) => {
+    img.hidden = !hay;
+    q('[data-sin-logo]').toggleAttribute('hidden', hay);
+    q('[data-logo-nota]').textContent = nota;
+  };
+  img.addEventListener('load', () => verLogo(true, 'Con logo'));
+  img.addEventListener('error', () => verLogo(false, 'No se encontró esa imagen.'));
+  const pintarLogo = () => {
+    const ruta = logo.value.trim();
+    if (ruta) return void (img.src = ruta);
+    img.removeAttribute('src');
+    verLogo(false, 'Sin logo');
+  };
+  const revisarEmpresa = () => {
+    q('[data-firma]').textContent = nombre.value.trim() || 'Sin nombre de empresa';
+    estado('empresa', nombre.value.trim() !== config.nombre || logo.value.trim() !== config.logo);
+  };
+  nombre.addEventListener('input', revisarEmpresa);
+  logo.addEventListener('input', revisarEmpresa);
+  // La imagen se busca al terminar de escribir la ruta, no en cada letra
+  logo.addEventListener('change', pintarLogo);
+  form('empresa').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    config.nombre = nombre.value = nombre.value.trim();
+    config.logo = logo.value = logo.value.trim();
+    listo('Se guardaron los datos de la empresa.');
+    revisarEmpresa();
+  });
+  pintarLogo();
+  revisarEmpresa();
+
+  // ---------- Tiempo objetivo ----------
+  const horas = campo('retornos', 'retornoHoras');
+  horas.value = String(config.retornoHoras);
+  const entero = (v: string) => /^\d+$/.test(v.trim()) && Number(v) > 0;
+  const revisarHoras = () => {
+    const n = Number(horas.value);
+    const d = Math.floor(n / 24);
+    const partes = [d && `${d} ${d === 1 ? 'día' : 'días'}`, n % 24 && `${n % 24} h`].filter(Boolean).join(' y ');
+    q('[data-dias]').textContent = entero(horas.value) ? `${partes}, con noches y fines de semana.` : 'Cuentan noches y fines de semana.';
+    estado('retornos', Number(horas.value) !== config.retornoHoras);
+  };
+  horas.addEventListener('input', () => {
+    error('retornos', 'retornoHoras');
+    revisarHoras();
+  });
+  form('retornos').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    if (!error('retornos', 'retornoHoras', entero(horas.value) ? '' : 'Escribe horas completas, mayores a cero.')) return horas.focus();
+    config.retornoHoras = Number(horas.value);
+    listo(`Tiempo objetivo de los retornos: ${config.retornoHoras} horas.`);
+    revisarHoras();
+  });
+  revisarHoras();
+
+  // ---------- Metas ----------
+  const metas = ['metaClientes', 'metaEmpresas', 'metaCuentas'] as const;
+  const meta = (m: string) => campo('metas', m);
+  for (const m of metas) meta(m).value = config[m] === null ? '' : String(config[m]);
+  // Lo que no es un número deja el campo "vacío" para el navegador: badInput lo distingue
+  const revisarMetas = () => estado('metas', metas.some((m) => meta(m).validity.badInput || meta(m).value !== (config[m] === null ? '' : String(config[m]))));
+  form('metas').addEventListener('input', (e) => {
+    error('metas', (e.target as HTMLInputElement).name);
+    revisarMetas();
+  });
+  form('metas').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!soloAdmin()) return;
+    const malas = metas.filter((m) => !error('metas', m, meta(m).validity.badInput || (meta(m).value && !entero(meta(m).value)) ? 'Entero mayor a cero, o vacío.' : ''));
+    if (malas.length) return meta(malas[0]).focus();
+    for (const m of metas) config[m] = meta(m).value ? Number(meta(m).value) : null;
+    listo('Se guardaron las metas de registros.');
+    revisarMetas();
+  });
+  revisarMetas();
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
+</script>

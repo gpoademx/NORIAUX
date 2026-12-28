@@ -11,7 +11,7 @@ const { current } = Astro.props;
 ---
 
 <!-- Si la barra es angosta (tablet), los pasos que no son el actual muestran solo su número (el nombre queda para lectores de pantalla y al pasar el mouse) -->
-<ol aria-label="Pasos de la orden" class="@container relative m-0 flex [view-transition-name:pasos] list-none items-center gap-3 overflow-x-auto @max-[30rem]:gap-1.5 border-y border-line-soft bg-band px-4 py-2.5 sm:px-6">
+<ol aria-label="Pasos de la orden" class="@container relative m-0 flex [view-transition-name:pasos] list-none items-center gap-1.5 overflow-x-auto sm:gap-3 border-y border-line-soft bg-band px-4 py-2.5 sm:px-6">
   {
     pasos.map((p, i) => {
       const n = i + 1;
@@ -21,7 +21,7 @@ const { current } = Astro.props;
       const soloRevisa = p.href === '/aprobacion' ? 'in-data-[rol=ejecutivo]:hidden' : '';
       const inner = (
         <>
-          <span class:list={['grid size-7 place-items-center rounded-full text-sm font-bold', active || done ? 'bg-brand text-white' : 'bg-step text-white in-data-[tema=dia]:text-fg-2']}>
+          <span class:list={['grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold', active || done ? 'bg-brand text-white' : 'bg-step text-white in-data-[tema=dia]:text-fg-2']}>
             {done ? <Icon name="check" size={14} strokeWidth={2.6} /> : n}
           </span>
           <span class:list={['text-[0.8125rem] whitespace-nowrap', active ? 'font-semibold text-fg' : done ? 'text-fg-2' : 'text-muted', !active && '@max-[62rem]:sr-only', active && 'truncate']}>

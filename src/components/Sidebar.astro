@@ -7,7 +7,7 @@ import Recorrido from './Recorrido.astro';
 
 /**
  * Menú principal, agrupado por lo que la persona viene a hacer.
- * En celular es una barra superior con íconos; en tablet, un riel de íconos;
+ * En celular es una barra superior con el botón Menú, que despliega las opciones con su nombre; en tablet, un riel de íconos;
  * en pantallas anchas (≥ 90rem), un menú con nombres (ver variantes menu / riel en global.css).
  *
  * `solo`: la opción solo la ve ese rol (el rol está en <html data-rol>, ver Layout).
@@ -74,8 +74,14 @@ const roles = [
   { valor: 'admin', nombre: 'Admin' },
 ];
 
+/** Lo personal de quien entró (en NORIA: menú de la cuenta) */
+const cuenta: { label: string; icon: IconName; href: string }[] = [
+  { label: 'Mi perfil', icon: 'user', href: '/cuenta/perfil' },
+  { label: 'Seguridad', icon: 'shield', href: '/cuenta/seguridad' },
+];
+
 const linkClass =
-  'group/link relative isolate flex size-11 shrink-0 riel:size-10 riel:bajo:size-9 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-tinte/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring menu:h-10 menu:bajo:h-9 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
+  'group/link relative isolate flex size-11 shrink-0 riel:size-10 riel:bajo:size-9 items-center justify-center gap-3 rounded-lg text-sm font-medium text-muted no-underline transition-colors hover:bg-tinte/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring max-md:w-full max-md:justify-start max-md:px-3 menu:h-10 menu:bajo:h-9 menu:w-full menu:justify-start menu:px-3 menu:text-[0.9375rem]';
 const activoClass = 'text-fg';
 /** Píldora de la opción activa (con su barrita a la izquierda). Es una pieza aparte con nombre de transición:
  *  al cambiar de pantalla viaja deslizándose de la opción anterior a la nueva y se encoge con el menú (ver global.css). */
@@ -88,7 +94,7 @@ const pastillaClass =
 <nav
   aria-label="Navegación principal"
   data-pastilla={pastillaClass}
-  class="flex shrink-0 items-center gap-1.5 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:fixed md:inset-y-0 md:left-0 md:z-50 md:h-dvh md:w-18 md:flex-col md:items-center md:gap-1 md:overflow-x-hidden md:overflow-y-auto md:transition-[width,box-shadow,background-color] md:duration-200 md:ease-out riel:gap-0.5 md:border-r md:border-b-0 md:px-0 md:py-5 menu:w-60 menu:items-stretch menu:bg-rail menu:backdrop-blur-none menu:px-3 menu:shadow-[12px_0_32px_-12px_color-mix(in_oklab,var(--color-sombra)_70%,transparent)]"
+  class="group/nav flex shrink-0 flex-wrap items-center gap-x-3 [view-transition-name:menu-lateral] border-b border-line-soft bg-rail/80 px-3 py-2 backdrop-blur md:fixed md:inset-y-0 md:left-0 md:z-50 md:h-dvh md:w-18 md:flex-col md:flex-nowrap md:items-center md:gap-1 md:overflow-x-hidden md:overflow-y-auto md:transition-[width,box-shadow,background-color] md:duration-200 md:ease-out riel:gap-0.5 md:border-r md:border-b-0 md:px-0 md:py-5 menu:w-60 menu:items-stretch menu:bg-rail menu:backdrop-blur-none menu:px-3 menu:shadow-[12px_0_32px_-12px_color-mix(in_oklab,var(--color-sombra)_70%,transparent)]"
 >
   <!-- Marca -->
   <div class="flex shrink-0 items-center justify-between gap-2 md:mb-5 riel:mb-3 menu:mb-4 bajo:mb-2 riel:flex-col riel:gap-2 menu:px-2">
@@ -102,6 +108,7 @@ const pastillaClass =
   </a>
   </div>
 
+  <div id="opciones-menu" class="order-last hidden basis-full grid-cols-2 gap-1 border-t border-line-soft pt-2 max-md:mt-2 max-md:group-data-[cel]/nav:grid md:contents">
   {
     grupos.map((g, i) => (
       <div role="group" aria-label={g.titulo} class="contents menu:flex menu:flex-col menu:gap-0.5">
@@ -116,9 +123,9 @@ const pastillaClass =
               class:list={[linkClass, 'relative cursor-not-allowed opacity-45 hover:bg-transparent', it.solo && soloClass[it.solo]]}
             >
               <Icon name={it.icon} class="icono-menu size-5 shrink-0" />
-              <span class="hidden flex-1 truncate menu:block">{it.label}</span>
+              <span class="hidden flex-1 truncate max-md:block menu:block">{it.label}</span>
               <!-- Candado: en el riel, sobre la esquina del ícono; con el menú abierto, al final del nombre -->
-              <Icon name="lock" size={11} class="absolute top-1.5 right-1.5 menu:static menu:size-3.5" />
+              <Icon name="lock" size={11} class="absolute top-1.5 right-1.5 max-md:static menu:static menu:size-3.5" />
             </span>
           ) : (
           <a
@@ -131,13 +138,15 @@ const pastillaClass =
           >
             {it.href === activa && <span aria-hidden="true" class={pastillaClass} />}
             <Icon name={it.icon} class:list={['icono-menu size-5 shrink-0', it.href === activa && 'text-brand-soft']} />
-            <span class="hidden flex-1 truncate menu:block">{it.label}</span>
+            <span class="hidden flex-1 truncate max-md:block menu:block">{it.label}</span>
           </a>
           ),
         )}
       </div>
     ))
   }
+
+  </div>
 
   <div class="flex-1"></div>
 
@@ -147,7 +156,7 @@ const pastillaClass =
   </div>
 
 
-  <!-- Perfil de quien entró, en un renglón; al tocarlo: ver la app como otro rol o cerrar sesión -->
+  <!-- Perfil de quien entró, en un renglón; al tocarlo: Mi perfil, Seguridad, ver la app como otro rol y cerrar sesión -->
   <div class="flex shrink-0 items-center menu:mt-2 menu:border-t menu:border-line-soft menu:pt-2">
     <button
       type="button"
@@ -156,9 +165,9 @@ const pastillaClass =
       aria-label="Tu perfil"
       class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg text-left transition-colors [anchor-name:--perfil] focus-visible:outline-2 focus-visible:outline-brand-ring menu:w-full menu:p-2 menu:hover:bg-tinte/[0.04]"
     >
-      <span class="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong" data-iniciales></span>
+      <span class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-chip text-xs font-semibold ring-1 ring-line-strong" data-iniciales></span>
       <span class="hidden min-w-0 flex-1 menu:block">
-        <span class="block truncate text-sm font-medium text-fg" data-nombre></span>
+        <span class="block truncate text-sm font-medium text-fg" data-perfil-nombre></span>
         <span class="block truncate text-xs text-muted">
           <span class="in-data-[rol=aprobador]:hidden in-data-[rol=admin]:hidden">Ejecutivo</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=admin]:hidden">Aprobador</span><span class="in-data-[rol=ejecutivo]:hidden in-data-[rol=aprobador]:hidden">Admin. sistemas</span>
         </span>
@@ -166,12 +175,25 @@ const pastillaClass =
       <Icon name="chevron-down" size={16} strokeWidth={2} class="hidden shrink-0 text-muted menu:block" />
     </button>
     <!-- Se abre al tocar el perfil: en escritorio, justo arriba de él; si el navegador no lo permite, al centro -->
-    <fieldset
+    <div
       id="vista-rol"
       popover
-      class="m-auto w-64 rounded-xl border border-line bg-panel p-4 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/40 menu:supports-[position-area:top]:m-0 menu:supports-[position-area:top]:mb-2 menu:supports-[position-area:top]:w-54 menu:supports-[position-area:top]:[position-anchor:--perfil] menu:supports-[position-area:top]:[position-area:top_span-right] menu:supports-[position-area:top]:backdrop:bg-transparent"
+      class="m-auto w-64 rounded-xl border border-line bg-panel p-2 text-fg shadow-2xl shadow-black/60 backdrop:bg-black/40 menu:supports-[position-area:top]:m-0 menu:supports-[position-area:top]:mb-2 menu:supports-[position-area:top]:w-54 menu:supports-[position-area:top]:[position-anchor:--perfil] menu:supports-[position-area:top]:[position-area:top_span-right] menu:supports-[position-area:top]:backdrop:bg-transparent"
     >
-      <legend class="float-left mb-3 w-full text-sm font-semibold">Ver la aplicación como</legend>
+      {
+        cuenta.map((c) => (
+          <a
+            href={c.href}
+            aria-current={ruta === c.href ? 'page' : undefined}
+            class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-fg-2 no-underline transition-colors hover:bg-tinte/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring aria-[current=page]:bg-brand/12 aria-[current=page]:text-fg"
+          >
+            <Icon name={c.icon} size={17} class="shrink-0 text-muted" />
+            {c.label}
+          </a>
+        ))
+      }
+      <fieldset class="m-0 mt-2 min-w-0 border-0 border-t border-line-soft px-1 pt-3 pb-0">
+      <legend class="float-left mb-2 w-full px-1 text-xs text-muted">Ver la aplicación como</legend>
       <span class="clear-both grid grid-cols-3 rounded-lg bg-ink/60 p-0.5 ring-1 ring-line-soft">
         {
           roles.map((r) => (
@@ -182,27 +204,38 @@ const pastillaClass =
           ))
         }
       </span>
+      </fieldset>
       <button
         type="button"
         data-salir
-        class="clear-both mt-3 flex w-full cursor-pointer items-center gap-2 rounded-md border-t border-line-soft px-1 pt-3 text-left text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
+        class="mt-2 flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-fg-2 transition-colors hover:bg-tinte/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
       >
-        <Icon name="salir" size={16} />Cerrar sesión
+        <Icon name="salir" size={17} class="shrink-0 text-muted" />Cerrar sesión
       </button>
-    </fieldset>
+    </div>
   </div>
+
+  <!-- Celular: despliega las opciones debajo de la barra -->
+  <button type="button" data-menu-cel aria-expanded="false" aria-controls="opciones-menu" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3 text-sm font-medium text-fg focus-visible:outline-2 focus-visible:outline-brand-ring md:hidden">
+    <Icon name="list" size={18} class="group-data-[cel]/nav:hidden" /><Icon name="x" size={18} class="hidden group-data-[cel]/nav:block" />Menú
+  </button>
 </nav>
 
 <Buscador />
 <Recorrido />
 
 <script>
-  import { cerrarSesion, iniciales, nombreActual } from '../lib/sesion';
+  import { cerrarSesion } from '../lib/sesion';
+  import { nombreVisible, pintarAvatar } from '../lib/perfil';
   import { aparecer, DISTANCIA } from '../lib/movimiento';
   // Perfil: nombre e iniciales de quien entró
-  document.querySelector('[data-iniciales]')!.textContent = iniciales();
-  document.querySelector('[data-nombre]')!.textContent = nombreActual();
-  document.querySelector('[data-perfil]')!.setAttribute('aria-label', `${nombreActual()} · tu perfil`);
+  const pintarPerfil = () => {
+    pintarAvatar(document.querySelector<HTMLElement>('[data-iniciales]')!);
+    document.querySelector('[data-perfil-nombre]')!.textContent = nombreVisible();
+    document.querySelector('[data-perfil]')!.setAttribute('aria-label', `${nombreVisible()} · tu perfil`);
+  };
+  pintarPerfil();
+  document.addEventListener('flujo:perfil', pintarPerfil); // al guardar en Mi perfil
   document.querySelector('[data-salir]')!.addEventListener('click', cerrarSesion);
 
   // Vista de ejemplo: cambia el rol de toda la app y lo recuerda. Avisa con el evento "flujo:rol".
@@ -243,10 +276,23 @@ const pastillaClass =
     if (abierto) aparecer(perfilMenu, { y: DISTANCIA.menu });
     else if (!nav.matches(':hover')) cerrarMenu();
   });
+  // Celular: el botón Menú despliega u oculta las opciones; también se ocultan con Esc o al tocar fuera
+  const botonCel = nav.querySelector<HTMLButtonElement>('[data-menu-cel]')!;
+  const menuCel = (abierto: boolean) => {
+    nav.toggleAttribute('data-cel', abierto);
+    botonCel.setAttribute('aria-expanded', String(abierto));
+  };
+  botonCel.addEventListener('click', () => menuCel(!nav.hasAttribute('data-cel')));
+  document.addEventListener('click', (e) => nav.hasAttribute('data-cel') && !nav.contains(e.target as Node) && menuCel(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !nav.hasAttribute('data-cel')) return;
+    menuCel(false);
+    botonCel.focus();
+  });
   // Si la pantalla se abre con el mouse ya encima del menú
   if (conMouse.matches && nav.matches(':hover')) abrirMenu();
 
-  for (const a of nav.querySelectorAll<HTMLAnchorElement>('a[href]:not([aria-disabled="true"])')) {
+  for (const a of nav.querySelectorAll<HTMLAnchorElement>('a[href]:not([aria-disabled="true"], #vista-rol a)')) {
     a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -266,8 +312,8 @@ const pastillaClass =
 
   /** Mueve la píldora (y el estado de "activa") a la opción `destino` con una animación FLIP. */
   async function deslizarPastilla(destino: HTMLAnchorElement) {
-    const anterior = nav.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
-    let pastilla = nav.querySelector<HTMLElement>('a[aria-current="page"] > span[aria-hidden="true"]:first-child');
+    const anterior = nav.querySelector<HTMLAnchorElement>('a[aria-current="page"]:not(#vista-rol a)');
+    let pastilla = nav.querySelector<HTMLElement>('a[aria-current="page"]:not(#vista-rol a) > span[aria-hidden="true"]:first-child');
     const desde = pastilla?.getBoundingClientRect();
     if (!pastilla) {
       // Pantalla sin opción activa (p. ej. 404): la píldora aparece en la elegida

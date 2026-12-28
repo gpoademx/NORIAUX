@@ -28,7 +28,8 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
 
     <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] flex flex-1 flex-col gap-4 px-4 pt-4 pb-6 sm:px-6 md:overflow-hidden md:pb-4">
       <!-- Título -->
-      <div class="flex items-center gap-4">
+      <!-- En pantallas de poca altura solo queda para lectores de pantalla: el paso ya dice el nombre y las listas ganan lugar -->
+      <div class="flex items-center gap-4 md:bajo:sr-only">
         <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="club" size={24} strokeWidth={1.6} /></span>
         <div>
           <h2 class="m-0 text-xl font-bold">Dispersiones</h2>
@@ -37,16 +38,16 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
       </div>
 
       <!-- Indicadores: una sola franja -->
-      <ul class="m-0 grid shrink-0 list-none grid-cols-3 divide-x divide-line-soft rounded-xl border border-line-soft bg-panel p-0">
-        <li class="min-w-0 px-4 py-3">
+      <ul class="m-0 grid shrink-0 list-none divide-line-soft rounded-xl max-sm:divide-y sm:grid-cols-3 sm:divide-x border border-line-soft bg-panel p-0">
+        <li class="min-w-0 px-4 py-3 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3 max-sm:py-2">
           <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-fg-2"></span>Total a dispersar</span>
           <span data-kpi-total class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums">$0.00 MXN</span>
         </li>
-        <li class="min-w-0 px-4 py-3">
+        <li class="min-w-0 px-4 py-3 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3 max-sm:py-2">
           <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-ok"></span>Asignado</span>
           <span data-kpi-asignado class="mt-0.5 block truncate text-base font-semibold tracking-tight text-ok-fg tabular-nums">$0.00 MXN</span>
         </li>
-        <li class="min-w-0 px-4 py-3">
+        <li class="min-w-0 px-4 py-3 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-3 max-sm:py-2">
           <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class="size-1.5 rounded-full bg-warn"></span>Pendiente</span>
           <span data-kpi-pendiente class="mt-0.5 block truncate text-base font-semibold tracking-tight text-warn-fg tabular-nums">$0.00 MXN</span>
         </li>
@@ -108,7 +109,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
                 <Icon name="chevron-down" size={18} strokeWidth={2} class="transition-transform group-data-[open=true]:rotate-180" />
               </button>
             </div>
-            <dl class="m-0 grid grid-cols-3 gap-2 border-t border-line-soft px-4 py-3">
+            <dl class="m-0 grid gap-2 border-t max-lg:*:flex max-lg:*:items-baseline max-lg:*:justify-between lg:grid-cols-3 border-line-soft px-4 py-3">
               <div><dt class="text-xs text-fg-2">Saldo disponible</dt><dd data-acc-disp class="m-0 text-base font-bold tabular-nums"></dd></div>
               <div class="text-center"><dt class="text-xs text-fg-2">Monto asignado</dt><dd data-acc-asig class="m-0 text-base font-bold text-ok-fg tabular-nums"></dd></div>
               <div class="text-right"><dt class="text-xs text-fg-2">Saldo restante</dt><dd data-acc-rest class="m-0 text-base font-bold text-warn-fg tabular-nums"></dd></div>
@@ -161,7 +162,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
                     inputmode="decimal"
                     data-amount-input
                     data-monto="sin-signo"
-                    class="h-10 w-full rounded-lg border border-sky/50 bg-sky-bg/50 pr-2.5 pl-6 text-right text-base font-bold text-white tabular-nums outline-none hover:border-sky focus:border-sky focus:ring-3 focus:ring-sky/30"
+                    class="h-10 w-full rounded-lg border border-sky/50 bg-sky-bg/50 pr-2.5 pl-6 text-right text-base font-bold text-fg tabular-nums outline-none hover:border-sky focus:border-sky focus:ring-3 focus:ring-sky/30"
                   />
                 </label>
               ) : (
@@ -502,6 +503,13 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
 
   // ---------- Render ----------
   const pendList = q('[data-pend-list]');
+  /** "Desplázate…" solo si de verdad hay tarjetas que no se alcanzan a ver; se revisa también al cambiar el tamaño */
+  const avisarDesplazar = () => {
+    // Con offsetTop y no scrollHeight: la animación de entrada de las tarjetas lo agranda por un momento
+    const [a, z] = [pendList.firstElementChild, pendList.lastElementChild] as (HTMLElement | null)[];
+    q('[data-pend-more]').hidden = !a || !z || z.offsetTop + z.offsetHeight - a.offsetTop <= pendList.clientHeight + 1;
+  };
+  new ResizeObserver(avisarDesplazar).observe(pendList);
   const linkedList = q('[data-linked-list]');
   let errores: Record<string, string> = {};
   const comentariosAbiertos = new Set<string>();
@@ -689,7 +697,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
     q('[data-pend-empty]').hidden = pendientes.length > 0;
     q('[data-drag-tip]').hidden = pendientes.length === 0;
     pendList.hidden = pendientes.length === 0;
-    requestAnimationFrame(() => (q('[data-pend-more]').hidden = pendList.scrollHeight <= pendList.clientHeight + 1));
+    requestAnimationFrame(avisarDesplazar);
     q('[data-acc-empty]').hidden = vinculadas.length > 0;
     q('[data-account]').dataset.assigned = String(vinculadas.length > 0);
     q('[data-acc-badge]').hidden = vinculadas.length === 0;

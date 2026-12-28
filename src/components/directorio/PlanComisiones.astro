@@ -1,0 +1,71 @@
+---
+/**
+ * Ventana del plan de comisiones de un cliente con un comisionista (en NORIA: "Estrategias y factura inicial").
+ * Igual que NORIA: pestañas Empresa y Comisionista; factura inicial (Aplica; la empresa cobra Porcentaje o IVA);
+ * por estrategia, comisión sobre Total, Subtotal o Monto específico; ISR; varias líneas o el residual del retorno
+ * para el comisionista; "Calcular esquema de cobro"; reglas; "Asistente de captura"; "Guardar plan".
+ * Cambia la forma: cada estrategia va en un renglón y las que faltan se agregan con un toque.
+ * La lógica está en lib/planComisiones.ts.
+ */
+import Icon from '../Icon.astro';
+import { botonPrimario, botonSecundario, cerrar } from './estilos';
+
+const pestana =
+  '-mb-px inline-flex min-h-11 cursor-pointer items-center border-b-2 border-transparent px-3 text-[0.8125rem] font-medium text-muted transition hover:text-fg has-checked:border-brand has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-brand-ring';
+---
+
+<dialog
+  data-dlg-plan
+  aria-labelledby="plan-titulo"
+  class="m-auto w-[calc(100%-2rem)] max-w-[56rem] overflow-clip scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0"
+>
+  <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <div class="flex shrink-0 items-start gap-3 px-5 pt-5">
+      <div class="min-w-0 flex-1">
+        <h2 id="plan-titulo" class="m-0 text-lg font-bold">Plan de comisiones · <span data-plan-cliente></span></h2>
+        <p class="m-0 mt-0.5 text-xs text-muted">Comisionista: <span data-plan-comisionista class="font-medium text-fg-2"></span></p>
+      </div>
+      <button type="button" data-plan-cerrar aria-label="Cerrar" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
+    </div>
+    <!-- Todo esto se desplaza junto; las pestañas se quedan arriba -->
+    <div data-plan-scroll class="relative mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div class="flex flex-col gap-2 px-5">
+        <details data-plan-asistente data-solo-edicion class="group/a rounded-xl border border-violet-line/40">
+          <summary class="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-4 text-[0.8125rem] font-semibold text-fg select-none focus-visible:outline-2 focus-visible:outline-brand-ring [&::-webkit-details-marker]:hidden">
+            <Icon name="bolt" size={16} class="text-violet-fg" />Asistente de captura
+            <span class="ml-auto text-xs font-normal text-muted"><span class="group-open/a:hidden">Describir el acuerdo</span><span class="hidden group-open/a:inline">Ocultar</span></span>
+          </summary>
+          <div class="flex flex-col gap-2.5 border-t border-violet-line/40 px-4 py-3">
+            <p id="plan-as-nota" class="m-0 text-xs leading-relaxed text-muted">Describe el acuerdo y el asistente propone el plan. No se guarda nada: la propuesta llena el borrador para que la revises. Los nombres de clientes y comisionistas se envían enmascarados.</p>
+            <textarea data-as-texto rows="2" aria-label="Describe el acuerdo" aria-describedby="plan-as-nota" placeholder="Ej.: 3 % de factura sobre subtotal, toda la comisión en la cadena, 1 % al comisionista; sindicato al 1.5 % sobre el monto." class="w-full resize-y rounded-lg border border-line-strong bg-field px-3 py-2 text-sm text-fg outline-none transition focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-as-proponer disabled class:list={[botonPrimario, 'min-h-9 text-[0.8125rem]']}><Icon name="bolt" size={15} />Proponer plan</button>
+              <button type="button" data-as-revisar class:list={[botonSecundario, 'min-h-9 text-[0.8125rem]']}><Icon name="shield" size={15} />Revisar mi cambio antes de guardar</button>
+            </div>
+            <div data-as-resultado role="status" class="text-xs leading-relaxed text-fg-2 empty:hidden"></div>
+          </div>
+        </details>
+        <div data-plan-reglas></div>
+      </div>
+      <!-- Contenedor aparte: el indicador animado (lib/indicadores.ts) cambia la posición del grupo -->
+      <div class="sticky top-0 z-10 border-b border-line-soft bg-panel px-5">
+      <fieldset data-libre class="m-0 flex border-0 p-0">
+        <legend class="sr-only">Quién cobra</legend>
+        <label class={pestana}><input type="radio" name="plan-lado" value="empresa" checked class="sr-only" />Empresa</label>
+        <label class={pestana}><input type="radio" name="plan-lado" value="comisionista" class="sr-only" />Comisionista</label>
+      </fieldset>
+      </div>
+      <div data-plan-cuerpo class="relative flex flex-col gap-5 px-5 py-4"></div>
+    </div>
+    <div data-plan-pie class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line-soft px-5 py-4 [&[hidden]]:hidden">
+      <span data-plan-estado data-solo-edicion class="mr-auto text-xs text-muted"></span>
+      <button type="button" data-plan-cerrar class={botonSecundario}>Cerrar</button>
+      <button type="button" data-plan-guardar data-solo-edicion class={botonPrimario}><Icon name="save" size={16} /><span data-plan-guardar-txt>Guardar plan</span></button>
+    </div>
+    <div data-plan-salir hidden role="alert" class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-warn/40 bg-warn/10 px-5 py-4 [&[hidden]]:hidden">
+      <p class="m-0 mr-auto text-xs text-warn-fg">Tienes cambios sin guardar en este plan. Si sales, se pierden.</p>
+      <button type="button" data-plan-descartar class="min-h-10 cursor-pointer rounded-lg px-3 text-sm font-medium text-danger-fg transition hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-brand-ring">Salir sin guardar</button>
+      <button type="button" data-plan-seguir class={botonPrimario}>Seguir editando</button>
+    </div>
+  </div>
+</dialog>

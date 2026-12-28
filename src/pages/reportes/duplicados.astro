@@ -2,7 +2,7 @@
 /**
  * Reportes · Duplicados (en NORIA: Reportes → pestaña "Duplicados").
  * Igual que NORIA: búsqueda por nombre, RFC o folio; los 4 conteos (grupos con posibles duplicados,
- * registros involucrados, se pueden unificar, sólo comparten cuenta bancaria); "Unificar manualmente";
+ * registros involucrados, se pueden unificar, solo comparten cuenta bancaria); "Unificar manualmente";
  * filtro de coincidencia; cada grupo con su coincidencia ("Nombre parecido: A-C PLUMA"), cuántos registros
  * y de qué tipo, sus registros (folio copiable, nombre, RFC, tipo, estatus) y "Unificar".
  * Cambia la forma: la coincidencia como segmentos con conteo y los grupos en una caja que se desplaza.
@@ -21,7 +21,7 @@ const kpis = [
   { clave: 'grupos', nombre: 'Grupos con posibles duplicados', punto: 'bg-brand' },
   { clave: 'registros', nombre: 'Registros involucrados', punto: 'bg-fg-2' },
   { clave: 'unificables', nombre: 'Se pueden unificar', punto: 'bg-ok' },
-  { clave: 'cuenta', nombre: 'Sólo comparten cuenta bancaria', punto: 'bg-sky' },
+  { clave: 'cuenta', nombre: 'Solo comparten cuenta bancaria', punto: 'bg-sky' },
 ];
 const modal =
   'm-auto w-[calc(100%-2rem)] max-w-[34rem] scale-95 rounded-2xl border border-line-strong bg-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-[opacity,translate,scale,display,overlay] transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-[background-color,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none';
@@ -30,7 +30,7 @@ const modal =
 <Layout title="Duplicados · Reportes · NORIA" description="Posibles registros duplicados en el directorio.">
   <AppShell>
     <Pestanas actual="duplicados" descripcion="Posibles registros duplicados en el directorio.">
-      <button type="button" data-manual class={botonBarra}><Icon name="branch" size={15} />Unificar manualmente</button>
+      <button type="button" data-manual class:list={[botonBarra, 'in-data-[rol=ejecutivo]:hidden']}><Icon name="branch" size={15} />Unificar manualmente</button>
     </Pestanas>
 
     <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
@@ -54,7 +54,7 @@ const modal =
           {
             kpis.map((k) => (
               <li class="min-w-0 px-4 py-3">
-                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 rounded-full', k.punto]} />{k.nombre}</span>
+                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 shrink-0 rounded-full', k.punto]} />{k.nombre}</span>
                 <span data-kpi={k.clave} class="mt-0.5 block text-base font-semibold tabular-nums" />
               </li>
             ))
@@ -118,13 +118,14 @@ const modal =
 </Layout>
 
 <script>
+  import { nombreActual } from '../../lib/sesion';
   import { q, qa } from '../../lib/ui';
   import { avisar, cerrables, coincide, copiar, formatoClabe, puedeAdministrar } from '../../lib/directorio';
   import { esc } from '../../lib/listaTesoreria';
   import { leerEntidades, buscarDuplicados, coincidencias, camposUnion, aplicarUnion, descartar, type Entidad, type GrupoDuplicado, type CampoUnion } from '../../lib/entidades';
   import { ordenesReporte } from '../../data/reportes';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   let entidades = leerEntidades();
   let grupos = buscarDuplicados(entidades);
   const buscar = q<HTMLInputElement>('[data-buscar]');
@@ -159,11 +160,11 @@ const modal =
             <span class="ml-auto"></span>
             ${
               g.unificable
-                ? `<button type="button" data-unificar="${esc(g.id)}" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong px-3 text-xs font-medium text-fg transition hover:border-brand-ring hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6c6 0 8 2 8 6"/></svg>Unificar</button>`
+                ? `<button type="button" data-unificar="${esc(g.id)}" class="in-data-[rol=ejecutivo]:hidden inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong px-3 text-xs font-medium text-fg transition hover:border-brand-ring hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-3.5"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6c6 0 8 2 8 6"/></svg>Unificar</button>`
                 : '<span class="text-[0.6875rem] text-muted">Solo comparten cuenta bancaria</span>'
             }
           </div>
-          <table class="tabla-apilable w-full border-collapse text-[0.8125rem]"><tbody class="divide-y divide-line-soft">
+          <table class="tabla-apilable w-full border-collapse text-[0.8125rem]"><thead class="sr-only"><tr><th>Folio</th><th>Nombre</th><th>RFC</th><th>Tipo</th><th>Estatus</th></tr></thead><tbody class="divide-y divide-line-soft">
             ${g.registros
               .map(
                 (r) => `<tr><td class="w-32 px-4 py-2">${copiable(r.folio)}</td><td class="px-3 py-2 font-medium text-fg">${esc(r.nombre)}</td><td class="w-40 px-3 py-2 font-mono text-xs text-fg-2">${esc(r.rfc || '—')}</td><td class="w-28 px-3 py-2 text-fg-2">${r.tipo}</td><td class="w-24 px-3 py-2">${estatus(r)}</td></tr>`,
@@ -230,7 +231,7 @@ const modal =
       const n = ordenesDe(r);
       const vinculos = [n && `${n} ${n === 1 ? 'orden pasa' : 'órdenes pasan'}`, r.cuentas.length && `${r.cuentas.length} ${r.cuentas.length === 1 ? 'cuenta bancaria pasa' : 'cuentas bancarias pasan'}`].filter(Boolean);
       return `<div><p class="m-0 text-[0.8125rem] font-semibold text-fg">${nom(r)} <span class="text-muted">→</span> se elimina y todo pasa a ${nom(queda)}</p>
-        <p class="m-0 mt-1 text-xs ${vinculos.length ? 'text-warn-fg' : 'text-muted'}">${vinculos.length ? `${vinculos.join(' · ')} a ${esc(queda.folio)}.` : 'No tiene movimientos ni vínculos: sólo se elimina.'}</p></div>`;
+        <p class="m-0 mt-1 text-xs ${vinculos.length ? 'text-warn-fg' : 'text-muted'}">${vinculos.length ? `${vinculos.join(' · ')} a ${esc(queda.folio)}.` : 'No tiene movimientos ni vínculos: solo se elimina.'}</p></div>`;
     });
     // Campos en los que los registros traen valores distintos
     const distintos = (Object.keys(camposUnion) as CampoUnion[]).filter((c) => new Set(elegidos.map((r) => valor(r, c)).filter(Boolean)).size > 1);

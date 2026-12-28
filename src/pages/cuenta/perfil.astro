@@ -1,0 +1,177 @@
+---
+/**
+ * Mi perfil (en NORIA: menú personal → "Mi Perfil").
+ * Igual que NORIA: foto con "Cambiar foto"; nombre completo, correo (no se modifica), teléfono y departamento; rol y
+ * fecha de ingreso solo se ven; "Guardar cambios".
+ * Cambia la forma: todo cabe en una tarjeta, con la foto a un lado.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, botonPrimario, botonSecundario, errorCampo } from '../../components/directorio/estilos';
+
+const fijo = [fieldClass, 'cursor-default text-muted focus:border-line-strong focus:ring-0'];
+const nota = 'text-xs text-muted';
+const titulo = 'm-0 text-[0.9375rem] font-semibold text-fg';
+---
+
+<Layout title="Mi perfil · NORIA" description="Tu información personal.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class="mx-auto flex w-full max-w-[60rem] items-center gap-3">
+        <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-soft"><Icon name="user" size={18} /></span>
+        <div class="min-w-0">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Mi perfil</h1>
+          <p class="m-0 text-xs text-muted">Administra tu información personal.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="relative flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <form data-form novalidate class:list={[tarjeta, 'mx-auto grid w-full max-w-[60rem] md:grid-cols-[15rem_minmax(0,1fr)]']}>
+        <section aria-label="Foto de perfil" class="flex flex-col items-center justify-center gap-3 border-line-soft p-5 text-center max-md:border-b md:border-r">
+          <span data-foto aria-hidden="true" class="grid size-28 place-items-center overflow-hidden rounded-full bg-chip text-3xl font-semibold text-fg ring-1 ring-line-strong"></span>
+          <div class="w-full min-w-0">
+            <p data-nombre class="m-0 text-sm font-semibold break-words text-fg"></p>
+            <p data-puesto class="m-0 mt-0.5 text-xs text-muted"></p>
+          </div>
+          <label class:list={[botonSecundario, 'relative min-h-9 text-[0.8125rem] has-focus-visible:outline-2 has-focus-visible:outline-brand-ring']}>
+            <Icon name="upload" size={15} />Cambiar foto
+            <input data-archivo type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+          </label>
+          <button type="button" data-quitar-foto hidden class="cursor-pointer rounded text-xs text-muted hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Quitar foto</button>
+          <p data-e="foto" role="alert" hidden class={errorCampo}></p>
+        </section>
+
+        <div class="flex min-w-0 flex-col gap-5 p-5">
+          <section aria-labelledby="p-personal" class="flex flex-col gap-3">
+            <h2 id="p-personal" class={titulo}>Información personal</h2>
+            <div class="grid items-start gap-4 sm:grid-cols-2">
+              <label class={labelClass}><span>Nombre completo</span><input name="nombre" autocomplete="name" maxlength="80" class={fieldClass} /><p data-e="nombre" role="alert" hidden class={errorCampo}></p></label>
+              <label class={labelClass}><span>Correo electrónico</span><input name="correo" readonly class:list={fijo} /><span class={nota}>El correo no puede modificarse.</span></label>
+              <label class={labelClass}><span>Teléfono</span><input name="telefono" type="tel" autocomplete="tel" placeholder="(818) 000-0000" class={fieldClass} /><p data-e="telefono" role="alert" hidden class={errorCampo}></p></label>
+              <label class={labelClass}><span>Departamento</span><span class="relative"><select name="departamento" class:list={[fieldClass, 'pr-9']}></select><Icon name="chevron-down" size={16} class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" /></span></label>
+            </div>
+          </section>
+          <section aria-labelledby="p-laboral" class="flex flex-col gap-3 border-t border-line-soft pt-4">
+            <h2 id="p-laboral" class={titulo}>Información laboral</h2>
+            <div class="grid items-start gap-4 sm:grid-cols-2">
+              <label class={labelClass}><span>Rol</span><input name="rol" readonly class:list={fijo} /><span class={nota}>Contacta al administrador para cambiar tu rol.</span></label>
+              <label class={labelClass}><span>Fecha de ingreso</span><input name="ingreso" readonly class:list={fijo} /></label>
+            </div>
+          </section>
+          <div class="flex items-center justify-end gap-3 border-t border-line-soft pt-4">
+            <span data-estado class="text-xs text-muted"></span>
+            <button type="submit" class={botonPrimario}><Icon name="save" size={16} />Guardar cambios</button>
+          </div>
+        </div>
+      </form>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
+  import { q } from '../../lib/ui';
+  import { avisar } from '../../lib/directorio';
+  import { leerSesion, nombreActual } from '../../lib/sesion';
+  import { leerUsuarios, leerDepartamentos } from '../../lib/permisosDatos';
+  import { usuariosEjemplo } from '../../data/permisos';
+  import { leerPerfil, guardarPerfil, pintarAvatar, type Perfil } from '../../lib/perfil';
+
+  const form = q<HTMLFormElement>('[data-form]');
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const sesion = leerSesion();
+  const cuenta = leerUsuarios().find((u) => u.id === sesion?.id);
+  const ingreso = cuenta?.ingreso ?? usuariosEjemplo.find((u) => u.id === sesion?.id)?.ingreso;
+
+  const previo = leerPerfil();
+  let guardado: Perfil = { nombre: previo.nombre || nombreActual(), telefono: previo.telefono ?? '', departamento: previo.departamento || (cuenta?.departamento ?? ''), foto: previo.foto ?? '' };
+  let foto = guardado.foto;
+
+  const deptos = leerDepartamentos().map((d) => d.nombre);
+  if (!deptos.includes(guardado.departamento)) deptos.unshift(guardado.departamento);
+  campo('departamento').append(...deptos.map((d) => new Option(d || 'Selecciona', d)));
+  campo('nombre').value = guardado.nombre;
+  campo('telefono').value = guardado.telefono;
+  campo('departamento').value = guardado.departamento;
+  campo('correo').value = sesion?.email ?? '';
+  campo('rol').value = sesion?.puesto ?? '';
+  campo('ingreso').value = ingreso ? new Date(`${ingreso}T12:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sin registrar';
+  q('[data-puesto]').textContent = sesion?.puesto ?? '';
+
+  const actual = (): Perfil => ({ nombre: campo('nombre').value.trim().replace(/\s+/g, ' '), telefono: campo('telefono').value.trim(), departamento: campo('departamento').value, foto });
+  const error = (n: string, texto = '') => {
+    const p = q(`[data-e="${n}"]`, form);
+    p.hidden = !texto;
+    p.textContent = texto;
+    if (n !== 'foto') campo(n).toggleAttribute('aria-invalid', !!texto);
+    return !texto;
+  };
+  function revisar() {
+    const a = actual();
+    const cambio = (Object.keys(a) as (keyof Perfil)[]).some((k) => a[k] !== guardado[k]);
+    q<HTMLButtonElement>('button[type=submit]', form).disabled = !cambio;
+    q('[data-estado]').textContent = cambio ? 'Sin guardar.' : 'Sin cambios.';
+    const nombre = a.nombre || guardado.nombre;
+    q('[data-nombre]').textContent = nombre;
+    pintarAvatar(q('[data-foto]'), foto, nombre);
+    q('[data-quitar-foto]').hidden = !foto;
+  }
+  form.addEventListener('input', (e) => {
+    const n = (e.target as HTMLInputElement).name;
+    if (n === 'nombre' || n === 'telefono') error(n);
+    revisar();
+  });
+
+  // Foto: se recorta al centro en 256 px para que pese poco
+  q<HTMLInputElement>('[data-archivo]').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) return;
+    error('foto');
+    try {
+      const img = await createImageBitmap(archivo);
+      const lado = Math.min(img.width, img.height);
+      const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+      foto = c.toDataURL('image/jpeg', 0.85);
+      revisar();
+    } catch {
+      error('foto', 'No se pudo abrir. Usa JPG, PNG o WebP.');
+    }
+    input.value = '';
+  });
+  q('[data-quitar-foto]').addEventListener('click', () => {
+    foto = '';
+    revisar();
+    q('[data-archivo]').focus();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const a = actual();
+    const digitos = a.telefono.replace(/\D/g, '').length;
+    const okNombre = error('nombre', a.nombre ? '' : 'Escribe tu nombre.');
+    const okTel = error('telefono', !a.telefono || (digitos >= 10 && digitos <= 13 && /^[\d\s()+.-]+$/.test(a.telefono)) ? '' : 'Escribe los 10 dígitos.');
+    if (!okNombre) return campo('nombre').focus();
+    if (!okTel) return campo('telefono').focus();
+    try {
+      guardarPerfil(a);
+    } catch {
+      return void error('foto', 'No se pudo guardar: el navegador se quedó sin espacio.');
+    }
+    guardado = a;
+    campo('nombre').value = a.nombre;
+    revisar();
+    avisar('Se guardó tu perfil.');
+  });
+  revisar();
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en tu perfil. Si sales, se pierden.' });
+</script>

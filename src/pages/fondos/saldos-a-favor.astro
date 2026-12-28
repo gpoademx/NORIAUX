@@ -25,8 +25,8 @@ const campo = [fieldClass, 'h-10'];
 <Layout title="Saldos a favor · Fondos · NORIA" description={descripcion}>
   <AppShell>
     <Pestanas actual="saldos-a-favor" {descripcion}>
-      <button type="button" data-nuevo="comisionista" class={botonSecundario}><Icon name="plus" size={16} strokeWidth={2.2} />Custodia de comisionista</button>
-      <button type="button" data-nuevo="cliente" class={botonPrimario}><Icon name="plus" size={16} strokeWidth={2.2} />Saldo a favor de cliente</button>
+      <button type="button" data-nuevo="comisionista" class:list={[botonSecundario, 'in-data-[rol=ejecutivo]:hidden']}><Icon name="plus" size={16} strokeWidth={2.2} />Custodia de comisionista</button>
+      <button type="button" data-nuevo="cliente" class:list={[botonPrimario, 'in-data-[rol=ejecutivo]:hidden']}><Icon name="plus" size={16} strokeWidth={2.2} />Saldo a favor de cliente</button>
     </Pestanas>
 
     <Lista
@@ -70,7 +70,8 @@ const campo = [fieldClass, 'h-10'];
             <ul data-faltan-lista class="m-0 mt-1 list-disc pl-4"></ul>
           </div>
         </div>
-        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:justify-end">
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-line-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-end">
+          <span data-faltan-n role="status" class="text-xs text-muted max-sm:order-last sm:mr-auto"></span>
           <button type="button" data-cerrar class={botonSecundario}>Cancelar</button>
           <button type="submit" data-enviar disabled class={botonPrimario}>Cargar saldo inicial</button>
         </div>
@@ -113,6 +114,8 @@ const campo = [fieldClass, 'h-10'];
 </Layout>
 
 <script>
+  import { fechaISO } from '../../lib/exportar';
+  import { nombreActual } from '../../lib/sesion';
   import { q } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { avisar, cerrables, puedeAdministrar } from '../../lib/directorio';
@@ -121,7 +124,7 @@ const campo = [fieldClass, 'h-10'];
   import { mxn, fechaCorta, fechaHora } from '../../data/tesoreria';
   import { estadosCustodia, origenesSaldo, clientesSaldo, comisionistasSaldo, custodios, type Custodia, type EstadoCustodia, type OrigenSaldo } from '../../data/saldos';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   const custodias: Custodia[] = leerCustodias();
   const guardar = () => guardarEn(CLAVES.custodias, custodias);
   const buscarCus = (id: string) => custodias.find((c) => c.id === id)!;
@@ -209,6 +212,7 @@ const campo = [fieldClass, 'h-10'];
     ].filter(Boolean) as string[];
     q('[data-faltan-lista]').innerHTML = lista.map((t) => `<li>${t}</li>`).join('');
     q('[data-faltan]').hidden = !lista.length;
+    q('[data-faltan-n]').textContent = lista.length ? `${lista.length === 1 ? 'Falta 1 dato' : `Faltan ${lista.length} datos`}` : '';
     q<HTMLButtonElement>('[data-enviar]').disabled = !!lista.length;
     return lista;
   }
@@ -253,7 +257,7 @@ const campo = [fieldClass, 'h-10'];
       origen: modo === 'cliente' ? (origen.value as OrigenSaldo) : undefined,
       monto: Math.round(Number(monto.value) * 100) / 100,
       nota: nota.value.trim() || undefined,
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: fechaISO(),
       por: USUARIO,
       estado: 'porConciliar',
     });

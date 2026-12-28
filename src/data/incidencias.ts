@@ -51,7 +51,7 @@ export interface ArchivoInc {
   /** ISO con hora */
   fecha: string;
   por: string;
-  /** Vista previa (sólo imágenes chicas, mientras no hay servidor) */
+  /** Vista previa (solo imágenes chicas, mientras no hay servidor) */
   url?: string;
 }
 

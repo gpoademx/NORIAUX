@@ -99,7 +99,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
             </table>
 
             <ul data-tarjetas hidden class="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3 p-3"></ul>
-            <div data-kanban hidden class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch"></div>
+            <div data-kanban hidden class="grid gap-3 p-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] escritorio:h-full escritorio:auto-rows-[minmax(0,1fr)]"></div>
             <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
               <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
               <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
@@ -177,7 +177,8 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
         </div>
 
         <FichaPestanas>
-        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4', dosColumnas]}>
+        <div class="min-h-0 flex-1 overflow-y-auto">
+        <div class:list={['flex flex-col gap-5 px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos</h3>
             <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
@@ -227,6 +228,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
             <p data-f-sin-ordenes class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-xs text-muted">Aún no tiene órdenes.</p>
           </section>
         </div>
+        </div>
         </FichaPestanas>
 
         <FichaPie que="este cliente" />
@@ -270,6 +272,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
 </Layout>
 
 <script>
+  import { resumenPlan } from '../../lib/planComisiones';
   import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { empezarOrden } from '../../lib/orden';
@@ -280,7 +283,8 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   import { descargarCsv } from '../../lib/exportar';
   import { leerCustodias } from '../../lib/almacen';
   import { cargarClientes, guardarClientes, cargarContrapartes } from '../../lib/directorioDatos';
-  import { iniciarPestanasFicha, irPestanaFicha, pintarPestanasFicha, siNo, porcentaje } from '../../lib/fichaPestanas';
+  import { resguardoActual } from '../../lib/saldosFondeo';
+  import { iniciarPestanasFicha, irPestanaFicha, pintarPestanasFicha, siNo } from '../../lib/fichaPestanas';
   import { usoMensual, pctTexto, AVISO, CASI } from '../../lib/ingresoMaximo';
   import { abrirPagina } from '../../lib/drawerPagina';
   import { RFC_VALIDO } from '../../lib/directorio';
@@ -436,8 +440,6 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
 
   // ---------- Ficha: dónde está el resguardo, saldo a favor e ingresos del mes ----------
   const escF = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-  /** Los clientes guardados antes de existir estos datos toman los de ejemplo */
-  const deEjemplo = (c: Cliente) => clientesDirectorio.find((x) => x.codigo === c.codigo);
   const renglon = (izq: string, der: string) =>
     `<li class="flex items-center justify-between gap-3 text-[0.6875rem]"><span class="flex min-w-0 items-center gap-1.5 text-fg-2">${izq}</span><span class="shrink-0 font-semibold text-fg tabular-nums">${der}</span></li>`;
   const icoDeposito = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 text-brand-soft"><path d="M3 10l9-6 9 6z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>';
@@ -445,7 +447,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
 
   function pintarFondos(c: Cliente) {
     // Resguardo: en depósito (en qué empresa o sindicato) o en efectivo
-    const en = c.resguardoEn ?? deEjemplo(c)?.resguardoEn ?? [];
+    const en = resguardoActual(c);
     const resguardo = saldo(c, 'resguardo');
     q('[data-f-resguardo-en]').innerHTML = resguardo
       ? en.length
@@ -530,11 +532,11 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
       comisiones: {
         titulo: 'Comisionistas vinculados',
         vacio: 'Ningún comisionista vinculado.',
-        filas: (c.comisionistas ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: 'Comisión por este cliente', valor: porcentaje(v.comision) })),
-        esquema: { origen: c.nombre },
+        filas: (c.comisionistas ?? []).map((v) => ({ nombre: comisionistas.find((x) => x.codigo === v.codigo)?.nombre ?? v.codigo, detalle: 'Plan por este cliente', valor: resumenPlan(v.plan) })),
+        esquema: { origen: c.nombre, sinValor: 'Sin plan' },
         ajustes: [
           ['Retiene toda la comisión', siNo(c.retieneTodo), 'La cadena de traslados retiene toda la comisión de la factura: se queda completa entre las empresas del traslado (receptora, intermediaria y pagadora), repartida según por dónde entra el dinero. No aplica el tope de comisión de traslado y no genera utilidad restante.'],
-          ['Comisión debajo del grupo', siNo(c.comisionDebajo), 'Permite que la factura inicial del plan de este cliente cobre menos que la comisión del grupo (normalmente no puede quedar debajo del grupo más caro ni del grupo de la orden).'],
+          ['Comisión debajo del grupo', siNo(c.comisionDebajo), 'Permite que la factura inicial de las órdenes de este cliente cobre menos que la comisión del grupo de la orden (normalmente no puede quedar debajo).'],
         ],
       },
       documentos: c.documentos ?? [],
@@ -632,7 +634,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
   for (const b of qa('[data-f-editar]'))
     b.addEventListener('click', () => location.assign(`/directorio/cliente?codigo=${encodeURIComponent(actual)}&desde=ficha`)); // el ejecutivo la ve en solo consulta
   // ---------- Importar clientes (Excel o CSV) ----------
-  // Las columnas se reconocen por su encabezado, en cualquier orden. Se dan de alta sólo los nuevos;
+  // Las columnas se reconocen por su encabezado, en cualquier orden. Se dan de alta solo los nuevos;
   // los que ya existen (mismo RFC o mismo nombre) y los que tienen errores se saltan.
   const columnasImp: { clave: string; nombre: string; alias: string[] }[] = [
     { clave: 'nombre', nombre: 'Nombre', alias: ['nombre', 'razon social', 'cliente', 'nombre o razon social', 'nombre del cliente'] },
@@ -712,7 +714,7 @@ import { tarjeta, ancho, botonPrimario, botonSecundario, segmento, grupoSegmento
     for (const f of filasImp) c[f.estado]++;
     const chipImp = (n: number, t: string, cls: string) => `<span class="rounded-full px-2.5 py-0.5 font-semibold ${cls}">${n} ${t}</span>`;
     q('[data-imp-resumen]').innerHTML = filasImp.length
-      ? `${chipImp(c.nuevo, c.nuevo === 1 ? 'nuevo' : 'nuevos', 'bg-ok/10 text-ok-fg')}${chipImp(c.existe, c.existe === 1 ? 'ya existe' : 'ya existen', 'bg-tinte/[0.06] text-fg-2')}${chipImp(c.error, c.error === 1 ? 'con error' : 'con errores', c.error ? 'bg-danger/10 text-danger' : 'bg-tinte/[0.06] text-muted')}<span class="text-muted">Sólo se dan de alta los nuevos.</span>`
+      ? `${chipImp(c.nuevo, c.nuevo === 1 ? 'nuevo' : 'nuevos', 'bg-ok/10 text-ok-fg')}${chipImp(c.existe, c.existe === 1 ? 'ya existe' : 'ya existen', 'bg-tinte/[0.06] text-fg-2')}${chipImp(c.error, c.error === 1 ? 'con error' : 'con errores', c.error ? 'bg-danger/10 text-danger' : 'bg-tinte/[0.06] text-muted')}<span class="text-muted">Solo se dan de alta los nuevos.</span>`
       : '';
     const tono = { nuevo: 'text-ok-fg', existe: 'text-muted', error: 'text-danger' };
     const orden = { error: 0, nuevo: 1, existe: 2 };

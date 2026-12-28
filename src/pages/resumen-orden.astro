@@ -51,7 +51,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
         </div>
 
         <!-- Avance -->
-        <ol data-avance class:list={[tarjeta, 'm-0 flex list-none items-center gap-2 overflow-x-auto px-4 py-3 text-xs sm:gap-3']}></ol>
+        <ol data-avance class:list={[tarjeta, 'm-0 grid list-none grid-cols-2 items-center gap-3 px-4 py-3 text-xs sm:flex sm:overflow-x-auto']}></ol>
 
         <!-- Totales -->
         <dl data-totales class="m-0 grid grid-cols-2 gap-3 md:grid-cols-4"></dl>
@@ -98,6 +98,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
 
   if (!r) {
     q('[data-no-existe]').hidden = false;
+    q('[data-imprimir]').hidden = true; // no hay nada que imprimir
     q('[data-folio]').textContent = params.get('orden') ?? '';
   } else {
     q('[data-contenido]').hidden = false;
@@ -136,7 +137,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
     q('[data-avance]').innerHTML = pasos
       .map(
         (p, i) =>
-          `${i ? `<li aria-hidden="true" class="h-px min-w-6 flex-1 ${p.estado === 'falta' ? 'bg-line' : 'bg-line-strong'}"></li>` : ''}<li class="flex shrink-0 items-center gap-2" ${p.estado === 'actual' ? 'aria-current="step"' : ''}><span class="grid size-6 place-items-center rounded-full text-[0.6875rem] font-bold ${icono[p.estado]}">${marca[p.estado]}</span><span><span class="block font-semibold ${p.estado === 'falta' ? 'text-muted' : 'text-fg'}">${p.t}</span>${p.nota ? `<span class="block text-[0.6875rem] text-muted">${esc(p.nota)}</span>` : ''}</span></li>`,
+          `${i ? `<li aria-hidden="true" class="hidden h-px min-w-6 flex-1 sm:block ${p.estado === 'falta' ? 'bg-line' : 'bg-line-strong'}"></li>` : ''}<li class="flex items-center gap-2 sm:shrink-0" ${p.estado === 'actual' ? 'aria-current="step"' : ''}><span class="grid size-6 place-items-center rounded-full text-[0.6875rem] font-bold ${icono[p.estado]}">${marca[p.estado]}</span><span><span class="block font-semibold ${p.estado === 'falta' ? 'text-muted' : 'text-fg'}">${p.t}</span>${p.nota ? `<span class="block text-[0.6875rem] text-muted">${esc(p.nota)}</span>` : ''}</span></li>`,
       )
       .join('');
 
@@ -162,7 +163,7 @@ const izquierda = [seccion('ingresos', 'Ingresos'), seccion('estrategias', 'Estr
       : vacio('Sin ingresos registrados.');
     q('[data-seccion="estrategias"]').innerHTML =
       (r.estrategias.length ? r.estrategias.map((e) => renglon(esc(e.nombre), esc(e.detalle), dinero(e.monto), chipEstrategia(e.clave))).join('') : vacio('Sin estrategias.')) +
-      r.comisionistas.map((c) => renglon(`${esc(c.nombre)} <span class="text-xs text-muted">· comisionista</span>`, '', dinero(c.monto))).join('');
+      r.comisionistas.map((c) => renglon(`${esc(c.nombre)} <span class="text-xs text-muted">· comisionista</span>`, esc(c.detalle ?? ''), dinero(c.monto))).join('');
     q('[data-seccion="recorrido"]').innerHTML = r.recorrido.length
       ? r.recorrido.map((p) => renglon(`${esc(p.de)} <span class="text-muted">→</span> <strong class="font-semibold">${esc(p.a)}</strong>`, `Comisión de paso ${dinero(p.comision)}`, dinero(p.neto))).join('')
       : vacio(`Sin traslados: el dinero se queda en ${esc(r.destino || 'la empresa receptora')}.`);

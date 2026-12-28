@@ -147,7 +147,7 @@ const iconoOrden =
               <tbody data-filas class="@max-5xl:block @max-5xl:divide-y @max-5xl:divide-line-soft"></tbody>
             </table>
             <ul data-tarjetas hidden class="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3 p-3"></ul>
-            <div data-kanban hidden class="flex items-start gap-3 overflow-x-auto p-3 escritorio:h-full escritorio:items-stretch"></div>
+            <div data-kanban hidden class="grid gap-3 p-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] escritorio:h-full escritorio:auto-rows-[minmax(0,1fr)]"></div>
             <div data-vacio hidden class="flex flex-col items-center gap-3 px-4 py-10 text-center">
               <span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><Icon name="search" size={20} /></span>
               <p data-vacio-texto class="m-0 text-sm text-fg-2"></p>
@@ -188,7 +188,8 @@ const iconoOrden =
         </div>
 
         <FichaPestanas empresa={info.clave === 'empresa'} sinSocios={info.clave === 'proveedor' || info.clave === 'comisionista'} sindicato={info.clave === 'sindicato'}>
-        <div class:list={['flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4', dosColumnas]}>
+        <div class="min-h-0 flex-1 overflow-y-auto">
+        <div class:list={['flex flex-col gap-5 px-5 py-4', dosColumnas]}>
           <section aria-labelledby="f-saldos">
             <h3 id="f-saldos" class={subtitulo}>Saldos y movimientos</h3>
             <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0">
@@ -212,6 +213,7 @@ const iconoOrden =
 
           <FichaContacto />
         </div>
+        </div>
         </FichaPestanas>
 
         <FichaPie que={`est${info.femenino ? "a" : "e"} ${info.nombre.toLowerCase()}`} />
@@ -223,6 +225,7 @@ const iconoOrden =
 </Layout>
 
 <script>
+  import { resumenPlan } from '../../lib/planComisiones';
   import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { abrirPagina } from '../../lib/drawerPagina';
@@ -244,7 +247,7 @@ const iconoOrden =
   let grupos = cargarGrupos();
   /** Clientes de un comisionista: la relación vive en cada cliente (Editar cliente › Comisiones y cargos) */
   const clientesTodos = cargarClientes();
-  const clientesDe = (codigo: string) => clientesTodos.flatMap((cl) => (cl.comisionistas ?? []).filter((v) => v.codigo === codigo).map((v) => ({ nombre: cl.nombre, comision: v.comision })));
+  const clientesDe = (codigo: string) => clientesTodos.flatMap((cl) => (cl.comisionistas ?? []).filter((v) => v.codigo === codigo).map((v) => ({ nombre: cl.nombre, plan: resumenPlan(v.plan) })));
   const delTipo = () => todas.filter((c) => c.tipo === tipo);
   const buscarReg = (codigo: string) => todas.find((c) => c.codigo === codigo)!;
   const guardar = () => guardarContrapartes(todas);
@@ -598,8 +601,8 @@ const iconoOrden =
           ? {
               titulo: 'Clientes vinculados',
               vacio: 'Sin clientes vinculados.',
-              filas: clientesDe(c.codigo).map((x) => ({ nombre: x.nombre, valor: porcentaje(x.comision) })),
-              esquema: { origen: c.nombre },
+              filas: clientesDe(c.codigo).map((x) => ({ nombre: x.nombre, valor: x.plan })),
+              esquema: { origen: c.nombre, sinValor: 'Sin plan' },
               // Empresas que maneja: la relación vive en cada empresa (Comisionistas de la empresa)
               segundo: {
                 titulo: 'Empresas que maneja',

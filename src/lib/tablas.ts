@@ -24,16 +24,34 @@ function etiquetar(tabla: HTMLTableElement) {
         col += celda.colSpan;
       }
     }
+  // Totales: cada monto con el nombre de su columna; "Total" y las celdas vacías van sin etiqueta
+  for (const tr of tabla.tFoot?.rows ?? []) {
+    let col = 0;
+    for (const celda of tr.cells) {
+      const nombre = col === 0 || celda.colSpan > 1 || !celda.textContent?.trim() ? '' : (nombres[col] ?? '');
+      if (celda.dataset.label !== nombre) celda.dataset.label = nombre;
+      col += celda.colSpan;
+    }
+  }
 }
 
 /** ¿Cabe la tabla sin apilar? Se mide en su forma normal y se decide. */
 function medir(tabla: HTMLTableElement) {
   const caja = tabla.parentElement;
   if (!caja || !tabla.getClientRects().length) return;
+  // Se mide con sus espacios normales: la caja puede estar apretada (lib/sinScroll)
+  const apretada = tabla.closest<HTMLElement>('[data-apretar]');
+  const nivel = apretada?.dataset.apretar;
+  if (apretada) delete apretada.dataset.apretar;
+  const html = document.documentElement;
+  html.toggleAttribute('data-midiendo', true); // sin transiciones, para medir el tamaño final
   const antes = tabla.hasAttribute('data-apilada');
   tabla.removeAttribute('data-apilada');
   const noCabe = tabla.offsetWidth > caja.clientWidth + 1;
   tabla.toggleAttribute('data-apilada', noCabe);
+  if (apretada) apretada.dataset.apretar = nivel;
+  void tabla.offsetHeight; // fija el resultado antes de devolver las transiciones
+  html.removeAttribute('data-midiendo');
   if (antes !== noCabe) tabla.dispatchEvent(new CustomEvent('tabla:apilada', { bubbles: true, detail: noCabe }));
 }
 

@@ -22,9 +22,9 @@ const kpis = [
   { clave: 'balance', titulo: 'Balance', nota: 'Flujo disponible', icono: 'scale', texto: 'text-sky-fg', fondo: 'bg-info-bg' },
 ] as const;
 const pestanas = [
-  { id: 'global', label: 'Estado de cuenta global', nota: 'Capa COMPANY del ledger' },
-  { id: 'cuenta', label: 'Por cuenta bancaria', nota: 'Capa ACCOUNT del ledger' },
-  { id: 'ordenes', label: 'Órdenes relacionadas', nota: '' },
+  { id: 'global', label: 'Estado de cuenta global' },
+  { id: 'cuenta', label: 'Por cuenta bancaria' },
+  { id: 'ordenes', label: 'Órdenes relacionadas' },
 ];
 const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem] font-medium whitespace-nowrap text-muted';
 ---
@@ -37,8 +37,8 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
           <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </a>
         <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-soft"><Icon name="building" size={20} /></span>
-        <div class="min-w-0 flex-1">
-          <h1 data-nombre class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl">Empresa</h1>
+        <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-7rem)]">
+          <h1 data-nombre class="m-0 truncate text-lg font-bold tracking-tight max-sm:text-base max-sm:leading-snug max-sm:whitespace-normal sm:text-xl">Empresa</h1>
           <div class="mt-1 flex flex-wrap items-center gap-1.5">
             <button type="button" data-rfc class={chipCopiar} title="Copiar RFC"></button>
             <span data-codigo class="font-mono text-[0.6875rem] text-muted"></span>
@@ -63,7 +63,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
       </div>
       <div data-contenido class:list={[ancho, 'flex flex-col gap-3 escritorio:h-full']}>
         <!-- Información general + cuentas -->
-        <div class="grid shrink-0 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div class="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-labelledby="t-info" class:list={[tarjeta, 'p-4 lg:min-h-44']}>
             <h2 id="t-info" class="m-0 mb-3 text-[0.8125rem] font-semibold text-fg">Información general</h2>
             <dl data-info class="m-0 grid gap-x-6 gap-y-3 text-[0.8125rem] sm:grid-cols-3"></dl>
@@ -81,7 +81,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
               <li class:list={[tarjeta, 'flex items-center gap-3 px-4 py-3']}>
                 <div class="min-w-0 flex-1">
                   <p class="m-0 text-xs text-muted">{k.titulo}</p>
-                  <p data-kpi={k.clave} class:list={['m-0 truncate text-lg font-bold tabular-nums', k.texto]} />
+                  <p data-kpi={k.clave} class:list={['m-0 truncate text-sm font-bold tabular-nums sm:text-lg', k.texto]} />
                   <p class="m-0 text-[0.6875rem] text-muted">{k.nota}</p>
                 </div>
                 <span class:list={['grid size-9 shrink-0 place-items-center rounded-lg max-2xl:hidden', k.fondo, k.texto]}>
@@ -208,7 +208,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
     q('[data-n-cuentas]').textContent = String(e.cuentas.length);
     q('[data-cuentas]').innerHTML = e.cuentas.length
       ? e.cuentas
-          .map((c) => `<li><button type="button" data-ir-cuenta="${c.clabe}" title="Ver su estado de cuenta" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-1.5 text-left transition hover:border-brand-ring focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="w-24 shrink-0 truncate text-xs font-semibold text-fg">${esc(c.banco)}</span><span class="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-fg-2">${formatoClabe(c.clabe)}</span><span class="text-[0.6875rem] text-brand-soft">Movimientos</span></button></li>`)
+          .map((c) => `<li><button type="button" data-ir-cuenta="${c.clabe}" title="Ver su estado de cuenta" class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-1.5 text-left transition hover:border-brand-ring focus-visible:outline-2 focus-visible:outline-brand-ring"><span class="w-24 shrink-0 truncate text-xs font-semibold text-fg">${esc(c.banco)}</span><span class="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-fg-2">${formatoClabe(c.clabe)}</span><span class="text-[0.6875rem] text-brand-soft max-sm:sr-only">Movimientos</span></button></li>`)
           .join('')
       : '<li class="rounded-lg border border-dashed border-line-strong px-3 py-3 text-center text-xs text-muted">Sin cuentas bancarias.</li>';
     q('[data-cuentas]').addEventListener('click', (ev) => {
@@ -226,7 +226,7 @@ const th = 'sticky top-0 z-10 bg-panel-hi px-4 py-2.5 text-left text-[0.6875rem]
     });
 
     // ---------- Pestañas y filtros ----------
-    const notas: Record<string, string> = { global: 'Capa COMPANY del ledger para la empresa global.', cuenta: 'Capa ACCOUNT del ledger: movimientos filtrados por cuenta bancaria.', ordenes: '' };
+    const notas: Record<string, string> = { global: 'Todos los movimientos de la empresa, sumando sus cuentas.', cuenta: 'Solo los movimientos de la cuenta bancaria elegida.', ordenes: '' };
     function irA(id: string) {
       pestana = id;
       for (const b of qa<HTMLElement>('[data-pestana]')) b.setAttribute('aria-selected', String(b.dataset.pestana === id));

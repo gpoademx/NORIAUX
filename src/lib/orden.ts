@@ -20,6 +20,8 @@ export interface EstrategiaAgregada {
   montoBase?: number;
   empresa: string;
   pct: number;
+  /** Porcentaje y base vienen del plan de comisiones (sin ajustes a mano): se mantienen al día con él */
+  delPlan?: boolean;
 }
 
 export interface Ingreso {
@@ -41,6 +43,20 @@ export interface Comisionista {
   base: string; // 'Subtotal' | 'Total'
   pct: number;
   canal: string; // canal de cobro
+  /** Viene del plan de comisiones (lib/planOrden): quién es y qué línea del plan */
+  codigo?: string;
+  clave?: string;
+  montoEspecifico?: number;
+  /** Cobra el residual del retorno (sin %) */
+  residual?: boolean;
+}
+
+/** Factura inicial que cobra la empresa, según el plan: un porcentaje, o el IVA del depósito */
+export interface FacturaInicial {
+  cobra: 'porcentaje' | 'iva';
+  pct: number;
+  base: string;
+  montoEspecifico?: number;
 }
 
 export interface Traslado {
@@ -74,6 +90,9 @@ export interface Orden {
   estrategias: EstrategiaAgregada[];
   ingresos: Ingreso[];
   comisionistas: Comisionista[];
+  /** Comisionista de la orden (código): de su plan con el cliente salen las comisiones */
+  comisionista?: string | undefined;
+  facturaInicial?: FacturaInicial | undefined;
   traslados?: Partial<Record<NodoTraslado, Traslado>>;
   dispersiones?: Record<string, EstadoDispersion>;
   /** Paso 6: `enviada` cuando el ejecutivo la manda a aprobación; `aprobada` cuando el aprobador o admin la aprueba */
@@ -121,7 +140,7 @@ const KEY = 'flujo:orden';
 export const IVA = 0.16;
 
 /** Comisionista de ejemplo (de la pantalla de Comisiones). */
-export const comisionistasEjemplo: Comisionista[] = [
+const comisionistasEjemplo: Comisionista[] = [
   { id: 1, nombre: 'TOMAS ESQUIVEL', estrategia: 'Transferencia', base: 'Subtotal', pct: 1, canal: 'Transferencia' },
 ];
 
@@ -131,7 +150,7 @@ export function loadOrden(): Orden | null {
     if (!raw) return null;
     const o = JSON.parse(raw) as Orden;
     o.ingresos ??= [];
-    o.comisionistas ??= structuredClone(comisionistasEjemplo);
+    o.comisionistas ??= [];
     return o;
   } catch {
     return null;
@@ -185,6 +204,38 @@ export const ordenEjemplo: Orden = {
   comisionistas: comisionistasEjemplo,
 };
 
+/**
+ * Las órdenes de las listas son de ejemplo: se abre la de muestra con los datos del renglón que se eligió
+ * (número, cliente, ejecutivo, fecha) y con su monto como ingreso, para que los números coincidan con la lista.
+ * `enviada`: ya pasó la captura y espera aprobación, así que sus traslados vienen configurados.
+ */
+export function ordenDeLista(d: { orden: string; cliente: string; monto?: number; moneda?: string; ejecutivo?: string; fecha?: string; enviada?: boolean }): Orden {
+  const o = structuredClone(ordenEjemplo);
+  o.orden = d.orden;
+  o.cliente = d.cliente;
+  if (d.moneda) o.moneda = d.moneda;
+  if (d.ejecutivo) o.ejecutivo = d.ejecutivo;
+  if (d.fecha) {
+    o.fecha = d.fecha;
+    o.ingresos[0]!.fecha = d.fecha;
+  }
+  if (d.monto) {
+    o.monto = money(d.monto, o.moneda);
+    o.ingresos[0]!.monto = d.monto;
+  }
+  if (d.enviada) {
+    const monto = totalDeposito(o);
+    const paso = { monto, comisionPct: 0, done: true };
+    o.traslados = {
+      receptora: { ...paso, empresa: o.origenEmpresa, cuenta: o.origenCuenta, concepto: 'Recepción de recursos' },
+      intermediaria: { empresa: '', monto: 0, comisionPct: 0, cuenta: '', concepto: '', done: false, omitido: true },
+      pagadora: { ...paso, empresa: 'Enlaces y Distribuidoras Roca', cuenta: 'BANCOOL · Cuenta configurada', concepto: 'Traslado a pagadora' },
+    };
+    o.aprobacion = { revisados: [], aprobada: false, enviada: true, ...(d.fecha && { enviadaFecha: d.fecha }) };
+  }
+  return o;
+}
+
 export const toNum = (s: string) => {
   const n = parseFloat(String(s).replace(/[^0-9.]/g, ''));
   return Number.isNaN(n) ? 0 : n;
@@ -205,10 +256,11 @@ export const comisionDe = (e: { base: string; pct: number; montoEspecifico?: num
   return (base * e.pct) / 100;
 };
 
-export const comisionTotal = (o: Orden, total: number) => o.estrategias.reduce((a, e) => a + comisionDe(e, total), 0);
+/** Factura inicial de la empresa: su porcentaje, o el IVA incluido en el depósito */
+export const comisionFactura = (f: FacturaInicial | undefined, total: number) => (!f ? 0 : f.cobra === 'iva' ? total - total / (1 + IVA) : comisionDe(f, total));
 
-/** Suma de los porcentajes de las estrategias (comisión de la empresa). */
-export const pctEmpresa = (o: Orden) => o.estrategias.reduce((a, e) => a + e.pct, 0);
+/** Comisión de la empresa: factura inicial + estrategias */
+export const comisionTotal = (o: Orden, total: number) => o.estrategias.reduce((a, e) => a + comisionDe(e, total), comisionFactura(o.facturaInicial, total));
 
 export const comisionComisionistas = (o: Orden, total: number) =>
   (o.comisionistas ?? []).reduce((a, c) => a + comisionDe(c, total), 0);
@@ -245,7 +297,7 @@ export async function empezarOrden(cliente: string) {
     origenDone: false,
     estrategias: [],
     ingresos: [],
-    comisionistas: structuredClone(comisionistasEjemplo),
+    comisionistas: [],
     ...(avisado && { avisoMaximo: avisoDe(cliente, avisado) }),
   });
   location.href = '/orden';

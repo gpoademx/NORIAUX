@@ -7,7 +7,7 @@
  */
 import type { IconName } from '../components/Icon.astro';
 import { pestanasPermisos } from '../components/permisos/lista';
-import { pestanasConfiguracion } from '../components/configuracion/lista';
+import { partesConfiguracion } from '../components/configuracion/lista';
 import { tiposContraparte } from './contrapartes';
 
 type Rol = 'ejecutivo' | 'aprobador' | 'admin';
@@ -56,6 +56,8 @@ const reportes: [string, string][] = [
   ['utilidad-corporativa', 'Utilidad corporativa'],
   ['retenciones', 'Retenciones entre empresas'],
   ['comisionistas', 'Comisiones por comisionista'],
+  ['tiempo-retornos', 'Tiempo de retornos'],
+  ['metas', 'Metas de registros'],
 ];
 
 export const pantallas: Entrada[] = [
@@ -73,8 +75,10 @@ export const pantallas: Entrada[] = [
   { t: 'Auditoría contable', s: 'Seguimiento', icon: 'm-auditoria', href: '/auditoria', k: 'ledger inconsistencias' },
   { t: 'Historial de cambios', s: 'Seguimiento', icon: 'm-historial', href: '/historial', k: 'bitacora registro' },
   ...pestanasPermisos.map((p): Entrada => ({ t: p.label === 'Auditoría' ? 'Auditoría de permisos' : p.label, s: 'Permisos', icon: 'm-permisos', href: p.href, k: 'accesos' })),
+  { t: 'Mi perfil', s: 'Tu cuenta', icon: 'user', href: '/cuenta/perfil', k: 'foto nombre telefono datos personales' },
+  { t: 'Seguridad', s: 'Tu cuenta', icon: 'shield', href: '/cuenta/seguridad', k: 'cambiar contraseña password sesiones activas' },
   { t: 'Catálogos', s: 'Administración', icon: 'm-catalogos', href: '/catalogos', k: 'listas opciones' },
-  ...pestanasConfiguracion.map((p): Entrada => ({ t: p.label, s: 'Configuración', icon: 'm-configuracion', href: p.href, k: 'ajustes parametros' })),
+  ...partesConfiguracion.map((p): Entrada => ({ t: p.label, s: p.pestana === p.label ? 'Configuración' : `Configuración › ${p.pestana}`, icon: 'm-configuracion', href: p.href, k: `ajustes parametros ${p.k ?? ''}` })),
 ];
 
 /** Íconos que el buscador pinta en el navegador (se preparan como plantillas) */

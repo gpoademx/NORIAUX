@@ -40,4 +40,6 @@ export const catalogosEjemplo: TipoCatalogo[] = [
       op(6, 'Cheque', 'cheque'),
     ],
   },
+  // La usa Configuración → Órdenes y comisiones → IVA
+  { clave: 'tasas-iva', nombre: 'Tasas de IVA', opciones: [op(1, '16% — Tasa general', 'iva-16')] },
 ];

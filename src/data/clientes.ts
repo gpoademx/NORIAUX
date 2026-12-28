@@ -10,11 +10,35 @@ export const tiposSaldo: { clave: TipoSaldo; nombre: string; corto: string; text
   { clave: 'resguardo', nombre: 'Resguardo', corto: 'Resguardo', texto: 'text-ok-fg', icono: 'shield' },
 ];
 
+/** Sobre qué se calcula una comisión del plan (el monto específico se captura en la orden) */
+export type BasePlan = 'Total' | 'Subtotal' | 'Monto específico';
+export interface CobroPlan {
+  /** En % */
+  pct: number;
+  base: BasePlan;
+}
+export interface EstrategiaPlan {
+  /** slug del catálogo de Estrategias */
+  k: string;
+  label: string;
+  empresa: CobroPlan;
+  isr: 'no' | 'scp';
+  /** Una o varias líneas (cada % con su base), o el residual del retorno (sin %) */
+  comisionista: { lineas: CobroPlan[]; residual: boolean };
+}
+/** Plan de un cliente con un comisionista (en NORIA: "Estrategias y factura inicial") */
+export interface PlanComision {
+  factura: { empresa: CobroPlan & { aplica: boolean; cobra: 'porcentaje' | 'iva' }; comisionista: CobroPlan & { aplica: boolean } };
+  estrategias: EstrategiaPlan[];
+}
+
 export interface Cliente {
   codigo: string;
   nombre: string;
   rfc: string;
   activo: boolean;
+  /** Cuándo se dio de alta (AAAA-MM-DD); la pone directorioDatos al guardar */
+  alta?: string | undefined;
   /** Contacto adicional (en NORIA: nombre y teléfono del contacto) */
   contacto?: { nombre: string; email: string; telefono: string };
   cuentas: { banco: string; clabe: string; titular?: string | undefined }[];
@@ -27,8 +51,8 @@ export interface Cliente {
   cp?: string;
   /** Socios de la SCP: a ellos se les paga el desvío y se les acumula el ISR por mes */
   socios?: { id: string; nombre: string; rfc?: string | undefined }[];
-  /** Comisionistas vinculados y su comisión (en %) */
-  comisionistas?: { codigo: string; comision?: number | undefined }[];
+  /** Comisionistas vinculados, cada uno con su plan. `comision`: el % único de versiones anteriores; ya no se usa */
+  comisionistas?: { codigo: string; plan?: PlanComision | undefined; comision?: number | undefined }[];
   /** La cadena de traslados retiene toda la comisión de la factura */
   retieneTodo?: boolean;
   /** Permitir comisión de empresa debajo de la del grupo */
@@ -77,7 +101,18 @@ export const clientesDirectorio: Cliente[] = [
     nombre: 'CONFORT TOTAL',
     rfc: 'MYS170826WW0',
     activo: true,
-    comisionistas: [{ codigo: 'COM-00110', comision: 0.5 }],
+    comisionistas: [
+      {
+        codigo: 'COM-00110',
+        plan: {
+          factura: { empresa: { aplica: true, cobra: 'porcentaje', pct: 3, base: 'Subtotal' }, comisionista: { aplica: false, pct: 0, base: 'Total' } },
+          estrategias: [
+            { k: 'efectivo', label: 'Efectivo', empresa: { pct: 4, base: 'Monto específico' }, isr: 'no', comisionista: { lineas: [{ pct: 0.5, base: 'Total' }], residual: false } },
+            { k: 'transferencia', label: 'Transferencia', empresa: { pct: 0.5, base: 'Subtotal' }, isr: 'no', comisionista: { lineas: [{ pct: 0.5, base: 'Total' }], residual: false } },
+          ],
+        },
+      },
+    ],
     contacto: { nombre: 'Regina Campos', email: 'pagos@confortotal.mx', telefono: '81 8765 4321' },
     cuentas: [
       { banco: 'Banorte', clabe: '072580728633736856' },

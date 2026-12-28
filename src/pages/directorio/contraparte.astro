@@ -7,7 +7,8 @@
  * - Socios (no en proveedores, como en NORIA): se dan de alta aquí; hay que guardar el registro antes.
  * - Cuentas bancarias: como en Empresas (lib/editorCuentas).
  * - Comisiones y cargos (como en NORIA): proveedores, lo que cobran; sindicatos, comisionistas vinculados con su
- *   porcentaje; comisionistas, cobro vía sindicato, clientes vinculados y empresas que maneja.
+ *   porcentaje; comisionistas, cobro vía sindicato, clientes vinculados (con su plan, también desde el alta) y empresas
+ *   que maneja.
  * - Documentos.
  * Guardar en el encabezado. El ejecutivo la ve en solo consulta (los admins y aprobadores la editan).
  */
@@ -17,6 +18,7 @@ import Icon from '../../components/Icon.astro';
 import Interruptor from '../../components/Interruptor.astro';
 import Ayuda from '../../components/Ayuda.astro';
 import Aviso from '../../components/directorio/Aviso.astro';
+import PlanComisiones from '../../components/directorio/PlanComisiones.astro';
 import { fieldClass, labelClass } from '../../components/field';
 import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, cerrar, errorCampo, grupoSegmentos, segmento } from '../../components/directorio/estilos';
 import { bancosSpei } from '../../data/bancos';
@@ -49,11 +51,11 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
     <header class="px-4 pt-4 sm:px-6">
       <div class:list={[ancho, 'flex flex-wrap items-center gap-3']}>
         <a href="/directorio/proveedores" data-volver aria-label="Volver" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></a>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-3.5rem)]">
           <h1 data-titulo class="m-0 truncate text-lg font-bold tracking-tight sm:text-xl"></h1>
           <p data-subtitulo class="m-0 text-xs text-muted"></p>
         </div>
-        <span data-sucio class="text-xs text-muted"></span>
+        <span data-sucio class="text-xs text-muted max-sm:flex-1"></span>
         <button type="button" data-guardar class={botonPrimario}><Icon name="save" size={16} />Guardar</button>
       </div>
       <nav aria-label="Secciones" class:list={[ancho, 'mt-3 flex flex-wrap gap-x-1 border-b border-line-soft']}>
@@ -83,7 +85,7 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
             <h2 data-cabeza-datos class={cabeza}>Información</h2>
             <div class="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-brand/40 bg-brand-tint px-3.5 py-3">
               <Icon name="doc" size={18} class="shrink-0 text-brand-soft" />
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]">
                 <p class="m-0 text-[0.8125rem] font-semibold text-fg">Llenar con la Constancia de Situación Fiscal</p>
                 <p class="m-0 text-xs text-fg-2">Carga el PDF del SAT: verás los cambios antes de aplicar nada. La constancia no se guarda.</p>
               </div>
@@ -302,12 +304,28 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
                   <label class={segmento}><input type="radio" name="vistaCom" value="clientes" checked class="sr-only" />Clientes vinculados <span data-n-clientes class="ml-1.5 rounded-full bg-brand/15 px-1.5 text-[0.6875rem] text-brand-soft tabular-nums"></span></label>
                   <label class={segmento}><input type="radio" name="vistaCom" value="empresas" class="sr-only" />Empresas que maneja <span data-ecom-n-tab class="ml-1.5 rounded-full bg-brand/15 px-1.5 text-[0.6875rem] text-brand-soft tabular-nums"></span></label>
                 </span>
-                <p data-vista-nota class="m-0 min-w-0 flex-1 text-xs text-muted"></p>
+                <p data-vista-nota class="m-0 min-w-0 flex-1 max-sm:basis-full text-xs text-muted"></p>
               </div>
-              <!-- Solo se ven: la relación se edita en Editar cliente › Comisiones y cargos (un solo lugar para editar) -->
-              <div data-vista="clientes" class="flex min-h-60 flex-col escritorio:min-h-0 escritorio:flex-1">
-                <p class="m-0 flex shrink-0 items-center gap-2 text-xs font-semibold text-fg">Clientes vinculados <span data-cli-n class="rounded-full bg-chip px-1.5 text-fg-2 tabular-nums"></span></p>
-                <div data-cli-diagrama class="flex-1 overflow-auto overscroll-contain py-4"></div>
+              <!-- Se arrastran (o se tocan) los clientes al esquema; ahí se abre el plan con cada uno (el mismo de Editar cliente) -->
+              <div data-vista="clientes" class="flex flex-col escritorio:min-h-0 escritorio:flex-1">
+                <div data-cli-editor class="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:in-data-[rol=ejecutivo]:grid-cols-1 escritorio:min-h-0 escritorio:flex-1">
+                  <div data-solo-edicion data-soltar="lista" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 max-md:max-h-96 escritorio:min-h-0">
+                    <div class="shrink-0 pb-2">
+                      <p class="m-0 text-xs font-semibold text-fg">Clientes <span data-cli-disponibles class="font-normal text-muted"></span></p>
+                      <p class="m-0 mt-0.5 mb-2 text-[0.6875rem] text-muted">Arrástralo al esquema o tócalo para vincularlo.</p>
+                      <label class="relative block">
+                        <span class="sr-only">Buscar cliente</span>
+                        <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                        <input type="search" data-buscar-cli autocomplete="off" placeholder="Buscar cliente…" class={campoBusqueda} />
+                      </label>
+                    </div>
+                    <ul data-cli-libres class="m-0 -mx-2.5 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain"></ul>
+                  </div>
+                  <div data-soltar="diagrama" class="flex min-h-60 flex-col rounded-xl transition-colors duration-150 data-sobre:bg-brand-tint/50 escritorio:min-h-0">
+                    <p class="m-0 flex shrink-0 items-center gap-2 text-xs font-semibold text-fg">Clientes vinculados <span data-cli-n class="rounded-full bg-brand/15 px-1.5 text-brand-soft tabular-nums"></span></p>
+                    <div data-cli-diagrama class="flex-1 overflow-auto overscroll-contain py-4"></div>
+                  </div>
+                </div>
               </div>
               <!-- Solo se ven: la relación se edita en Editar empresa › Comisiones y cargos -->
               <div data-vista="empresas" hidden class="flex min-h-60 flex-col escritorio:min-h-0 escritorio:flex-1">
@@ -391,6 +409,7 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
       </form>
     </dialog>
 
+    <PlanComisiones />
     <Aviso />
   </AppShell>
 </Layout>
@@ -403,10 +422,12 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
   import { q, qa } from '../../lib/ui';
   import { avisar, cerrables, coincide, normalizar, puedeAdministrar, RFC_VALIDO, soloConsulta } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
+  import { botonPlan, prepararPlan, planSucio } from '../../lib/planComisiones';
   import { salir, avisarGuardado } from '../../lib/drawerPagina';
   import { esc } from '../../lib/listaTesoreria';
-  import { cargarContrapartes, guardarContrapartes, cargarClientes, cargarGrupos } from '../../lib/directorioDatos';
+  import { cargarContrapartes, guardarContrapartes, cargarClientes, guardarClientes, cargarGrupos } from '../../lib/directorioDatos';
   import { infoTipo, type Contraparte, type TipoContraparte } from '../../data/contrapartes';
+  import type { PlanComision } from '../../data/clientes';
 
   // El ejecutivo ve esta pantalla en solo consulta (los admins y aprobadores la editan)
   q('[data-guardar]').closest('header')!.dataset.soloLectura = '';
@@ -431,15 +452,23 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
   /** Comisionista: empresas que maneja y su porcentaje (se lee de las empresas y se guarda en ellas) */
   const empresasDe = () => todas.filter((e) => e.tipo === 'empresa').flatMap((e) => (e.comisionistasEmpresa ?? []).filter((v) => v.codigo === reg.codigo).map((v) => ({ codigo: e.codigo, comision: v.comision })));
   const empresasCom: { codigo: string; comision?: number | undefined }[] = tipo === 'comisionista' && reg.codigo ? empresasDe() : [];
-  /** Comisionista: sus clientes (la relación vive en cada cliente: Editar cliente › Comisiones y cargos) */
-  const clientesTodos = cargarClientes();
-  const clientesDe = () => clientesTodos.flatMap((c) => (c.comisionistas ?? []).filter((v) => v.codigo === reg.codigo).map((v) => ({ codigo: c.codigo, nombre: c.nombre, comision: v.comision })));
+  /** Comisionista: sus clientes. El vínculo y su plan viven en cada cliente; aquí se lleva cuáles son hasta Guardar */
+  let clientesTodos = cargarClientes();
+  const conVinculo = () => (tipo === 'comisionista' && reg.codigo ? clientesTodos.filter((c) => c.comisionistas?.some((v) => v.codigo === reg.codigo)).map((c) => c.codigo) : []);
+  let vinculados = conVinculo();
+  /** Comisionista en alta: los planes ya armados, por cliente, esperan al Guardar (todavía no tiene código) */
+  const planesAlta = new Map<string, PlanComision>();
+  const clientesDe = () =>
+    vinculados.flatMap((codigo) => {
+      const c = clientesTodos.find((x) => x.codigo === codigo);
+      return c ? [{ codigo, nombre: c.nombre, plan: guardado() ? c.comisionistas?.find((v) => v.codigo === reg.codigo)?.plan : planesAlta.get(codigo) }] : [];
+    });
   const leerDatos = () => {
     const d = {} as Record<(typeof textos)[number], string>;
     for (const n of textos) d[n] = campo(n).value.trim();
     return d;
   };
-  const foto = () => JSON.stringify({ ...leerDatos(), c: reg.cuentas, s: reg.socios, k: reg.comisionistasEmpresa, em: reg.empresas, cg: reg.cargos, d: reg.documentos });
+  const foto = () => JSON.stringify({ ...leerDatos(), c: reg.cuentas, s: reg.socios, k: reg.comisionistasEmpresa, em: reg.empresas, cg: reg.cargos, cl: [...vinculados].sort(), d: reg.documentos });
 
   // Lo que cambia según el tipo
   for (const el of qa<HTMLElement>('[data-solo]')) el.hidden = el.dataset.solo !== tipo;
@@ -647,7 +676,7 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
       const t = l[i]!;
       if (t.comision == null) return `Tramo ${i + 1}: escribe la comisión.`;
       if (t.comision > 100) return `Tramo ${i + 1}: la comisión no puede pasar de 100%.`;
-      if (t.hasta == null && i < l.length - 1) return `Tramo ${i + 1}: sólo el último tramo puede quedar sin tope.`;
+      if (t.hasta == null && i < l.length - 1) return `Tramo ${i + 1}: solo el último tramo puede quedar sin tope.`;
       const antes = i ? l[i - 1]!.hasta : undefined;
       if (t.hasta != null && antes != null && t.hasta <= antes) return `Tramo ${i + 1}: el tope debe ser mayor que el del tramo anterior.`;
     }
@@ -863,9 +892,9 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
   }
 
   // ---------- Comisiones del comisionista: clientes vinculados y empresas que maneja ----------
-  // Solo se ven: cada relación se edita en un solo lugar (el cliente o la empresa), con su porcentaje
+  // Los clientes y su plan se configuran aquí o en Editar cliente; las empresas, solo en Editar empresa
   const vistas = {
-    clientes: 'Se vinculan y se les pone porcentaje en Editar cliente › Comisiones y cargos.',
+    clientes: 'Vincula clientes y ajusta, en el plan de cada uno, lo que se cobra por estrategia.',
     empresas: 'Se configuran en Editar empresa › Comisiones y cargos. La comisión que se cobra sigue siendo la de la orden; el cobro de uso aplica si la relación tiene porcentaje positivo.',
   };
   function verVista(v: keyof typeof vistas) {
@@ -878,18 +907,89 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
   const pctChip = (v: number | undefined) => `<span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${v ? 'bg-brand/15 text-brand-soft' : 'bg-warn/10 text-warn-fg'}">${v ? `${v}%` : 'Sin %'}</span>`;
   const enlaceEditar = (href: string, texto: string) =>
     `<a href="${href}" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium text-fg-2 transition hover:border-brand/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">${texto}<svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`;
-  function renderClientes() {
+  const buscarCli = q<HTMLInputElement>('[data-buscar-cli]');
+  function renderClientes(nuevo?: string) {
     const l = clientesDe();
+    const edita = puedeAdministrar();
+    const t = buscarCli.value.trim();
+    const libresTodos = clientesTodos.filter((c) => c.activo && !vinculados.includes(c.codigo));
+    const libres = libresTodos.filter((c) => !t || coincide(t, [c.nombre, c.rfc, c.codigo]));
+    q('[data-cli-disponibles]').textContent = `(${libresTodos.length})`;
+    q('[data-cli-libres]').innerHTML = libres.length ? libres.map((c) => libreLi(c.codigo, c.nombre, 'data-agregar-cli', edita)).join('') : sinCoincidir(t, 'cliente');
     q('[data-n-clientes]').textContent = String(l.length);
     q('[data-cli-n]').textContent = String(l.length);
     q('[data-cli-diagrama]').innerHTML = diagramaFlujo(nombreReg(), l, {
+      editable: edita,
+      nuevo,
+      quitar: 'quitar-cli',
       etiqueta: 'Clientes vinculados',
-      vacio: { editable: '', consulta: 'Sin clientes vinculados. Se vinculan desde cada cliente.' },
-      extra: (d) => {
-        const c = l.find((x) => x.codigo === d.codigo);
-        return `${pctChip(c?.comision)}${puedeAdministrar() ? enlaceEditar(`/directorio/cliente?codigo=${encodeURIComponent(d.codigo)}#comisiones`, 'Editar en el cliente') : ''}`;
+      vacio: { editable: 'Suelta aquí a los clientes de este comisionista', consulta: 'Sin clientes vinculados' },
+      extra: (d) => botonPlan(d, l.find((x) => x.codigo === d.codigo)?.plan),
+    });
+  }
+  const agregarCli = (codigo: string) => {
+    if (!puedeAdministrar() || vinculados.includes(codigo)) return;
+    vinculados = [...vinculados, codigo];
+    renderClientes(codigo);
+    sucio();
+    q(`[data-cli-diagrama] [data-plan="${codigo}"]`).focus();
+  };
+  const quitarCli = (codigo: string) => {
+    if (!puedeAdministrar()) return;
+    vinculados = vinculados.filter((x) => x !== codigo);
+    planesAlta.delete(codigo);
+    renderClientes();
+    sucio();
+  };
+  buscarCli.addEventListener('input', () => renderClientes());
+  q('[data-cli-libres]').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-agregar-cli]');
+    if (b) agregarCli(b.dataset.agregarCli!);
+  });
+  arrastrarYSoltar({ raiz: q('[data-cli-editor]'), puede: puedeAdministrar, agregar: agregarCli, quitar: quitarCli });
+  /** Lleva a cada cliente los vínculos de esta pantalla (al Guardar) */
+  function guardarVinculos() {
+    clientesTodos = cargarClientes();
+    for (const c of clientesTodos) {
+      const tiene = !!c.comisionistas?.some((v) => v.codigo === reg.codigo);
+      if (vinculados.includes(c.codigo) === tiene) continue;
+      c.comisionistas = tiene ? c.comisionistas!.filter((v) => v.codigo !== reg.codigo) : [...(c.comisionistas ?? []), { codigo: reg.codigo, ...(planesAlta.has(c.codigo) && { plan: planesAlta.get(c.codigo)! }) }];
+    }
+    guardarClientes(clientesTodos);
+    planesAlta.clear();
+  }
+  // Plan de comisiones: se guarda al momento en el cliente (con su vínculo), sin esperar al "Guardar" del encabezado.
+  // Al dar de alta un comisionista queda listo y se guarda junto con él
+  const abrirPlan = prepararPlan();
+  q('[data-cli-diagrama]').addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    const fuera = el.closest<HTMLElement>('[data-quitar-cli]');
+    if (fuera) return quitarCli(fuera.dataset.quitarCli!);
+    const codigo = el.closest<HTMLElement>('[data-plan]')?.dataset.plan;
+    const c = clientesDe().find((x) => x.codigo === codigo);
+    if (!c) return;
+    const alta = !guardado();
+    abrirPlan({
+      cliente: c.nombre,
+      comisionista: nombreReg(),
+      plan: c.plan,
+      pendiente: alta ? 'comisionista' : undefined,
+      guardar: (plan) => {
+        if (alta) planesAlta.set(c.codigo, plan);
+        else guardarPlan(c.codigo, plan);
+        renderClientes();
+        sucio();
+        q(`[data-cli-diagrama] [data-plan="${c.codigo}"]`).focus();
       },
     });
+  });
+  function guardarPlan(codigo: string, plan: PlanComision) {
+    clientesTodos = cargarClientes();
+    const enLista = clientesTodos.find((x) => x.codigo === codigo)!;
+    enLista.comisionistas = [...(enLista.comisionistas ?? []).filter((v) => v.codigo !== reg.codigo), { codigo: reg.codigo, plan }];
+    guardarClientes(clientesTodos);
+    // Lo demás que estuviera sin guardar sigue sin guardar
+    base = JSON.stringify({ ...JSON.parse(base), cl: conVinculo().sort() });
   }
   function renderEmpresasCom() {
     q('[data-ecom-n]').textContent = String(empresasCom.length);
@@ -994,6 +1094,7 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
       todas.push(reg);
     } else todas.splice(todas.findIndex((c) => c.codigo === reg.codigo), 1, reg);
     guardarContrapartes(todas);
+    if (tipo === 'comisionista') guardarVinculos();
     avisarGuardado();
     reg = structuredClone(reg);
     history.replaceState(null, '', `/directorio/contraparte?tipo=${tipo}&codigo=${reg.codigo}${location.hash}`);
@@ -1025,6 +1126,6 @@ const sub = 'm-0 mt-0.5 text-xs text-muted';
   const hash = location.hash.slice(1);
   if (hash && document.querySelector(`[data-panel="${hash}"]`) && (conSocios || hash !== 'socios') && (tipo === 'sindicato' || hash !== 'empresas')) irA(hash);
   // Salir por el menú u otro enlace también pregunta; recargar o cerrar la pestaña usa el aviso del navegador
-  avisoAlSalir({ hayCambios: () => !saliendo && foto() !== base, mensaje: `Tienes cambios sin guardar en este ${info.nombre.toLowerCase()}. Si sales, se pierden.` });
+  avisoAlSalir({ hayCambios: () => !saliendo && (foto() !== base || planSucio()), mensaje: `Tienes cambios sin guardar en este ${info.nombre.toLowerCase()}. Si sales, se pierden.` });
   if (puedeAdministrar()) campo('nombre').focus();
 </script>

@@ -37,7 +37,7 @@ export function filasPermisos(lista: Modulo[], mapa: Mapa, o: { editable: boolea
   for (const m of lista) {
     if (m.seccion !== seccion) {
       seccion = m.seccion;
-      html += `<tr><th colspan="6" class="sticky top-[2.1rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-medium text-muted">${seccion}</th></tr>`;
+      html += `<tr><th colspan="6" class="fila-grupo sticky top-[2.1rem] z-10 border-y border-line-soft bg-well px-3 py-1.5 text-left text-[0.6875rem] font-medium text-muted">${seccion}</th></tr>`;
     }
     const activos = activosEn(mapa, m);
     const n = nivel(mapa, m);

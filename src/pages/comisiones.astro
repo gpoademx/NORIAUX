@@ -19,7 +19,6 @@ const colBase = 'hidden @3xl:table-cell';
 // Estado: en cajas angostas se oculta y el selector de canal se marca en ámbar mientras falte elegirlo.
 const colEstado = 'hidden @4xl:table-cell';
 const pill = 'inline-block rounded-full border border-brand/60 bg-brand-tint px-2.5 py-0.5 text-xs text-brand-soft';
-const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 text-xs text-ok-fg';
 ---
 
 <Layout title="Gestión de orden · Paso 3 · Comisiones" description="Comisiones de la orden: empresa y comisionistas, con su canal de cobro.">
@@ -40,25 +39,25 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
           </div>
         </div>
 
-        <div class="flex flex-col gap-4 p-4 sm:p-5">
+        <div class="flex flex-col gap-4 p-4 sm:p-5 bajo:gap-3 bajo:p-4">
           <!-- Indicadores -->
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
-            <div class="flex items-center gap-3.5 rounded-xl border border-brand bg-brand-tint p-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-brand-tint text-s-transferencia"><Icon name="arrows" size={22} /></span>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 md:max-lg:grid-cols-1 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
+            <div class="flex items-center gap-3.5 rounded-xl border border-brand bg-brand-tint p-3 bajo:p-2">
+              <span class="grid size-11 bajo:size-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-s-transferencia"><Icon name="arrows" size={22} /></span>
               <div class="min-w-0">
                 <p class="m-0 text-xs text-fg-2">Total comisiones</p>
                 <p data-kpi-total class="m-0 truncate text-lg font-bold text-brand-soft sm:text-xl">$0.00 MXN</p>
               </div>
             </div>
-            <div class="flex items-center gap-3.5 rounded-xl border border-line bg-card p-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="pawn" size={20} /></span>
+            <div class="flex items-center gap-3.5 rounded-xl border border-line bg-card p-3 bajo:p-2">
+              <span class="grid size-11 bajo:size-9 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="pawn" size={20} /></span>
               <div class="min-w-0">
                 <p class="m-0 text-xs text-fg-2">Comisionistas</p>
                 <p data-kpi-count class="m-0 text-lg font-bold sm:text-xl">0</p>
               </div>
             </div>
-            <div class="flex items-center gap-3.5 rounded-xl border border-ok bg-ok-tint p-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="check" size={20} strokeWidth={2} /></span>
+            <div class="flex items-center gap-3.5 rounded-xl border border-ok bg-ok-tint p-3 bajo:p-2">
+              <span class="grid size-11 bajo:size-9 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="check" size={20} strokeWidth={2} /></span>
               <div class="min-w-0">
                 <p class="m-0 text-xs text-fg-2">Comisiones conciliadas</p>
                 <p data-kpi-conciliadas class="m-0 truncate text-lg font-bold text-ok-fg sm:text-xl">$0.00 MXN</p>
@@ -83,23 +82,29 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
                 </tr>
               </thead>
               <tbody data-comisiones>
-                <!-- Empresa -->
-                <tr class="border-t border-line-soft">
-                  <td class:list={[td, 'text-fg-2', colNum]}>1</td>
-                  <td class={td}><span class="flex items-center gap-2 font-bold"><Icon name="rows" size={14} class="text-muted" />Empresa</span></td>
-                  <td class:list={[td, colTipo]}><span class={pill}>Empresa</span></td>
-                  <td class={td}>Factura inicial<span data-emp-base-mini class="block text-xs text-muted @3xl:hidden"></span></td>
-                  <td data-emp-base class:list={[td, colBase]}></td>
-                  <td class:list={[td, 'text-right']}>
-                    <a href="/estrategias-orden" data-emp-pct title="Editar estrategias en el paso 2" class="text-brand-soft underline decoration-brand-soft/60 underline-offset-3 hover:decoration-brand-soft"></a>
-                  </td>
-                  <td data-emp-comision class:list={[td, 'text-right font-bold tabular-nums']}></td>
-                  <td class:list={[td, 'text-muted']}>—</td>
-                  <td class:list={[td, colEstado]}><span class={ok}>Configurado</span></td>
-                </tr>
               </tbody>
             </table>
           </div>
+          <p data-sin-comisionista hidden class="m-0 text-xs text-muted"></p>
+          <!-- Empresa: factura inicial y una fila por estrategia -->
+          <template data-emp-tpl>
+            <tr class="border-t border-line-soft">
+              <td data-c="n" class:list={[td, 'text-fg-2', colNum]}></td>
+              <td class:list={[td, 'h-13 bajo:h-10']}><span class="flex items-center gap-2 font-bold"><Icon name="rows" size={14} class="text-muted" />Empresa</span></td>
+              <td class:list={[td, colTipo]}><span class={pill}>Empresa</span></td>
+              <td class={td}><span data-c="estrategia"></span><span data-c="base-mini" class="block text-xs text-muted @3xl:hidden"></span></td>
+              <td data-c="base" class:list={[td, colBase]}></td>
+              <td class:list={[td, 'text-right']}>
+                <a href="/estrategias-orden" data-c="pct" title="Ver las estrategias en el paso 2" class="text-brand-soft tabular-nums underline decoration-brand-soft/60 underline-offset-3 hover:decoration-brand-soft"></a>
+              </td>
+              <td data-c="comision" class:list={[td, 'text-right font-bold tabular-nums']}></td>
+              <td class:list={[td, 'text-muted']}>—</td>
+              <td class:list={[td, colEstado]}><span data-c="estado"></span></td>
+            </tr>
+          </template>
+          <template data-monto-tpl>
+            <input data-monto inputmode="decimal" placeholder="Monto específico" autocomplete="off" class="h-9 w-34 rounded-lg border border-warn/70 bg-field px-2.5 text-[0.8125rem] tabular-nums outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25" />
+          </template>
           <template data-com-tpl>
             <tr class="border-t border-line-soft">
               <td data-c="n" class:list={[td, 'text-fg-2', colNum]}></td>
@@ -111,7 +116,7 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
               <td data-c="comision" class:list={[td, 'text-right font-bold tabular-nums']}></td>
               <td class={td}>
                 <span class="relative block w-36">
-                  <select data-c="canal" aria-label="Canal de cobro" class="h-11 w-full appearance-none rounded-lg border border-muted bg-field data-[vacio=true]:border-warn/70 @4xl:data-[vacio=true]:border-muted pr-8 pl-3 text-[0.8125rem] text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25">
+                  <select data-c="canal" aria-label="Canal de cobro" class="h-11 bajo:h-9 w-full appearance-none rounded-lg border border-muted bg-field data-[vacio=true]:border-warn/70 @4xl:data-[vacio=true]:border-muted pr-8 pl-3 text-[0.8125rem] text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25">
                     <option value="">Seleccionar…</option>
                     {canalesCobro.map((c) => <option value={c}>{c}</option>)}
                   </select>
@@ -127,13 +132,14 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
       <NumerosOrden paso={3} />
     </main>
 
-    <OrderFooter nextLabel="Continuar a traslados" hint="Elige el canal de cobro de cada comisionista para continuar." backHref="/estrategias-orden" />
+    <OrderFooter nextLabel="Continuar a traslados" hint="Elige el canal de cobro de cada comisión y captura los montos que falten." backHref="/estrategias-orden" />
   </AppShell>
 </Layout>
 
 <script>
   import { q, fillHeader, toast, setReady, setText } from '../lib/ui';
-  import { loadOrden, saveOrden, ordenEjemplo, money, comisionTotal, comisionComisionistas, comisionDe, pctEmpresa, totalDeposito } from '../lib/orden';
+  import { loadOrden, saveOrden, ordenEjemplo, money, toNum, comisionTotal, comisionComisionistas, comisionDe, comisionFactura, totalDeposito } from '../lib/orden';
+  import { aplicarPlan, comisionistaDe, faltaMonto } from '../lib/planOrden';
 
   const OK = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 text-xs text-ok-fg';
   const PENDING = 'inline-block rounded-full border border-warn/60 bg-warn/10 px-2.5 py-0.5 text-xs text-warn-fg';
@@ -141,55 +147,104 @@ const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 te
   const orden = loadOrden() ?? structuredClone(ordenEjemplo);
   const fmt = (n: number) => money(n, orden.moneda);
   const tbody = q('[data-comisiones]');
-  const empresaRow = tbody.firstElementChild!;
+  const tplEmpresa = q<HTMLTemplateElement>('[data-emp-tpl]');
   const tpl = q<HTMLTemplateElement>('[data-com-tpl]');
+  const tplMonto = q<HTMLTemplateElement>('[data-monto-tpl]');
+  // Las comisiones salen del plan del cliente con su comisionista
+  aplicarPlan(orden);
+
+  type Linea = { base: string; montoEspecifico?: number };
+  const celda = (tr: HTMLElement) => (k: string) => q(`[data-c="${k}"]`, tr);
+
+  /** Base de cálculo. Con "Monto específico" se captura aquí el monto, salvo que ya venga de la estrategia */
+  function ponerBase(tr: HTMLElement, l: Linea, de: string, capturar: boolean) {
+    const cell = celda(tr);
+    const partes = [cell('base'), cell('base-mini')];
+    if (!capturar) {
+      for (const el of partes) el.textContent = l.base === 'Monto específico' ? `Sobre ${fmt(l.montoEspecifico ?? 0)}` : l.base;
+      return;
+    }
+    for (const el of partes) {
+      const i = tplMonto.content.firstElementChild!.cloneNode(true) as HTMLInputElement;
+      i.setAttribute('aria-label', `Monto específico · ${de}`);
+      i.value = l.montoEspecifico ? fmt(l.montoEspecifico) : '';
+      i.classList.toggle('border-warn/70', !l.montoEspecifico);
+      i.classList.toggle('border-muted', !!l.montoEspecifico);
+      i.addEventListener('change', () => {
+        const n = toNum(i.value);
+        if (n > 0) l.montoEspecifico = n;
+        else delete l.montoEspecifico;
+        render();
+      });
+      el.replaceChildren(i);
+    }
+  }
+  function ponerEstado(tr: HTMLElement, listo: boolean) {
+    const estado = celda(tr)('estado');
+    estado.className = listo ? OK : PENDING;
+    estado.textContent = listo ? 'Configurado' : 'Pendiente';
+  }
+
+  function filaEmpresa(nombre: string, l: Linea, pct: string, monto: number, capturar: boolean) {
+    const tr = tplEmpresa.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const cell = celda(tr);
+    cell('estrategia').textContent = nombre;
+    ponerBase(tr, l, `Empresa, ${nombre}`, capturar);
+    cell('pct').textContent = pct;
+    cell('comision').textContent = fmt(monto);
+    ponerEstado(tr, !faltaMonto(l));
+    return tr;
+  }
 
   function render() {
     const deposito = totalDeposito(orden);
-    const empresa = comisionTotal(orden, deposito);
-    const comisionistas = comisionComisionistas(orden, deposito);
-    const total = empresa + comisionistas;
-    const pct = pctEmpresa(orden);
-    const bases = [...new Set(orden.estrategias.map((e) => e.base))];
+    const total = comisionTotal(orden, deposito) + comisionComisionistas(orden, deposito);
+    const f = orden.facturaInicial;
+    const especifico = (l: Linea) => l.base === 'Monto específico';
 
-    // Fila de la empresa
-    q('[data-emp-base]').textContent = q('[data-emp-base-mini]').textContent = bases.join(' / ') || '—';
-    q('[data-emp-pct]').textContent = `${pct.toFixed(2)}%`;
-    q('[data-emp-comision]').textContent = fmt(empresa);
-
-    // Filas de comisionistas
-    tbody.replaceChildren(
-      empresaRow,
-      ...orden.comisionistas.map((c, i) => {
+    const filas = [
+      ...(f ? [filaEmpresa('Factura inicial', f.cobra === 'iva' ? { base: 'IVA del depósito' } : f, f.cobra === 'iva' ? 'IVA' : `${f.pct.toFixed(2)}%`, comisionFactura(f, deposito), f.cobra !== 'iva' && especifico(f))] : []),
+      ...orden.estrategias.map((e) => filaEmpresa(e.label, { base: e.base, montoEspecifico: e.montoEspecifico ?? e.montoBase ?? 0 }, `${e.pct.toFixed(2)}%`, comisionDe(e, deposito), false)),
+      ...orden.comisionistas.map((c) => {
         const tr = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
-        const cell = (k: string) => q(`[data-c="${k}"]`, tr);
-        cell('n').textContent = String(i + 2);
+        const cell = celda(tr);
         cell('nombre').textContent = c.nombre;
         cell('estrategia').textContent = c.estrategia;
-        cell('base').textContent = cell('base-mini').textContent = c.base;
-        cell('pct').textContent = `${c.pct.toFixed(2)}%`;
-        cell('comision').textContent = fmt(comisionDe(c, deposito));
+        // El monto viene de la estrategia si ella también es sobre monto específico
+        const deEstrategia = orden.estrategias.some((e) => c.clave?.startsWith(`${e.id}:`) && e.montoEspecifico);
+        ponerBase(tr, c, `${c.nombre}, ${c.estrategia}`, especifico(c) && !deEstrategia);
+        cell('pct').textContent = c.residual ? '—' : `${c.pct.toFixed(2)}%`;
+        cell('comision').textContent = c.residual ? 'Por definir' : fmt(comisionDe(c, deposito));
         const canal = cell('canal') as HTMLSelectElement;
         canal.value = c.canal;
         canal.dataset.vacio = String(!c.canal);
-        canal.setAttribute('aria-label', `Canal de cobro de ${c.nombre}`);
+        canal.setAttribute('aria-label', `Canal de cobro de ${c.nombre} · ${c.estrategia}`);
         canal.addEventListener('change', () => {
           c.canal = canal.value;
           render();
         });
-        const estado = cell('estado');
-        estado.className = c.canal ? OK : PENDING;
-        estado.textContent = c.canal ? 'Configurado' : 'Pendiente';
+        ponerEstado(tr, !!c.canal && !faltaMonto(c));
         return tr;
       }),
-    );
+    ];
+    filas.forEach((tr, i) => (q('[data-c="n"]', tr).textContent = String(i + 1)));
+    tbody.replaceChildren(...filas);
+
+    // Sin filas de comisionista: por qué
+    const com = comisionistaDe(orden);
+    const nota = q('[data-sin-comisionista]');
+    nota.hidden = orden.comisionistas.length > 0;
+    nota.textContent = !com
+      ? 'Este cliente no tiene comisionistas vinculados.'
+      : !com.plan
+        ? `${com.nombre} aún no tiene plan con este cliente: su comisión no se calcula hasta que se configure en Directorio.`
+        : `En el plan, ${com.nombre} no cobra por estas estrategias.`;
 
     setText(q('[data-kpi-total]'), `${fmt(total)} ${orden.moneda}`);
-    q('[data-kpi-count]').textContent = String(orden.comisionistas.length);
+    q('[data-kpi-count]').textContent = String(new Set(orden.comisionistas.map((c) => c.nombre)).size);
     setText(q('[data-kpi-conciliadas]'), `${fmt(total)} ${orden.moneda}`);
 
-
-    setReady(orden.comisionistas.every((c) => c.canal));
+    setReady(orden.comisionistas.every((c) => c.canal && !faltaMonto(c)) && !(f && f.cobra !== 'iva' && faltaMonto(f)) && !orden.estrategias.some(faltaMonto));
     saveOrden(orden);
   }
 

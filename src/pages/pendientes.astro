@@ -61,7 +61,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
               <li class:list={[tarjeta, 'flex items-center gap-3 px-4 py-3']}>
                 <div class="min-w-0 flex-1">
                   <p class="m-0 text-xs text-muted">{k.titulo}</p>
-                  <p data-kpi={k.clave} class:list={['m-0 truncate text-2xl font-bold tracking-tight tabular-nums', k.texto]} />
+                  <p data-kpi={k.clave} class:list={['m-0 truncate text-xl font-bold lg:text-2xl tracking-tight tabular-nums', k.texto]} />
                   <p class="m-0 truncate text-[0.6875rem] text-muted">{k.nota}</p>
                 </div>
                 <span class:list={['grid size-10 shrink-0 place-items-center rounded-lg', k.fondo, k.texto]}><Icon name={k.icono} size={18} /></span>
@@ -90,7 +90,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
             </span>
           </fieldset>
           <span class="flex-1"></span>
-          <label class="flex items-center gap-1.5 text-xs text-muted">Orden
+          <label class="flex items-center gap-1.5 text-xs text-muted">Ordenar por
             <select data-orden class="h-9 cursor-pointer rounded-md border border-line bg-panel px-2 text-xs text-fg-2 scheme-dark">
               <option value="antiguas">Más antiguas primero</option>
               <option value="recientes">Más recientes primero</option>
@@ -141,6 +141,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
     DIAS_PRIORIDAD,
     CLAVE_AUTORIZACIONES,
     CLAVE_DEPOSITOS_APROBADOS,
+    CLAVE_ORDENES_APROBADAS,
     CLAVE_VISTA,
     type SolicitudAutorizacion,
     type EstadoAutorizacion,
@@ -151,7 +152,13 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
   type Tipo = 'orden' | 'fin' | 'dep';
   /** Quien usa la pantalla (quien inició sesión) */
   const YO = nombreActual();
-  const hoy = new Date('2026-12-21T12:00:00');
+  const hoy = new Date();
+  hoy.setHours(12, 0, 0, 0);
+
+  // Solo para quien aprueba: el ejecutivo no la ve en el menú ni escribiendo la dirección
+  const fueraSiEjecutivo = () => (document.documentElement.dataset.rol ?? 'ejecutivo') === 'ejecutivo' && location.replace('/');
+  fueraSiEjecutivo();
+  document.addEventListener('flujo:rol', fueraSiEjecutivo);
 
   // ---------- Formato ----------
   const dinero = (n: number, m = 'MXN') => new Intl.NumberFormat('es-MX', { style: 'currency', currency: m }).format(n);
@@ -188,6 +195,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
   }
   let autorizaciones = leerJson<SolicitudAutorizacion[]>(CLAVE_AUTORIZACIONES, autorizacionesEjemplo);
   const depAprobados = new Set(leerJson<string[]>(CLAVE_DEPOSITOS_APROBADOS, []));
+  const ordAprobadas = new Set(leerJson<string[]>(CLAVE_ORDENES_APROBADAS, []));
   const guardarAut = () => localStorage.setItem(CLAVE_AUTORIZACIONES, JSON.stringify(autorizaciones));
   let vista = (localStorage.getItem(CLAVE_VISTA) as Vista | null) ?? 'lista';
 
@@ -220,7 +228,7 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
   function itemsPorAprobar(): Item[] {
     const eliminadas = new Set(autorizaciones.filter((a) => a.estado === 'ejecutado').map((a) => a.orden));
     const ordenes: Item[] = ordenesEnRevision
-      .filter((o) => !eliminadas.has(o.orden))
+      .filter((o) => !eliminadas.has(o.orden) && !ordAprobadas.has(o.orden))
       .map((o) => ({
         tipo: 'orden',
         clave: o.orden,
@@ -315,10 +323,10 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
       return;
     }
     if (vista === 'kanban') {
-      caja.innerHTML = `<div class="flex h-full snap-x gap-3 overflow-x-auto">${visibles
+      caja.innerHTML = `<div class="flex h-full flex-col gap-3 escritorio:flex-row">${visibles
         .map((s) => {
           const xs = de(s);
-          return `<section class="flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-line bg-panel escritorio:w-auto escritorio:min-w-0 escritorio:flex-1">${cabeza(s.titulo, s.icono, xs.length, s.cabeza, s.insignia)}
+          return `<section class="flex shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel escritorio:w-auto escritorio:min-w-0 escritorio:flex-1">${cabeza(s.titulo, s.icono, xs.length, s.cabeza, s.insignia)}
             ${xs.length ? `<ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5">${xs.map((i) => tarjetaItem(i, s.punto)).join('')}</ul>` : vacio(s.vacio)}</section>`;
         })
         .join('')}</div>`;
@@ -396,10 +404,10 @@ const contenido = 'min-h-[28rem] escritorio:min-h-0 escritorio:flex-1';
         { estado: 'ejecutado', cabeza: 'text-ok-fg', insignia: 'bg-ok/15' },
         { estado: 'rechazado', cabeza: 'text-danger', insignia: 'bg-danger/15' },
       ];
-      caja.innerHTML = `<div class="flex h-full snap-x gap-3 overflow-x-auto">${cols
+      caja.innerHTML = `<div class="flex h-full flex-col gap-3 escritorio:flex-row">${cols
         .map((c) => {
           const xs = l.filter((a) => a.estado === c.estado);
-          return `<section class="flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-line bg-panel escritorio:w-auto escritorio:min-w-0 escritorio:flex-1">
+          return `<section class="flex shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel escritorio:w-auto escritorio:min-w-0 escritorio:flex-1">
             <h2 class="m-0 flex shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] font-semibold ${c.cabeza}">${estadosAutorizacion[c.estado].columna}<span class="rounded-full ${c.insignia} px-1.5 text-[0.6875rem] tabular-nums">${xs.length}</span></h2>
             ${xs.length ? `<ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5">${xs.map(tarjetaAut).join('')}</ul>` : vacio('Nada aquí.')}</section>`;
         })

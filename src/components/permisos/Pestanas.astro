@@ -16,6 +16,9 @@ const activa = pestanasPermisos.find((p) => p.slug === actual) ?? pestanasPermis
 </EncabezadoPestanas>
 
 <script>
+  // El ejecutivo consulta; editar es de aprobación y admins (lo que se oculta lleva data-solo-edicion)
+  import { q } from '../../lib/ui';
+  import { soloConsulta } from '../../lib/directorio';
   // Cuántas invitaciones siguen pendientes, junto al nombre de la pestaña (como en NORIA)
   // y cuántas entradas tiene la auditoría
   import { leerInvitados, leerAuditoria } from '../../lib/permisosDatos';
@@ -29,6 +32,7 @@ const activa = pestanasPermisos.find((p) => p.slug === actual) ?? pestanasPermis
   const auditoria = () => marca('/permisos/auditoria', leerAuditoria().length, 'bg-violet-bg text-violet-fg');
   invitados();
   auditoria();
+  soloConsulta(q('main'), q('[data-descripcion]'));
   document.addEventListener('flujo:invitados', invitados);
   document.addEventListener('flujo:auditoria-permisos', auditoria);
 </script>

@@ -1,4 +1,5 @@
 /** Usuarios, invitaciones y departamentos de Permisos, guardados en este navegador (mientras no hay servidor). */
+import { nombreActual } from './sesion';
 import { usuariosEjemplo, invitadosEjemplo, departamentos, permisosDepartamento, nivelesDepartamento, type Usuario, type Invitacion, type Mapa } from '../data/permisos';
 import { normalizar } from './directorio';
 import { auditoriaPermisos, type EntradaAuditoria, type Categoria } from '../data/auditoriaPermisos';
@@ -61,7 +62,7 @@ export function registrar(categoria: Categoria, accion: string, objetivo: string
   const d = new Date();
   const dos = (n: number) => String(n).padStart(2, '0');
   const fecha = `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
-  l.unshift({ id: `r${Date.now()}${l.length}`, fecha, categoria, accion, objetivo, detalle, por: 'Valentina Ortega' });
+  l.unshift({ id: `r${Date.now()}${l.length}`, fecha, categoria, accion, objetivo, detalle, por: nombreActual() });
   localStorage.setItem(AUDITORIA, JSON.stringify(l));
   document.dispatchEvent(new CustomEvent('flujo:auditoria-permisos'));
 }

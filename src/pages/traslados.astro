@@ -13,11 +13,11 @@ import { empresas, cuentasOrigen } from '../data/orden';
 
 /** Nodos del diagrama. Posiciones en px dentro de un lienzo de 750 × 440. */
 const nodos: { id: string; title: string; icon: IconName; pos: string; selectable: boolean }[] = [
-  { id: 'ingreso', title: 'Ingreso', icon: 'waves', pos: 'left-[11.25rem] top-[1.25rem]', selectable: false },
-  { id: 'receptora', title: 'Empresa receptora', icon: 'list', pos: 'left-[11.25rem] top-[8.125rem]', selectable: true },
-  { id: 'intermediaria', title: 'Empresa intermediaria', icon: 'arrows', pos: 'left-[11.25rem] top-[15rem]', selectable: true },
-  { id: 'pagadora', title: 'Empresa pagadora', icon: 'columns', pos: 'left-[11.25rem] top-[21.875rem]', selectable: true },
-  { id: 'dispersiones', title: 'Dispersiones', icon: 'club', pos: 'left-[31.25rem] top-[1.25rem]', selectable: false },
+  { id: 'ingreso', title: 'Ingreso', icon: 'waves', pos: 'left-0 sm:left-[11.25rem] top-[1.25rem]', selectable: false },
+  { id: 'receptora', title: 'Empresa receptora', icon: 'list', pos: 'left-0 sm:left-[11.25rem] top-[8.125rem]', selectable: true },
+  { id: 'intermediaria', title: 'Empresa intermediaria', icon: 'arrows', pos: 'left-0 sm:left-[11.25rem] top-[15rem]', selectable: true },
+  { id: 'pagadora', title: 'Empresa pagadora', icon: 'columns', pos: 'left-0 sm:left-[11.25rem] top-[21.875rem]', selectable: true },
+  { id: 'dispersiones', title: 'Dispersiones', icon: 'club', pos: 'left-0 top-[28.75rem] sm:left-[31.25rem] sm:top-[1.25rem]', selectable: false },
 ];
 
 const leyenda = [
@@ -50,12 +50,13 @@ const badge =
           </div>
         </div>
 
-        <!-- El lienzo mide 750 × 440 y se escala para caber en el espacio disponible -->
-        <div data-fit class="overflow-x-auto bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] p-4 sm:p-6">
-          <div data-fit-box class="relative mx-auto h-110 w-187.5">
-          <div data-canvas class="absolute top-0 left-0 h-110 w-187.5 origin-top-left">
+        <!-- El lienzo mide 750 × 440 y se escala para caber en el espacio disponible.
+             En celular es una sola columna: Dispersiones queda abajo de la pagadora y la leyenda al final. -->
+        <div data-fit class="overflow-x-auto max-sm:overflow-x-clip bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] p-4 sm:p-6">
+          <div data-fit-box class="relative mx-auto h-160 w-62.5 sm:h-110 sm:w-187.5">
+          <div data-canvas class="absolute top-0 left-0 h-160 w-62.5 origin-top-left sm:h-110 sm:w-187.5">
             <!-- Conectores -->
-            <svg class="absolute inset-0 size-full" viewBox="0 0 750 440" fill="none" aria-hidden="true">
+            <svg class="absolute top-0 -left-45 h-110 w-187.5 overflow-visible sm:left-0" viewBox="0 0 750 440" fill="none" aria-hidden="true">
               <defs>
                 <marker id="m-on" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
                 <marker id="m-off" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#4a5670" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
@@ -65,11 +66,12 @@ const badge =
               <path data-edge="intermediaria" d="M305 196 V234" stroke-width="2.5" />
               <path data-edge="pagadora" d="M305 306 V344" stroke-width="2.5" />
               <!-- Hacia Dispersiones: azul en espera; verde y en movimiento cuando todo está listo -->
-              <path data-edge-disp d="M430 383 H605 Q625 383 625 363 V94" stroke="#6aa2ff" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#m-blue)" class="transition-[stroke] duration-500" />
+              <path data-edge-disp d="M430 383 H605 Q625 383 625 363 V94" stroke="#6aa2ff" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#m-blue)" class="transition-[stroke] duration-500 max-sm:hidden" />
+              <path data-edge-disp d="M305 416 V452" stroke="#6aa2ff" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#m-blue)" class="transition-[stroke] duration-500 sm:hidden" />
             </svg>
 
             <!-- Leyenda -->
-            <ul class="absolute top-5 left-0 m-0 flex w-32 list-none flex-col gap-3 rounded-xl border border-line bg-card/90 px-3.5 py-3.5 text-xs" aria-label="Leyenda de estados">
+            <ul class="absolute top-[34.5rem] left-0 m-0 grid w-full list-none grid-cols-2 gap-x-3 gap-y-2 sm:top-5 sm:flex sm:w-32 sm:flex-col sm:gap-3 rounded-xl border border-line bg-card/90 px-3.5 py-3.5 text-xs" aria-label="Leyenda de estados">
               {
                 leyenda.map((l) => (
                   <li class="group flex items-center gap-2.5" data-status={l.status}>
@@ -134,13 +136,13 @@ const badge =
             <TextField label="Comisión de paso" name="comisionPct" inputmode="decimal" suffix="%" value="0.43" required />
           </div>
           <div class="grid grid-cols-2 divide-x divide-line-strong rounded-xl border border-info-line bg-info-bg py-3">
-            <div class="px-4 text-center">
+            <div class="px-2 text-center">
               <p class="m-0 text-xs text-fg-2">Comisión de paso</p>
-              <p data-calc-comision class="m-0 text-lg font-bold text-violet-claro tabular-nums">$0.00</p>
+              <p data-calc-comision class="m-0 text-base whitespace-nowrap font-bold text-violet-claro tabular-nums">$0.00</p>
             </div>
-            <div class="px-4 text-center">
+            <div class="px-2 text-center">
               <p class="m-0 text-xs text-ok-fg">Saldo neto</p>
-              <p data-calc-saldo class="m-0 text-lg font-bold text-ok-fg tabular-nums">$0.00</p>
+              <p data-calc-saldo class="m-0 text-base whitespace-nowrap font-bold text-ok-fg tabular-nums">$0.00</p>
             </div>
           </div>
           <SelectField label="Cuenta bancaria" name="cuenta" options={cuentasOrigen} placeholder="Seleccionar cuenta…" required />
@@ -214,11 +216,12 @@ const badge =
     // Cuando todo está listo, la línea punteada se pone verde y "fluye" hacia Dispersiones.
     const todoListo = ORDEN_NODOS.every(listo);
     setNode('dispersiones', todoListo ? 'next' : 'pending', todoListo ? 'Listo para configurar' : 'Por configurar');
-    const lineaDisp = q('[data-edge-disp]');
+    for (const lineaDisp of qa('[data-edge-disp]')) {
     lineaDisp.setAttribute('stroke', todoListo ? '#4ade80' : '#6aa2ff');
     lineaDisp.setAttribute('stroke-width', todoListo ? '2.5' : '2');
     lineaDisp.setAttribute('marker-end', `url(#${todoListo ? 'm-on' : 'm-blue'})`);
     lineaDisp.classList.toggle('animate-marcha', todoListo);
+    }
 
     // Conector verde si el nodo de arriba ya está listo.
     const arriba: Record<NodoTraslado, boolean> = {
@@ -348,7 +351,7 @@ const badge =
   const sinDispersiones = ordenSinDispersiones(orden);
   if (sinDispersiones) {
     q('[data-node="dispersiones"]').hidden = true;
-    q('[data-edge-disp]').setAttribute('hidden', '');
+    for (const l of qa('[data-edge-disp]')) l.setAttribute('hidden', '');
     const boton = q('[data-continue]');
     const texto = [...boton.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
     if (texto) {

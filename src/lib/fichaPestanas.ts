@@ -25,8 +25,9 @@ export interface DatosFicha {
     filas: { nombre: string; detalle?: string | undefined; valor?: string | undefined }[];
     /** [ajuste, valor, qué significa (opcional, va en una burbuja de ayuda)] */
     ajustes?: [string, string, string?][] | undefined;
-    /** Las filas se ven como esquema de flujo desde el registro (origen); sinPorcentaje: sin la pastilla de % */
-    esquema?: { origen: string; sinPorcentaje?: boolean } | undefined;
+    /** Las filas se ven como esquema de flujo desde el registro (origen); sinPorcentaje: sin la pastilla de %;
+     *  sinValor: qué dice la pastilla cuando falta el dato (por omisión "Sin %") */
+    esquema?: { origen: string; sinPorcentaje?: boolean; sinValor?: string } | undefined;
     /** Un segundo esquema debajo (comisionista: empresas que maneja, con su %) */
     segundo?: { titulo: string; nota?: string; origen: string; filas: { nombre: string; valor?: string | undefined }[]; vacio: string } | undefined;
   };
@@ -153,7 +154,7 @@ export function pintarPestanasFicha(d: DatosFicha) {
           etiqueta: com.titulo,
           extra: com.esquema!.sinPorcentaje ? undefined : (d) => {
             const v = com.filas.find((f) => f.nombre === d.nombre)?.valor;
-            return `<span class="mr-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${v ? 'bg-brand/15 text-brand-soft' : 'bg-warn/10 text-warn-fg'}">${v ? esc(v) : 'Sin %'}</span>`;
+            return `<span class="mr-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${v ? 'bg-brand/15 text-brand-soft' : 'bg-warn/10 text-warn-fg'}">${esc(v ?? com.esquema!.sinValor ?? 'Sin %')}</span>`;
           },
         },
       )

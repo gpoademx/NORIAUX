@@ -33,12 +33,13 @@ const { titulo, descripcion, etiqueta, pestanas, actual } = Astro.props;
   <div class:list={[ancho, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2']}>
     <div class="min-w-0">
       <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">{titulo}</h1>
-      {descripcion && <p class="m-0 text-xs text-muted">{descripcion}</p>}
+      {descripcion && <p data-descripcion class="m-0 text-xs text-muted">{descripcion}</p>}
     </div>
     <div class="flex flex-wrap items-center gap-2"><slot /></div>
   </div>
   <nav aria-label={etiqueta} data-pestanas class:list={[ancho, 'mt-2 border-b border-line-soft']}>
-    <!-- Si no caben (data-compacta, lo pone el script), las pestañas que no están abiertas muestran solo su ícono;
+    <!-- Si no caben, primero se quitan los íconos (data-justa, lo pone el script) para que se lean todos los nombres; si no
+         basta, las que no están abiertas muestran solo su ícono (data-compacta);
          si aun así no caben (celular), bajan a otro renglón (data-envuelta) -->
     <ul class="group/tabs -mb-px flex list-none gap-1 overflow-x-auto p-0 data-[envuelta]:flex-wrap">
       {
@@ -65,12 +66,12 @@ const { titulo, descripcion, etiqueta, pestanas, actual } = Astro.props;
               aria-current={p.href === actual ? 'page' : undefined}
               title={p.label}
               class:list={[
-                'group/p relative isolate flex min-h-11 items-center gap-2 rounded-t-lg border-b-2 border-current/0 bg-current/[0.07] px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition hover:bg-current/[0.12] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-ring aria-[current=page]:bg-transparent md:justify-center',
+                'group/p relative isolate flex min-h-11 items-center gap-2 group-data-[justa]/tabs:px-2 rounded-t-lg border-b-2 border-current/0 bg-current/[0.07] px-3 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition hover:bg-current/[0.12] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-ring aria-[current=page]:bg-transparent md:justify-center',
                 p.texto,
               ]}
             >
               {p.href === actual && <span aria-hidden="true" class="pestana-activa pointer-events-none absolute inset-0 -bottom-0.5 -z-10 rounded-t-lg border-b-2 border-current [view-transition-name:pestana-activa]" />}
-              <span class="grid size-6 place-items-center rounded-md opacity-80 transition group-hover/p:opacity-100 group-aria-[current=page]/p:opacity-100">
+              <span class="grid size-6 place-items-center rounded-md group-data-[justa]/tabs:hidden opacity-80 transition group-hover/p:opacity-100 group-aria-[current=page]/p:opacity-100">
                 <Icon name={p.icono} size={15} />
               </span>
               <span class:list={['text-muted transition group-hover/p:text-fg group-aria-[current=page]/p:font-semibold group-aria-[current=page]/p:text-fg', p.href !== actual && 'group-data-[compacta]/tabs:sr-only']}>{p.label}</span>
@@ -91,14 +92,26 @@ const { titulo, descripcion, etiqueta, pestanas, actual } = Astro.props;
     const ajustar = () => {
       if (barra.clientWidth === ancho) return;
       ancho = barra.clientWidth;
+      barra.removeAttribute('data-justa');
       barra.removeAttribute('data-compacta');
       barra.removeAttribute('data-envuelta');
       const noCabe = () => barra.scrollWidth > barra.clientWidth + 1;
-      barra.toggleAttribute('data-compacta', noCabe());
+      barra.toggleAttribute('data-justa', noCabe());
+      if (noCabe()) {
+        barra.removeAttribute('data-justa');
+        barra.toggleAttribute('data-compacta', true);
+      }
       barra.toggleAttribute('data-envuelta', noCabe());
       const activa = barra.querySelector<HTMLElement>('[aria-current="page"]');
       if (activa && barra.scrollWidth > barra.clientWidth) barra.scrollLeft = activa.offsetLeft - (barra.clientWidth - activa.offsetWidth) / 2;
     };
     new ResizeObserver(ajustar).observe(barra);
+    // También cambia lo que miden: los conteos que se agregan después y la letra al terminar de cargar
+    const otraVez = () => {
+      ancho = -1;
+      ajustar();
+    };
+    new MutationObserver(otraVez).observe(barra, { childList: true, subtree: true, characterData: true });
+    document.fonts.ready.then(otraVez);
   }
 </script>

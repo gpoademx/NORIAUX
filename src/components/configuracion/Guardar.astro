@@ -1,0 +1,16 @@
+---
+/** Botón "Guardar" de una tarjeta de Configuración con su línea de estado; se activa cuando algo cambia (lib/formConfig). */
+import Icon from '../Icon.astro';
+import { guardar, pie } from './estilos';
+
+interface Props {
+  /** Junto al campo, sin la línea que lo separa */
+  enLinea?: boolean;
+}
+const { enLinea = false } = Astro.props;
+---
+
+<div data-solo-edicion class={enLinea ? 'flex items-center gap-3' : pie}>
+  <button type="submit" class:list={guardar}><Icon name="save" size={15} />Guardar</button>
+  <span data-estado class="text-xs text-muted"></span>
+</div>

@@ -27,10 +27,10 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
   <AppShell>
     <Pestanas actual="mantenimiento" />
 
-    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
-      <div class:list={[ancho, 'grid gap-3 escritorio:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]']}>
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0 escritorio:max-lg:overflow-y-auto">
+      <div class:list={[ancho, 'grid items-start gap-3 lg:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]']}>
         <!-- Reparar -->
-        <section data-herramienta="reparar" aria-labelledby="r-titulo" class:list={[tarjeta, 'flex min-w-0 flex-col gap-4 border-warn/40 p-5 escritorio:min-h-0']}>
+        <section data-herramienta="reparar" aria-labelledby="r-titulo" class:list={[tarjeta, 'flex min-w-0 flex-col gap-4 border-warn/40 p-5 lg:max-h-full lg:min-h-0']}>
           <div class="flex items-start gap-3">
             <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-warn/10 text-warn-fg"><Icon name="gear" size={18} /></span>
             <div class="min-w-0 flex-1">
@@ -48,7 +48,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
             </p>
           </div>
           <div data-acciones class="flex flex-wrap items-center gap-3">
-            <button type="button" data-ejecutar class:list={[boton, 'border-warn/50 bg-warn/10 text-warn-fg hover:bg-warn/20']}><Icon name="gear" size={15} /><span data-txt>Ejecutar reparación</span></button>
+            <button type="button" data-ejecutar data-solo-edicion class:list={[boton, 'border-warn/50 bg-warn/10 text-warn-fg hover:bg-warn/20']}><Icon name="gear" size={15} /><span data-txt>Ejecutar reparación</span></button>
             <span data-ultima class="text-xs text-muted"></span>
           </div>
           <!-- Como en NORIA: la confirmación aparece en la misma tarjeta -->
@@ -65,7 +65,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
         </section>
 
         <!-- Reconciliación -->
-        <section data-herramienta="reconciliar" aria-labelledby="c-titulo" class:list={[tarjeta, 'flex min-w-0 flex-col gap-4 p-5 escritorio:min-h-0']}>
+        <section data-herramienta="reconciliar" aria-labelledby="c-titulo" class:list={[tarjeta, 'flex min-w-0 flex-col gap-4 p-5 lg:max-h-full lg:min-h-0']}>
           <div class="flex items-start gap-3">
             <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky-fg"><Icon name="info" size={18} /></span>
             <div class="min-w-0 flex-1">
@@ -82,7 +82,7 @@ const boton = 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bord
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <button type="button" data-ejecutar class:list={[boton, 'border-line-strong bg-chip text-fg hover:bg-tinte/[0.08]']}><Icon name="info" size={15} /><span data-txt>Ejecutar reconciliación</span></button>
+            <button type="button" data-ejecutar data-solo-edicion class:list={[boton, 'border-line-strong bg-chip text-fg hover:bg-tinte/[0.08]']}><Icon name="info" size={15} /><span data-txt>Ejecutar reconciliación</span></button>
             <span data-ultima class="text-xs text-muted"></span>
           </div>
           <div data-resultado hidden class="flex min-h-0 flex-col gap-2 overflow-y-auto border-t border-line-soft pt-4"></div>

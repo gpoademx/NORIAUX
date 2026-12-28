@@ -2,7 +2,7 @@
 /**
  * Reportes · Entidades (en NORIA: Reportes → pestaña "Entidades").
  * Igual que NORIA: el directorio de entidades con su folio y tipo; búsqueda por folio, nombre o RFC;
- * filtro de tipo y de estatus (por omisión, sólo activas); conteo; tabla Folio (copiable, ordenable),
+ * filtro de tipo y de estatus (por omisión, solo activas); conteo; tabla Folio (copiable, ordenable),
  * Nombre, Tipo, RFC, Grupo y Estatus; "Exportar CSV".
  * Cambia la forma: tipo y estatus como segmentos con su conteo, y todas las columnas se pueden ordenar.
  */
@@ -50,7 +50,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
           <fieldset class="m-0 flex border-0 p-0">
             <legend class="sr-only">Estatus</legend>
             <span class={grupoSegmentos}>
-              <label class={segmento}><input type="radio" name="estatus" value="activas" checked class="sr-only" />Sólo activas</label>
+              <label class={segmento}><input type="radio" name="estatus" value="activas" checked class="sr-only" />Solo activas</label>
               <label class={segmento}><input type="radio" name="estatus" value="inactivas" class="sr-only" />Inactivas</label>
               <label class={segmento}><input type="radio" name="estatus" value="" class="sr-only" />Todas</label>
             </span>
@@ -200,7 +200,7 @@ const plural: Record<string, string> = { Cliente: 'Clientes', Empresa: 'Empresas
       ['Folio', 'Nombre', 'Tipo', 'RFC', 'Grupo', 'Estatus'],
       lista.map((e) => [e.folio, e.nombre, e.tipo, e.rfc, e.grupo ?? '', e.unificadaEn ? `Unificada en ${e.unificadaEn}` : e.activo ? 'Activa' : 'Inactiva']),
     );
-    avisar(`Se descargaron ${lista.length} entidades.`);
+    avisar(lista.length === 1 ? 'Se descargó 1 entidad.' : `Se descargaron ${lista.length} entidades.`);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {

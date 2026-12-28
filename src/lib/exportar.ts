@@ -39,4 +39,6 @@ ${h.filas.map((f) => `<Row>${f.map((v) => celda(v)).join('')}</Row>`).join('\n')
   bajar(xml, 'application/vnd.ms-excel', archivo);
 }
 
-export const hoy = () => new Date().toISOString().slice(0, 10);
+/** AAAA-MM-DD en la hora de aquí (toISOString da la de Londres: de noche ya marca el día siguiente) */
+export const fechaISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const hoy = () => fechaISO();

@@ -53,6 +53,8 @@ export interface Contraparte {
   /** En NORIA algunos sindicatos y comisionistas no tienen RFC */
   rfc?: string | undefined;
   activo: boolean;
+  /** Cuándo se dio de alta (AAAA-MM-DD); la pone directorioDatos al guardar */
+  alta?: string | undefined;
   /** Empresas */
   grupo?: string;
   tipoEmpresa?: TipoEmpresa;
@@ -74,7 +76,7 @@ export interface Contraparte {
   representanteLegal?: string;
   regimen?: string;
   giro?: string;
-  /** A qué intermediarias puede trasladar: sin valor = cualquiera del grupo; lista = sólo esas (códigos) */
+  /** A qué intermediarias puede trasladar: sin valor = cualquiera del grupo; lista = solo esas (códigos) */
   trasladosA?: string[] | undefined;
   /** Comisionistas de la empresa y su porcentaje */
   comisionistasEmpresa?: { codigo: string; comision?: number | undefined }[] | undefined;
@@ -108,7 +110,7 @@ export interface CargosProveedor {
 export interface Grupo {
   nombre: string;
   descripcion?: string | undefined;
-  /** Comisión del grupo en %; null = meta-grupo ("Variable": cada empresa cobra la tasa de su grupo) */
+  /** Comisión del grupo en %; null = meta-grupo ("Variable": cada grupo miembro tiene su tasa) */
   comision: number | null;
   activo: boolean;
   /** Logo para el encabezado de los imprimibles (PNG o JPG, reducido a 256 px) */
@@ -117,6 +119,8 @@ export interface Grupo {
   hoja?: string | undefined;
   /** Meta-grupo: los grupos que agrupa */
   grupos?: string[] | undefined;
+  /** Meta-grupo: la tasa meta (%) de cada grupo miembro, por nombre; sin capturar cuenta como 0 */
+  tasas?: Record<string, number> | undefined;
   /** Sindicatos compatibles con el grupo (códigos). Se configuran solo en Editar grupo › Empresas */
   sindicatos?: string[] | undefined;
 }
@@ -240,7 +244,7 @@ export const gruposDirectorio: Grupo[] = [
   { nombre: 'Grupo Altamar', hoja: 'ALTAMAR', comision: 1.5, activo: true },
   { nombre: 'GRUPO MTY', hoja: 'MTY', comision: 1.5, activo: true, sindicatos: ['SIN-09001', 'SIN-00010', 'SIN-00030'] },
   { nombre: 'GRUPO DALIA', hoja: 'DALIA', comision: 1.5, activo: true },
-  { nombre: 'GRUPO DENALI', hoja: 'DENALI', grupos: ['GRUPO MTY', 'GRUPO DALIA'], comision: null, activo: true },
+  { nombre: 'GRUPO DENALI', hoja: 'DENALI', grupos: ['GRUPO MTY', 'GRUPO DALIA'], tasas: { 'GRUPO MTY': 1.5, 'GRUPO DALIA': 1.5 }, comision: null, activo: true },
   { nombre: 'GRUPO MAYAB', hoja: 'MAYAB', comision: 1.5, activo: true },
   { nombre: 'GRUPO PRADERA', hoja: 'PRADERA', comision: 0, activo: false },
   { nombre: 'GRUPO ALBORADA', hoja: 'ALBORADA', comision: 0, activo: false },

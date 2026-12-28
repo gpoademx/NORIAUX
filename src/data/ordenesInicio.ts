@@ -1,7 +1,7 @@
 /**
  * Órdenes del Inicio y del Historial de órdenes, sacadas de las mismas órdenes que Reportes
  * (así coinciden en todas las pantallas).
- * Regla: el ejecutivo sólo ve sus propias órdenes; aprobador y administrador ven las de todo el equipo.
+ * Regla: el ejecutivo solo ve sus propias órdenes; aprobador y administrador ven las de todo el equipo.
  */
 import { ordenesReporte, type OrdenReporte, type EstatusReporte } from './reportes';
 import type { Estado, OrdenResumen } from './inicio';

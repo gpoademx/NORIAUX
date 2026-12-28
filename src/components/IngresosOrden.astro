@@ -91,6 +91,7 @@ const th = 'px-3 py-3 text-left text-xs font-medium whitespace-nowrap text-fg-2'
 </div>
 
 <script>
+  import { fechaISO } from '../lib/exportar';
   import { q, toast, setText, salir, animar } from '../lib/ui';
   import { confirmar } from '../lib/confirmar';
   import { loadOrden, money, toNum, fechaCorta, type Ingreso } from '../lib/orden';
@@ -192,7 +193,7 @@ const th = 'px-3 py-3 text-left text-xs font-medium whitespace-nowrap text-fg-2'
   });
 
   q('[data-open-drawer]').addEventListener('click', () => {
-    if (!f('fecha').value) f('fecha').value = new Date().toISOString().slice(0, 10);
+    if (!f('fecha').value) f('fecha').value = fechaISO();
     drawer.showModal();
   });
   q('[data-close-drawer]').addEventListener('click', () => drawer.close());

@@ -18,6 +18,8 @@ export interface Sesion {
   email: string;
   /** Rol de la cuenta en Permisos (Ejecutivo, Aprobador, Administrador…) */
   puesto: string;
+  /** Cuándo entró (ISO); las sesiones anteriores a este dato no lo traen */
+  inicio?: string;
 }
 
 /** Rol con el que se ve la app según el rol de la cuenta */
@@ -33,7 +35,7 @@ export function leerSesion(): Sesion | null {
 }
 
 export function iniciarSesion(u: Usuario) {
-  const s: Sesion = { id: u.id, nombre: u.nombre, email: u.email, puesto: u.rol };
+  const s: Sesion = { id: u.id, nombre: u.nombre, email: u.email, puesto: u.rol, inicio: new Date().toISOString() };
   localStorage.setItem(CLAVE_SESION, JSON.stringify(s));
   localStorage.setItem('flujo:rol', rolDeUsuario(u.rol));
 }
@@ -45,7 +47,6 @@ export function cerrarSesion() {
 
 /** Nombre de quien usa la app */
 export const nombreActual = () => leerSesion()?.nombre ?? POR_OMISION;
-export const primerNombre = () => nombreActual().split(' ')[0];
 /** "Valentina Ortega" → "VO" */
 export const iniciales = (nombre = nombreActual()) =>
   nombre

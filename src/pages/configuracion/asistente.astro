@@ -74,13 +74,13 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
               <p class="m-0 mt-1 text-xs leading-relaxed text-muted">Se guarda cifrada en el servidor y no se vuelve a mostrar.</p>
             </div>
           </div>
-          <label class="flex flex-col gap-1.5">
+          <label data-solo-edicion class="flex flex-col gap-1.5">
             <span class="text-[0.8125rem] font-medium text-fg-2">Llave nueva</span>
             <input name="llave" type="password" autocomplete="off" spellcheck="false" placeholder="Escribe una llave nueva para reemplazarla" class:list={[fieldClass, 'font-mono']} />
             <span class="text-xs text-muted">Déjala vacía para conservar la actual.</span>
             <p data-e="llave" hidden class={errorCampo}></p>
           </label>
-          <div class="flex flex-wrap gap-2">
+          <div data-solo-edicion class="flex flex-wrap gap-2">
             <button type="button" data-probar class:list={[accion, 'border-line-strong text-fg hover:bg-chip']}><Icon name="check" size={13} />Probar la llave actual</button>
             <button type="button" data-quitar class:list={[accion, 'border-danger/50 text-danger-fg hover:bg-danger/10']}><Icon name="trash" size={13} />Quitar la llave guardada</button>
           </div>
@@ -88,8 +88,8 @@ const accion = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg b
         </section>
 
         <div class="flex flex-wrap items-center gap-3 lg:col-span-2">
-          <button type="submit" class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="save" size={15} />Guardar</button>
-          <span data-estado class="text-xs text-muted"></span>
+          <button type="submit" data-solo-edicion class:list={[botonPrimario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="save" size={15} />Guardar</button>
+          <span data-estado data-solo-edicion class="text-xs text-muted"></span>
           <span data-modificado class="ml-auto text-xs text-muted"></span>
         </div>
       </form>

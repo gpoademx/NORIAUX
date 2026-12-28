@@ -35,13 +35,13 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
         <!-- Usuarios -->
         <section aria-label="Usuarios" class:list={[tarjeta, 'flex flex-col overflow-hidden escritorio:min-h-0 max-lg:max-h-80']}>
           <div class="flex shrink-0 flex-col gap-2 border-b border-line-soft p-3">
-            <button data-accion="principal" type="button" data-nuevo class:list={[botonPrimario, 'w-full']}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo usuario</button>
+            <button data-accion="principal" type="button" data-nuevo data-solo-edicion class:list={[botonPrimario, 'w-full']}><Icon name="plus" size={16} strokeWidth={2.2} />Nuevo usuario</button>
             <label class="relative">
               <span class="sr-only">Buscar usuario</span>
               <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
-              <input type="search" data-buscar-usuario autocomplete="off" placeholder="Nombre, correo o departamento" class={campoBusqueda} />
+              <input type="search" data-buscar-usuario autocomplete="off" placeholder="Buscar usuario" title="Por nombre, correo, departamento o rol" class={campoBusqueda} />
             </label>
-            <fieldset class="m-0 border-0 p-0">
+            <fieldset data-libre class="m-0 border-0 p-0">
               <legend class="sr-only">Mostrar</legend>
               <span class:list={[grupoSegmentos, 'flex w-full *:flex-1 *:justify-center']}>
                 <label class={segmento}><input type="radio" name="ver-usuarios" value="" checked class="sr-only" />Todos<span data-cu="todos" class={conteo}></span></label>
@@ -63,7 +63,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
                 <p data-u-email class="m-0 font-mono text-xs text-fg-2"></p>
                 <p data-u-depto class="m-0 mt-0.5 text-xs text-muted"></p>
               </div>
-              <div data-acciones class="flex flex-wrap gap-1.5">
+              <div data-acciones data-solo-edicion class="flex flex-wrap gap-1.5 max-sm:w-full">
                 <button type="button" data-editar class:list={[accion, 'border-line-strong text-fg hover:bg-chip']}><Icon name="pencil" size={13} />Editar</button>
                 <button type="button" data-contrasena class:list={[accion, 'border-brand/50 text-brand-soft hover:bg-brand/10']}><Icon name="key" size={13} />Cambiar contraseña</button>
                 <button type="button" data-activar class:list={[accion, 'border-warn/50 text-warn-fg hover:bg-warn/10']}><Icon name="bolt" size={13} /><span data-activar-txt>Desactivar</span></button>
@@ -71,14 +71,14 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
               </div>
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft pt-3">
-              <fieldset class="m-0 border-0 p-0">
+              <fieldset class="m-0 border-0 p-0 max-sm:w-full">
                 <legend class="sr-only">Origen de los permisos</legend>
-                <span class={grupoSegmentos}>
-                  <label class={segmento}><input type="radio" name="origen" value="hereda" class="sr-only" /><Icon name="building" size={13} class="mr-1.5" />Hereda del departamento</label>
-                  <label class={segmento}><input type="radio" name="origen" value="propios" class="sr-only" /><Icon name="sliders" size={13} class="mr-1.5" />Permisos personalizados</label>
+                <span class:list={[grupoSegmentos, 'max-sm:flex max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center']}>
+                  <label class={segmento}><input type="radio" name="origen" value="hereda" class="sr-only" /><Icon name="building" size={13} class="mr-1.5" />Hereda<span class="max-sm:sr-only">&nbsp;del departamento</span></label>
+                  <label class={segmento}><input type="radio" name="origen" value="propios" class="sr-only" /><Icon name="sliders" size={13} class="mr-1.5" /><span class="max-sm:hidden">Permisos personalizados</span><span class="sm:hidden">Personalizados</span></label>
                 </span>
               </fieldset>
-              <p data-u-origen class="m-0 min-w-0 flex-1 text-xs text-sky-fg"></p>
+              <p data-u-origen class="m-0 min-w-0 flex-1 max-sm:basis-full text-xs text-sky-fg"></p>
             </div>
           </div>
 
@@ -90,7 +90,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
                 <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
                 <input type="search" data-buscar-modulo autocomplete="off" placeholder="Buscar módulo" class={campoBusqueda} />
               </label>
-              <fieldset class="m-0 border-0 p-0">
+              <fieldset data-libre class="m-0 border-0 p-0">
                 <legend class="sr-only">Módulos</legend>
                 <span class={grupoSegmentos}>
                   <label class={segmento}><input type="radio" name="ver-modulos" value="" checked class="sr-only" />Todos<span data-cm="todos" class={conteo}></span></label>
@@ -215,8 +215,8 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
     q('[data-activar-txt]').textContent = u.activo ? 'Desactivar' : 'Activar';
     q<HTMLInputElement>(`input[name="origen"][value="${u.personalizados ? 'propios' : 'hereda'}"]`).checked = true;
     q('[data-u-origen]').innerHTML = u.personalizados
-      ? `<span class="text-violet-fg">Tiene permisos propios: lo que marques aquí solo aplica a ${esc(u.nombre.split(' ')[0])}.</span>`
-      : `Este usuario hereda los permisos del departamento <strong class="font-semibold">${u.departamento}${deptos.find((d) => d.nombre === u.departamento)?.niveles ? ` · ${esc(u.rol)}` : ''}</strong>. Cambia a “Permisos personalizados” para asignar accesos individuales.`;
+      ? `<span class="text-violet-fg">Tiene permisos propios${puedeAdministrar() ? `: lo que marques aquí solo aplica a ${esc(u.nombre.split(' ')[0])}` : ', distintos a los de su departamento'}.</span>`
+      : `Este usuario hereda los permisos del departamento <strong class="font-semibold">${u.departamento}${deptos.find((d) => d.nombre === u.departamento)?.niveles ? ` · ${esc(u.rol)}` : ''}</strong>.${puedeAdministrar() ? ' Cambia a “Permisos personalizados” para asignar accesos individuales.' : ''}`;
   }
 
   // ---------- Matriz ----------
@@ -225,7 +225,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
   function renderModulos() {
     const u = actual();
     if (!u) return;
-    const editable = !!u.personalizados;
+    const editable = !!u.personalizados && puedeAdministrar();
     const t = buscarM.value.trim();
     const base = modulos.filter((m) => !t || coincide(t, [m.nombre, m.seccion]));
     q('[data-cm="todos"]').textContent = String(base.length);
@@ -233,7 +233,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
     q('[data-cm="sin"]').textContent = String(base.filter((m) => !activosDe(m).length).length);
     const ver = valor('ver-modulos');
     const l = base.filter((m) => (ver === 'con' ? activosDe(m).length : ver === 'sin' ? !activosDe(m).length : true));
-    const html = filasPermisos(l, efectivos(u, deptos), { editable, motivo: 'Heredado del departamento' });
+    const html = filasPermisos(l, efectivos(u, deptos), { editable, motivo: u.personalizados ? 'Solo consulta' : 'Heredado del departamento' });
     q('[data-modulos]').innerHTML = html;
     const vacio = q('[data-sin-modulos]');
     vacio.hidden = l.length > 0;
@@ -348,6 +348,7 @@ const enc = 'sticky top-0 z-20 bg-panel-hi px-3 py-2 text-xs font-medium whitesp
     renderUsuario();
     renderModulos();
   }
+  document.addEventListener('flujo:rol', renderTodo);
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !(e.target as HTMLElement).closest('input,select,textarea,dialog')) {
       e.preventDefault();

@@ -22,7 +22,9 @@ const item =
   aria-label="Más opciones de la orden"
   class="m-0 mt-2 w-60 rounded-xl border border-line bg-panel p-1.5 text-fg shadow-2xl shadow-black/60 [position-anchor:--mas-opciones] [position-area:bottom_span-left]"
 >
-  <button type="button" role="menuitem" class={item}><Icon name="dollar" size={15} strokeWidth={1.8} class="text-muted" />Solicitar financiamiento</button>
-  <button type="button" role="menuitem" class={item}><Icon name="arrows" size={15} strokeWidth={1.8} class="text-muted" />Cambio de grupo</button>
+  <!-- Vive en Tesorería, que está bloqueada por el momento (igual que en el menú) -->
+  <span role="menuitem" aria-disabled="true" title="Tesorería está bloqueada por el momento" class="flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-muted opacity-60"><Icon name="dollar" size={15} strokeWidth={1.8} />Solicitar financiamiento<Icon name="lock" size={13} class="ml-auto" /></span>
+  <!-- El grupo se elige en el paso 1 · Origen: abre esa sección -->
+  <a href="/orden?seccion=origen" role="menuitem" class:list={[item, 'no-underline']}><Icon name="arrows" size={15} strokeWidth={1.8} class="text-muted" />Cambio de grupo</a>
   <button type="button" role="menuitem" onclick="window.print()" class={item}><Icon name="printer" size={15} strokeWidth={1.8} class="text-muted" />Imprimir</button>
 </div>

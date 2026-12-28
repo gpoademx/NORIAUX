@@ -1,0 +1,150 @@
+---
+/**
+ * Seguridad (en NORIA: menú personal → "Seguridad").
+ * Igual que NORIA: cambiar contraseña (actual, nueva de mínimo 8 caracteres y confirmar) y sesiones activas, con la
+ * actual marcada y un botón para actualizar la lista.
+ * Mientras no hay servidor la contraseña nueva no se guarda en ningún lado (igual que en Permisos): se entra con la de
+ * demostración. El navegador y la hora de inicio son reales; la IP es de ejemplo.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, botonPrimario, errorCampo } from '../../components/directorio/estilos';
+
+const campos = [
+  { n: 'actual', t: 'Contraseña actual', p: 'Ingresa tu contraseña actual', a: 'current-password', c: 'sm:col-span-2' },
+  { n: 'nueva', t: 'Nueva contraseña', p: 'Mínimo 8 caracteres', a: 'new-password', c: '' },
+  { n: 'confirma', t: 'Confirmar contraseña', p: 'Repite la nueva contraseña', a: 'new-password', c: '' },
+] as const;
+const titulo = 'm-0 flex items-center gap-2 text-[0.9375rem] font-semibold text-fg';
+---
+
+<Layout title="Seguridad · NORIA" description="Contraseña y sesiones de tu cuenta.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class="mx-auto flex w-full max-w-[60rem] items-center gap-3">
+        <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-soft"><Icon name="shield" size={18} /></span>
+        <div class="min-w-0">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Seguridad</h1>
+          <p class="m-0 text-xs text-muted">Administra la seguridad de tu cuenta.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="relative flex-1 px-4 pt-3 pb-4 sm:px-6">
+      <div class="mx-auto flex w-full max-w-[60rem] flex-col gap-3">
+        <form data-form novalidate class:list={[tarjeta, 'flex flex-col gap-4 p-5']}>
+          <h2 class={titulo}><Icon name="key" size={17} class="text-brand-soft" />Cambiar contraseña</h2>
+          <input type="text" name="usuario" autocomplete="username" hidden />
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            {
+              campos.map((c) => (
+                <div class:list={[labelClass, c.c]}>
+                  <label for={`s-${c.n}`}>{c.t}</label>
+                  <span class="relative">
+                    <input id={`s-${c.n}`} name={c.n} type="password" autocomplete={c.a} placeholder={c.p} aria-describedby={`e-${c.n}`} class:list={[fieldClass, 'pr-11']} />
+                    <button type="button" data-ver aria-label={`Mostrar ${c.t.toLowerCase()}`} aria-pressed="false" class="group/ver absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-r-lg text-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+                      <Icon name="eye" size={18} class="group-aria-pressed/ver:hidden" /><Icon name="eye-off" size={18} class="hidden group-aria-pressed/ver:block" />
+                    </button>
+                  </span>
+                  <p id={`e-${c.n}`} data-e={c.n} role="alert" hidden class={errorCampo} />
+                </div>
+              ))
+            }
+          </div>
+          <button type="submit" disabled class:list={[botonPrimario, 'self-end max-sm:w-full']}><Icon name="save" size={16} />Actualizar contraseña</button>
+        </form>
+
+        <section aria-labelledby="s-sesiones" class:list={[tarjeta, 'flex flex-col gap-3 p-5']}>
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="s-sesiones" class={titulo}><Icon name="clock" size={17} class="text-brand-soft" />Sesiones activas</h2>
+            <button type="button" data-actualizar aria-label="Actualizar sesiones" title="Actualizar" class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><Icon name="repeat" size={16} /></button>
+          </div>
+          <ul class="m-0 list-none p-0">
+            <li class="flex items-start gap-3 rounded-lg border border-brand/40 bg-brand/10 px-4 py-3">
+              <Icon name="globe" size={18} class="mt-0.5 shrink-0 text-brand-soft" />
+              <div class="min-w-0">
+                <p class="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-fg"><span data-equipo></span><span class="rounded-full bg-brand/20 px-2 py-0.5 text-[0.6875rem] font-medium text-brand-soft">Sesión actual</span></p>
+                <p class="m-0 mt-1 text-xs text-muted">IP: 203.0.113.24</p>
+                <p data-tiempos class="m-0 text-xs text-muted"></p>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q } from '../../lib/ui';
+  import { avisar } from '../../lib/directorio';
+  import { CONTRASENA_DEMO, leerSesion } from '../../lib/sesion';
+
+  const form = q<HTMLFormElement>('[data-form]');
+  const nombres = ['actual', 'nueva', 'confirma'] as const;
+  const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const boton = q<HTMLButtonElement>('button[type=submit]', form);
+  campo('usuario').value = leerSesion()?.email ?? '';
+
+  const error = (n: string, texto = '') => {
+    const p = q(`[data-e="${n}"]`, form);
+    p.hidden = !texto;
+    p.textContent = texto;
+    campo(n).toggleAttribute('aria-invalid', !!texto);
+    return !texto;
+  };
+  const ocultar = (b: HTMLButtonElement, mostrar: boolean) => {
+    const input = b.parentElement!.querySelector('input')!;
+    input.type = mostrar ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(mostrar));
+    b.setAttribute('aria-label', b.getAttribute('aria-label')!.replace(/^\S+/, mostrar ? 'Ocultar' : 'Mostrar'));
+  };
+  const ojos = [...form.querySelectorAll<HTMLButtonElement>('[data-ver]')];
+  for (const b of ojos) b.addEventListener('click', () => ocultar(b, b.getAttribute('aria-pressed') !== 'true'));
+
+  form.addEventListener('input', (e) => {
+    const n = (e.target as HTMLInputElement).name;
+    error(n);
+    if (n === 'nueva') error('confirma');
+    boton.disabled = nombres.some((x) => !campo(x).value);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const [actual, nueva, confirma] = nombres.map((n) => campo(n).value);
+    const bien = [
+      error('actual', actual === CONTRASENA_DEMO ? '' : 'La contraseña actual no es correcta.'),
+      error('nueva', nueva.length < 8 ? 'Usa al menos 8 caracteres.' : nueva === actual ? 'Usa una distinta a la actual.' : ''),
+      error('confirma', confirma === nueva ? '' : 'Las contraseñas no coinciden.'),
+    ];
+    const mala = bien.indexOf(false);
+    if (mala >= 0) return campo(nombres[mala]).focus();
+    form.reset();
+    campo('usuario').value = leerSesion()?.email ?? '';
+    for (const b of ojos) ocultar(b, false);
+    boton.disabled = true;
+    avisar('Se actualizó tu contraseña.');
+  });
+
+  // ---------- Sesiones ----------
+  const ua = navigator.userAgent;
+  const sistema = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : 'Linux';
+  const navegador = /Edg/.test(ua) ? 'Edge' : /OPR/.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : 'Safari';
+  q('[data-equipo]').textContent = `${sistema} · ${navegador}`;
+  const hace = (iso: string) => {
+    const min = Math.floor((Date.now() - Date.parse(iso)) / 60000);
+    return min < 1 ? 'hace un momento' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.floor(min / 60)} h` : `hace ${Math.floor(min / 1440)} d`;
+  };
+  const pintar = () => {
+    const inicio = leerSesion()?.inicio;
+    q('[data-tiempos]').textContent = `Última actividad: ahora mismo${inicio ? ` · Inicio: ${hace(inicio).replaceAll(' ', '\u00a0')}` : ''}`;
+  };
+  q('[data-actualizar]').addEventListener('click', () => {
+    pintar();
+    avisar('Sesiones actualizadas.');
+  });
+  pintar();
+</script>

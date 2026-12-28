@@ -112,7 +112,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
         </ul>
 
         <!-- Movimiento mensual por grupo -->
-        <section aria-labelledby="graf-titulo" class:list={[tarjeta, 'flex shrink-0 flex-col gap-2 px-4 pt-3 pb-2']}>
+        <section data-grafica aria-labelledby="graf-titulo" class:list={[tarjeta, 'group/g flex shrink-0 flex-col gap-2 px-4 pt-3 pb-2']}>
           <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div class="min-w-0">
               <h2 id="graf-titulo" class="m-0 text-xs font-medium text-muted">Movimiento mensual por grupo</h2>
@@ -122,6 +122,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <div class="contents group-data-cerrada/g:hidden">
               <label class="flex items-center gap-1.5 text-[0.6875rem] text-muted">Indicador
                 <select data-g-indicador class={selChico}>{indicadores.map((k) => <option value={k.clave}>{k.nombre}</option>)}</select>
               </label>
@@ -131,8 +132,11 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
               <label class="flex items-center gap-1.5 text-[0.6875rem] text-muted">Mes
                 <select data-g-mes class={selChico}><option value="">Todos los meses</option>{meses.map((m, i) => <option value={String(i + 1).padStart(2, '0')}>{m}</option>)}</select>
               </label>
+              </div>
+              <button type="button" data-g-ver aria-expanded="true" aria-controls="graf-cuerpo" class={selChico}>Ocultar gráfica</button>
             </div>
           </div>
+          <div id="graf-cuerpo" class="flex flex-col gap-2 group-data-cerrada/g:hidden">
           <div class="flex flex-wrap items-center gap-x-1 gap-y-1">
             <ul data-g-leyenda aria-label="Grupos" class="m-0 flex list-none flex-wrap gap-1 p-0"></ul>
             <span data-g-pista class="text-[0.6875rem] text-muted">Clic en un grupo para aislarlo</span>
@@ -141,6 +145,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
           <div data-g-area class="relative h-36 shrink-0 bajo:h-28">
             <svg data-g-svg role="img" aria-labelledby="graf-titulo" class="absolute inset-0 size-full overflow-visible"></svg>
             <div data-g-tip role="tooltip" hidden class="pointer-events-none absolute z-20 min-w-44 rounded-lg border border-line-strong bg-panel-hi px-3 py-2 text-xs shadow-xl shadow-black/50"></div>
+          </div>
           </div>
         </section>
 
@@ -235,6 +240,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
 </Layout>
 
 <script>
+  import { descargarLibro, hoy } from '../../lib/exportar';
   import { q, qa } from '../../lib/ui';
   import { rutaOrden } from '../../lib/rutas';
   import { desglose, cuentaDe, cent } from '../../lib/resumenOrden';
@@ -422,7 +428,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
           <td class="px-3 py-2"><span class="flex flex-wrap gap-1">${o.estrategias.map(estrategiaChip).join('') || '<span class="text-muted">—</span>'}</span></td>
           <td class="px-3 py-2 text-right font-semibold whitespace-nowrap tabular-nums ${fuera ? 'text-muted line-through decoration-muted/60' : ''}">${dinero(o.total)}</td>
           <td class="hidden px-3 py-2 text-right whitespace-nowrap tabular-nums @[66rem]:table-cell ${fuera ? 'text-muted' : 'text-fg-2'}">${dinero(o.comGlobal)}</td>
-          <td class="px-2 py-2 text-muted"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="M9 6l6 6-6 6"/></svg></td>
+          <td class="no-apilar px-2 py-2 text-muted"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="M9 6l6 6-6 6"/></svg></td>
         </tr>`;
       })
       .join('');
@@ -573,6 +579,23 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
   });
   new ResizeObserver(() => dibujar(filtradas())).observe(area);
 
+  // Mostrar u ocultar la gráfica: en pantallas bajas empieza cerrada para que la tabla tenga espacio; se recuerda
+  const CLAVE_GRAFICA = 'flujo:reporte-ordenes:grafica';
+  const grafica = q('[data-grafica]');
+  const btnGrafica = q('[data-g-ver]');
+  function verGrafica(si: boolean) {
+    grafica.toggleAttribute('data-cerrada', !si);
+    btnGrafica.setAttribute('aria-expanded', String(si));
+    btnGrafica.textContent = si ? 'Ocultar gráfica' : 'Ver gráfica';
+  }
+  const guardada = localStorage.getItem(CLAVE_GRAFICA);
+  verGrafica(guardada ? guardada === 'si' : !matchMedia('(min-width: 48rem) and (max-height: 50rem)').matches);
+  btnGrafica.addEventListener('click', () => {
+    const si = grafica.hasAttribute('data-cerrada');
+    localStorage.setItem(CLAVE_GRAFICA, si ? 'si' : 'no');
+    verGrafica(si);
+  });
+
   // ---------- Todo junto ----------
   function render() {
     const lista = filtradas();
@@ -694,17 +717,9 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-left text-xs font-me
   q('[data-exportar]').addEventListener('click', () => {
     const lista = filtradas();
     const columnas = ['#', 'Fecha', 'Estatus', 'Origen', 'Destino', 'Grupo', 'Ejecutivo', 'Estrategias', 'Moneda', ...indicadores.map((k) => k.nombre)];
-    const celda = (v: string | number) => (typeof v === 'number' ? v.toFixed(2) : `"${v.replace(/"/g, '""')}"`);
-    const renglones = lista.map((o) =>
-      [o.orden, o.fecha, estatusReporte[o.estatus].nombre, o.origen, o.destino, o.grupo, o.ejecutivo, o.estrategias.map((e) => colorEstrategia[e]?.nombre ?? e).join(', '), o.moneda, ...indicadores.map((k) => o[k.clave])].map(celda).join(','),
-    );
-    const csv = '\ufeff' + [columnas.map(celda).join(','), ...renglones].join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `reporte-ordenes-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    avisar(`Se descargaron ${lista.length} órdenes. Ábrelo con Excel.`);
+    const renglones = lista.map((o) => [o.orden, o.fecha, estatusReporte[o.estatus].nombre, o.origen, o.destino, o.grupo, o.ejecutivo, o.estrategias.map((e) => colorEstrategia[e]?.nombre ?? e).join(', '), o.moneda, ...indicadores.map((k) => o[k.clave])]);
+    descargarLibro(`reporte-ordenes-${hoy()}.xls`, [{ nombre: 'Órdenes', columnas, filas: renglones }]);
+    avisar(lista.length === 1 ? 'Se descargó 1 orden.' : `Se descargaron ${lista.length} órdenes.`);
   });
 
   render();

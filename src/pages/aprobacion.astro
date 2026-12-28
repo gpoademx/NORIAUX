@@ -54,8 +54,9 @@ const outline =
         <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 p-0 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
           {
             movimientos.map((m) => (
-              <li data-item={m.id} class="group flex items-center gap-3 rounded-xl border border-line bg-card pr-1 pl-3 transition has-checked:border-ok/70 has-checked:bg-ok-tint/60 sm:gap-4 sm:pl-4">
-                <label class="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 sm:flex-nowrap sm:gap-4">
+              <li data-item={m.id} class="group rounded-xl border border-line bg-card transition has-checked:border-ok/70 has-checked:bg-ok-tint/60">
+                <div class="flex items-center gap-3 pr-1 pl-3 sm:gap-4 sm:pl-4">
+                <label class="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 sm:gap-x-4 lg:flex-nowrap">
                   <input type="checkbox" data-check class="size-5 shrink-0 cursor-pointer accent-ok" />
                   <span class="hidden size-11 shrink-0 place-items-center rounded-lg bg-chip sm:grid"><Icon name={m.icon} size={22} /></span>
                   <span class="flex min-w-0 flex-1 flex-col gap-1">
@@ -65,11 +66,17 @@ const outline =
                     </span>
                     <span data-sub class="truncate text-xs text-fg-2"></span>
                   </span>
-                  <span data-amount class="w-full shrink-0 pl-8 text-[0.9375rem] sm:w-auto sm:pl-0 font-bold tabular-nums group-has-checked:text-ok-fg"></span>
+                  <span data-amount class="w-full shrink-0 pl-8 text-[0.9375rem] font-bold sm:pl-24 lg:w-auto lg:pl-0 tabular-nums group-has-checked:text-ok-fg"></span>
                 </label>
-                <a href={m.href} aria-label={`Ver en el paso ${m.paso}`} title={`Ver en ${m.paso}`} class="grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-chip hover:text-fg">
-                  <Icon name="chevron-right" size={18} strokeWidth={2} />
-                </a>
+                <button type="button" data-ver aria-expanded="false" aria-controls={`detalle-${m.id}`} class="group/ver grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-fg-2 hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+                  <Icon name="chevron-down" size={18} strokeWidth={2} class="transition-transform duration-200 group-aria-expanded/ver:rotate-180" />
+                </button>
+                </div>
+                <!-- Detalle: se despliega aquí mismo, sin salir de la revisión -->
+                <div id={`detalle-${m.id}`} data-detalle hidden class="border-t border-line-soft px-3 pt-2 pb-3 sm:px-4">
+                  <div data-detalle-cuerpo class="grid gap-x-8 gap-y-3 text-[0.8125rem] lg:grid-cols-2 [&>:only-child]:lg:col-span-2"></div>
+                  <a href={m.href} class="mt-2 inline-flex min-h-8 items-center gap-1 rounded text-xs font-semibold text-brand-soft underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Ir al paso {m.paso}<Icon name="chevron-right" size={14} strokeWidth={2} /></a>
+                </div>
               </li>
             ))
           }
@@ -98,17 +105,25 @@ const outline =
 </Layout>
 
 <script>
-  import { q, qa, fillHeader } from '../lib/ui';
+  import { q, qa, fillHeader, animar } from '../lib/ui';
+  import { esc } from '../lib/listaTesoreria';
+  import { deProceso } from '../lib/resumenOrden';
   import { confirmar } from '../lib/confirmar';
-  import { loadOrden, saveOrden, ordenEjemplo, money, totalDeposito, comisionTotal, comisionComisionistas, retornoCliente, saldoFinalTraslados, fechaCorta } from '../lib/orden';
+  import { loadOrden, saveOrden, ordenDeLista, ordenEjemplo, money, totalDeposito, comisionTotal, comisionComisionistas, retornoCliente, saldoFinalTraslados, fechaCorta } from '../lib/orden';
   import { dispersionesDef } from '../data/orden';
   import { ordenSinDispersiones } from '../lib/catalogo';
   import { rutaOrden } from '../lib/rutas';
+  import { CLAVE_ORDENES_APROBADAS, ordenesEnRevision } from '../data/pendientesAprobacion';
   import { usoPorNombre, casiAlMaximo, medidorUso, textoUso, enPesos } from '../lib/ingresoMaximo';
   import { mxn as mxnMax } from '../data/inicio';
 
   const rol = () => document.documentElement.dataset.rol ?? 'ejecutivo';
-  const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+  // "Revisar" en Pendientes manda el folio (?orden=): se abre esa orden, no la última que se tenía abierta
+  const guardada = loadOrden();
+  const folio = new URLSearchParams(location.search).get('orden');
+  const pedida = folio && guardada?.orden !== folio ? ordenesEnRevision.find((o) => o.orden === folio) : undefined;
+  const orden = pedida ? ordenDeLista({ ...pedida, fecha: pedida.enviado, enviada: true }) : (guardada ?? structuredClone(ordenEjemplo));
+  if (pedida && rol() !== 'ejecutivo') saveOrden(orden);
 
   // El paso 6 es solo del aprobador y del admin: el ejecutivo ve su orden enviada, o regresa a terminarla
   const fueraSiEjecutivo = () => rol() === 'ejecutivo' && location.replace(orden.aprobacion?.enviada ? '/orden-enviada' : '/dispersiones');
@@ -178,6 +193,42 @@ const outline =
     },
   };
 
+  // ---------- Detalle que se despliega con la flecha ----------
+  // El monto va en su propia columna, junto al nombre: así se lee sin cruzar la pantalla
+  const renglon = (titulo: string, detalle: string, monto: number, fuerte = false) =>
+    `<div class="col-span-full grid grid-cols-subgrid items-start py-1.5 ${fuerte ? 'font-bold' : ''}"><span class="min-w-0"><span class="block text-fg">${esc(titulo)}</span>${detalle ? `<span class="block text-xs text-muted">${esc(detalle)}</span>` : ''}</span><span class="text-right text-fg tabular-nums">${fmt(monto)}</span></div>`;
+  const vacio = (texto: string) => `<p class="col-span-full m-0 py-1.5 text-xs text-muted">${texto}</p>`;
+  const bloque = (titulo: string, filas: string[], sin = '') =>
+    `<section class="min-w-0"><h3 class="m-0 text-xs font-semibold text-muted">${titulo}</h3><div class="grid grid-cols-[minmax(0,max-content)_max-content_1fr] gap-x-6 divide-y divide-line-soft sm:gap-x-10">${filas.join('') || vacio(sin)}</div></section>`;
+  const r = deProceso(orden, '');
+  const pasosTraslado = ([['receptora', 'Receptora'], ['intermediaria', 'Intermediaria'], ['pagadora', 'Pagadora']] as const).flatMap(([k, nombre]) => {
+    const tr = t[k];
+    if (!tr?.done || tr.omitido) return [];
+    const comision = (tr.monto * tr.comisionPct) / 100;
+    return [renglon(`${nombre}: ${tr.empresa}`, [tr.cuenta, tr.concepto, comision ? `comisión de paso ${tr.comisionPct}% (${fmt(comision)})` : 'sin comisión de paso'].filter(Boolean).join(' · '), tr.monto - comision)];
+  });
+  const detalle: Record<string, string> = {
+    resumen:
+      bloque('Ingresos', r.ingresos.map((i) => renglon(i.tipo, [i.detalle, i.fecha && fechaCorta(i.fecha)].filter(Boolean).join(' · '), i.monto)), 'Sin ingresos registrados.') +
+      bloque('Totales', [
+        renglon('Total depósito', '', dep),
+        renglon('Subtotal sin IVA', '', r.totales.subtotal),
+        renglon('Comisión empresa', '', comEmpresa),
+        renglon('Comisionistas', '', r.totales.comComisionistas),
+        renglon('Retorno al cliente', '', retorno, true),
+      ]),
+    traslado: bloque('Recorrido del dinero', pasosTraslado, 'Aún no hay traslados configurados.'),
+    comision:
+      bloque('Empresa', [...r.estrategias.map((e) => renglon(e.nombre, e.detalle, e.monto)), renglon('Total empresa', '', comEmpresa, true)]) +
+      bloque('Comisionistas', r.comisionistas.map((c) => renglon(c.nombre, c.detalle ?? '', c.monto)), 'Sin comisionistas en esta orden.'),
+    retorno: bloque(
+      'Dispersiones al cliente',
+      partesRetorno.length
+        ? partesRetorno.map((p) => renglon(p.beneficiario ?? orden.cliente, [p.cuenta ?? dispersionesDef[0].banco, p.comentario].filter(Boolean).join(' · '), p.centavos / 100))
+        : [renglon(orden.cliente, dispersionesDef[0].banco, retorno)],
+    ),
+  };
+
   // Sin cruce: no hay dispersiones; se quita ese movimiento y "atrás" regresa a Traslados.
   if (ordenSinDispersiones(orden)) {
     document.querySelector('[data-item="retorno"]')?.remove();
@@ -195,6 +246,19 @@ const outline =
     q('[data-sub]', li).title = c.sub;
     q('[data-amount]', li).textContent = c.amount;
     q('[data-amount]', li).hidden = !c.amount;
+    q('[data-detalle-cuerpo]', li).innerHTML = detalle[li.dataset.item!];
+    const ver = q('[data-ver]', li);
+    const panel = q('[data-detalle]', li);
+    const nombrar = () => ver.setAttribute('aria-label', `${panel.hidden ? 'Ver' : 'Ocultar'} detalle de ${c.title}`);
+    ver.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      ver.setAttribute('aria-expanded', String(!panel.hidden));
+      nombrar();
+      if (panel.hidden) return;
+      animar(panel, 'animate-expand');
+      li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    nombrar();
   }
 
   // ---------- Estado ----------
@@ -242,6 +306,8 @@ const outline =
     ap.aprobada = true;
     ap.fecha = new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD con la fecha local
     ap.enviada ??= true;
+    const aprobadas = JSON.parse(localStorage.getItem(CLAVE_ORDENES_APROBADAS) ?? '[]') as string[];
+    localStorage.setItem(CLAVE_ORDENES_APROBADAS, JSON.stringify([...new Set([...aprobadas, orden.orden])]));
     render();
     location.href = `${rutaOrden(orden.orden)}&listo=aprobada`;
   });

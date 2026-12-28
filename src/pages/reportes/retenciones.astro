@@ -45,7 +45,7 @@ const empresas = [...new Set(ordenesReporte.flatMap((o) => (o.tramos ?? []).map(
   import { montarReportePeriodo } from '../../lib/reportePeriodo';
   import { esc } from '../../lib/listaTesoreria';
 
-  type Fila = { empresa: string; ordenes: number; tramos: number; volumen: number; comision: number; revisar: number };
+  type Fila = { empresa: string; folios: string[]; ordenes: number; tramos: number; volumen: number; comision: number; revisar: number };
   const neto = (f: Fila) => f.volumen - f.comision;
   const suma = (l: Fila[], f: (x: Fila) => number) => l.reduce((a, x) => a + f(x), 0);
   const num = 'px-3 py-2.5 text-right whitespace-nowrap tabular-nums';
@@ -55,12 +55,12 @@ const empresas = [...new Set(ordenesReporte.flatMap((o) => (o.tramos ?? []).map(
     nombre: 'Retenciones entre empresas',
     filas: (os, empresa) => {
       moneda = document.querySelector<HTMLSelectElement>('[data-moneda]')!.value;
-      const m = new Map<string, Fila & { set: Set<string> }>();
+      const m = new Map<string, Fila>();
       for (const o of os)
         for (const t of o.tramos ?? []) {
           if (empresa && t.empresa !== empresa) continue;
-          const f = m.get(t.empresa) ?? { empresa: t.empresa, ordenes: 0, tramos: 0, volumen: 0, comision: 0, revisar: 0, set: new Set<string>() };
-          f.set.add(o.orden);
+          const f = m.get(t.empresa) ?? { empresa: t.empresa, folios: [], ordenes: 0, tramos: 0, volumen: 0, comision: 0, revisar: 0 };
+          if (!f.folios.includes(o.orden)) f.ordenes = f.folios.push(o.orden);
           f.tramos++;
           f.volumen += t.volumen;
           f.comision += t.comision;
@@ -68,7 +68,7 @@ const empresas = [...new Set(ordenesReporte.flatMap((o) => (o.tramos ?? []).map(
           if (t.volumen <= 0 || t.comision > t.volumen) f.revisar++;
           m.set(t.empresa, f);
         }
-      return [...m.values()].map(({ set, ...f }) => ({ ...f, ordenes: set.size })).sort((a, b) => b.comision - a.comision);
+      return [...m.values()].sort((a, b) => b.comision - a.comision);
     },
     kpis: (l) => ({
       comision: new Intl.NumberFormat('es-MX', { style: 'currency', currency: moneda }).format(suma(l, (x) => x.comision)),
@@ -82,7 +82,7 @@ const empresas = [...new Set(ordenesReporte.flatMap((o) => (o.tramos ?? []).map(
       <td class="${num} text-fg-2">${d(neto(f))}</td>
       <td class="${num} font-semibold">${d(f.comision)}</td>
       <td class="${num} ${f.revisar ? 'font-semibold text-warn-fg' : 'text-muted'}">${f.revisar}</td>`,
-    pie: (l, d) => `<td class="px-3 py-2.5">Total</td><td class="${num}">${suma(l, (x) => x.ordenes)}</td><td class="${num}">${suma(l, (x) => x.tramos)}</td><td class="${num}">${d(suma(l, (x) => x.volumen))}</td><td class="${num}">${d(suma(l, neto))}</td><td class="${num}">${d(suma(l, (x) => x.comision))}</td><td class="${num}">${suma(l, (x) => x.revisar)}</td>`,
+    pie: (l, d) => `<td class="px-3 py-2.5">Total</td><td class="${num}">${new Set(l.flatMap((x) => x.folios)).size}</td><td class="${num}">${suma(l, (x) => x.tramos)}</td><td class="${num}">${d(suma(l, (x) => x.volumen))}</td><td class="${num}">${d(suma(l, neto))}</td><td class="${num}">${d(suma(l, (x) => x.comision))}</td><td class="${num}">${suma(l, (x) => x.revisar)}</td>`,
     columnas: ['EMPRESA DESTINO', 'ORDENES', 'TRAMOS', 'VOLUMEN DE TRAMOS', 'NETO DESPUES DE COMISION', 'COMISION RETENIDA', 'REVISAR'],
     valores: (f) => [f.empresa, f.ordenes, f.tramos, f.volumen, neto(f), f.comision, f.revisar],
   });

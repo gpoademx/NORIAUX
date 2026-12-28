@@ -1,0 +1,126 @@
+---
+/**
+ * Configuración · Bancos (en NORIA: Administración → "Configuración", pestaña "Órdenes y comisiones").
+ * Igual que NORIA, dos listas de bancos con buscador y su Guardar:
+ * - Bancos sin comisión de traslado: no se quedan con comisión al recibir; su parte se reparte.
+ * - Bancos con comisión externa: si el cliente deposita en ellos, la orden cobra la del proveedor de banco externo.
+ * Cambia la forma: van lado a lado; los elegidos se ven arriba y se quitan con un clic.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import Pestanas from '../../components/configuracion/Pestanas.astro';
+import Guardar from '../../components/configuracion/Guardar.astro';
+import { cabeza, sub, aviso } from '../../components/configuracion/estilos';
+import { tarjeta, ancho, campoBusqueda } from '../../components/directorio/estilos';
+
+const listas = [
+  {
+    clave: 'bancosSinComision',
+    titulo: 'Bancos sin comisión de traslado',
+    texto:
+      'Su comisión se reparte entre las demás empresas; si ninguna puede cobrarla, pasa a <strong class="font-semibold text-fg-2">Utilidad Restante</strong>. Si la pagadora es de estos bancos, se corrigen los traslados anteriores de la orden.',
+  },
+  {
+    clave: 'bancosComisionExterna',
+    titulo: 'Bancos con comisión externa',
+    texto:
+      'Si el cliente deposita aquí, la orden cobra la comisión del proveedor de tipo <strong class="font-semibold text-fg-2">banco externo</strong>. El porcentaje va en su ficha: <a href="/directorio/proveedores" class="font-semibold text-brand-soft hover:underline">Directorio → Proveedores</a>.',
+  },
+];
+---
+
+<Layout title="Bancos · Configuración · NORIA" description="Bancos sin comisión de traslado y con comisión externa.">
+  <AppShell>
+    <Pestanas actual="bancos" />
+
+    <main class="relative flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0 escritorio:max-lg:overflow-y-auto">
+      <div class:list={[ancho, 'grid gap-3 lg:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]']}>
+        {
+          listas.map((l) => (
+            <form data-seccion={l.clave} novalidate class:list={[tarjeta, 'flex min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto']}>
+              <div class="shrink-0 lg:min-h-16">
+                <h2 class={cabeza}>{l.titulo}</h2>
+                <p class={sub} set:html={l.texto} />
+              </div>
+              <div class="flex min-h-7 shrink-0 flex-wrap items-center gap-1.5 text-xs text-fg-2">
+                Seleccionados: <span data-n-bancos class="font-semibold text-fg" />
+                <span data-elegidos class="contents" />
+              </div>
+              <label class="relative shrink-0">
+                <span class="sr-only">Buscar banco</span>
+                <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                <input type="search" data-buscar-banco autocomplete="off" placeholder="Buscar banco" class={campoBusqueda} />
+              </label>
+              <ul data-bancos class="m-0 min-h-28 list-none divide-y divide-line-soft overflow-y-auto overscroll-contain rounded-lg border border-line bg-well p-0 max-lg:max-h-72 lg:flex-1" />
+              <p class:list={[aviso, 'shrink-0']}>
+                Solo aplica a lo que se capture desde ahora.
+              </p>
+              <Guardar />
+            </form>
+          ))
+        }
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { avisoAlSalir } from '../../lib/avisoAlSalir';
+  import { q } from '../../lib/ui';
+  import { avisar, coincide } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { bancosSpei } from '../../data/bancos';
+  import { soloAdmin, form, estado } from '../../lib/formConfig';
+  import { leerConfigOrdenes, guardarConfigOrdenes } from '../../lib/configuracion';
+
+  const config = leerConfigOrdenes();
+  for (const [clave, nombre] of [['bancosSinComision', 'sin comisión de traslado'], ['bancosComisionExterna', 'con comisión externa']] as const) {
+    const f = form(clave);
+    const buscar = q<HTMLInputElement>('[data-buscar-banco]', f);
+    let elegidos = [...config[clave]];
+
+    const render = () => {
+      q('[data-n-bancos]', f).textContent = elegidos.length ? String(elegidos.length) : 'ninguno';
+      q('[data-elegidos]', f).innerHTML = elegidos
+        .map((b) => `<button type="button" data-quitar="${esc(b)}" title="Quitar ${esc(b)}" class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand/50 bg-brand/10 py-0.5 pr-1.5 pl-2.5 text-xs text-fg transition hover:border-danger/60 focus-visible:outline-2 focus-visible:outline-brand-ring">${esc(b)}<span aria-hidden="true" class="text-muted">×</span></button>`)
+        .join('');
+      const t = buscar.value.trim();
+      q('[data-bancos]', f).innerHTML =
+        bancosSpei
+          .filter((b) => !t || coincide(t, [b]))
+          .map((b) => `<li><label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[0.8125rem] text-fg-2 transition hover:bg-tinte/[0.03] has-checked:text-fg"><input type="checkbox" data-banco="${esc(b)}" ${elegidos.includes(b) ? 'checked' : ''} class="size-4 accent-brand" />${esc(b)}</label></li>`)
+          .join('') || `<li class="px-3 py-6 text-center text-xs text-muted">Ningún banco coincide con “${esc(t)}”.</li>`;
+      estado(clave, elegidos.length !== config[clave].length || elegidos.some((b) => !config[clave].includes(b)));
+    };
+    q('[data-bancos]', f).addEventListener('change', (e) => {
+      const c = e.target as HTMLInputElement;
+      const b = c.dataset.banco!;
+      elegidos = c.checked ? [...elegidos, b].sort((x, y) => bancosSpei.indexOf(x) - bancosSpei.indexOf(y)) : elegidos.filter((x) => x !== b);
+      const alto = q('[data-bancos]', f).scrollTop;
+      render();
+      q('[data-bancos]', f).scrollTop = alto;
+      f.querySelector<HTMLInputElement>(`[data-banco="${CSS.escape(b)}"]`)?.focus({ preventScroll: true });
+    });
+    q('[data-elegidos]', f).addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quitar]');
+      if (!b) return;
+      elegidos = elegidos.filter((x) => x !== b.dataset.quitar);
+      render();
+    });
+    buscar.addEventListener('input', render);
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!soloAdmin()) return;
+      config[clave] = [...elegidos];
+      guardarConfigOrdenes(config);
+      avisar(elegidos.length ? `Bancos ${nombre}: ${elegidos.join(', ')}.` : `Ningún banco queda ${nombre}.`);
+      render();
+    });
+    render();
+  }
+  // Si sales con cambios sin guardar, pide confirmar
+  avisoAlSalir({ mensaje: 'Tienes cambios sin guardar en esta configuración. Si sales, se pierden.' });
+</script>

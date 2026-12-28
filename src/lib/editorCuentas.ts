@@ -35,7 +35,7 @@ export function editorCuentas({ cuentas, bancos, dueno, deOtro, alCambiar }: Opc
   let elegida = 0;
   /** "de la empresa" / "del proveedor" */
   const deDueno = dueno.startsWith('el ') ? `del ${dueno.slice(3)}` : `de ${dueno}`;
-  /** Cuentas agregadas y aún sin guardar: sólo esas se pueden quitar */
+  /** Cuentas agregadas y aún sin guardar: solo esas se pueden quitar */
   const nuevas = new Set<string>();
   const lista = q('[data-cuentas]');
   const editor = q('[data-cuenta-editor]');

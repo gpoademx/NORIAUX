@@ -39,7 +39,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
           </div>
           <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
             <p data-nota class="m-0 text-xs"></p>
-            <button type="button" data-cerrar-mes class={botonPrimario}><Icon name="lock" size={16} />Cerrar mes</button>
+            <button type="button" data-cerrar-mes class:list={[botonPrimario, 'in-data-[rol=ejecutivo]:hidden']}><Icon name="lock" size={16} />Cerrar mes</button>
           </div>
         </div>
 
@@ -47,7 +47,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
           {
             kpis.map((k) => (
               <li class="min-w-0 px-4 py-3">
-                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 rounded-full', k.punto]} />{k.nombre}</span>
+                <span class="flex items-center gap-1.5 text-[0.6875rem] text-muted"><span aria-hidden="true" class:list={['size-1.5 shrink-0 rounded-full', k.punto]} />{k.nombre}</span>
                 <span data-kpi={k.clave} class="mt-0.5 block truncate text-base font-semibold tracking-tight tabular-nums" />
               </li>
             ))
@@ -84,6 +84,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
 </Layout>
 
 <script>
+  import { nombreActual } from '../../lib/sesion';
   import { q } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
   import { confirmar } from '../../lib/confirmar';
@@ -91,7 +92,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
   import { mxn, fechaHora } from '../../data/tesoreria';
   import { retencionesEjemplo } from '../../data/isr';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   const CLAVE = 'flujo:isr-cierres:v1';
   const cierres: Record<string, { fecha: string; por: string }> = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
   const mes = q<HTMLInputElement>('[data-mes]');
@@ -107,6 +108,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
   const delMes = () => retencionesEjemplo.filter((r) => r.mes === mes.value);
 
   function pintar() {
+    if (!mes.value || mes.value > hoy) mes.value = hoy; // mes borrado o futuro
     const p = mes.value || hoy;
     const l = delMes();
     const suma = (k: 'fijadas' | 'baseBruta' | 'isrFijado' | 'pendientes' | 'isrPendiente') => l.reduce((a, r) => a + r[k], 0);
@@ -132,7 +134,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
       ? `<tr class="border-t border-line bg-tinte/[0.02] font-semibold"><td class="px-3 py-2.5" colspan="2">Total del mes</td><td class="${num}">${suma('fijadas')}</td><td class="${num}">${mxn(suma('baseBruta'))}</td><td class="${num}">${mxn(suma('isrFijado'))}</td><td class="${num}">${suma('pendientes')}</td><td class="${num}">${mxn(suma('isrPendiente'))}</td></tr>`
       : '';
     q('[data-vacio]').hidden = l.length > 0;
-    q('[data-vacio-texto]').textContent = `Sin retenciones de ISR SCP en ${p}.`;
+    q('[data-vacio-texto]').textContent = `Sin retenciones de ISR SCP en ${enPalabras(p)}.`;
     // Cerrar mes: igual que NORIA, no se puede sin retenciones
     const cierre = cierres[p];
     const nota = q('[data-nota]');
@@ -141,7 +143,7 @@ const enc = 'sticky top-0 z-10 bg-panel-hi px-3 py-2.5 text-xs font-medium white
       nota.textContent = `✓ Mes cerrado el ${fechaHora(cierre.fecha)} por ${cierre.por}.`;
     } else if (!l.length) {
       nota.className = 'm-0 text-xs text-warn-fg';
-      nota.textContent = `No hay retenciones de ISR SCP en ${p}.`;
+      nota.textContent = `No hay retenciones de ISR SCP en ${enPalabras(p)}.`;
     } else {
       nota.className = 'm-0 text-xs text-muted';
       nota.textContent = '';

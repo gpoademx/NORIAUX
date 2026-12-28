@@ -116,6 +116,8 @@ export const estadosAutorizacion: Record<EstadoAutorizacion, { nombre: string; c
 };
 
 export const CLAVE_AUTORIZACIONES = 'flujo:autorizaciones:v1';
+/** Folios que ya se aprobaron en el paso 6: salen de "Por aprobar" */
+export const CLAVE_ORDENES_APROBADAS = 'flujo:ordenes-aprobadas:v1';
 export const CLAVE_DEPOSITOS_APROBADOS = 'flujo:depositos-aprobados:v1';
 export const CLAVE_VISTA = 'flujo:pendientes:vista';
 

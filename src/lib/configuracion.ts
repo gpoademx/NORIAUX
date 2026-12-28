@@ -9,11 +9,20 @@ export interface ConfigOrdenes {
   tolerancia: number;
   /** Bancos cuyas cuentas no se quedan con comisión de traslado */
   bancosSinComision: string[];
+  /** Bancos en los que, si el cliente deposita, la orden cobra la comisión del proveedor de tipo banco externo */
+  bancosComisionExterna: string[];
   /** Permitir resguardo pendiente de registrar */
   resguardoPendiente: boolean;
+  /** Tasa general de IVA: clave de la opción en Catálogos → Tasas de IVA */
+  iva: string;
+  /** Tarifas generales, en %: se usan si la ficha no declara la suya */
+  comisionistaSindicato: number;
+  proveedorEfectivo: number;
+  /** El proveedor de efectivo suma IVA a su comisión */
+  efectivoSumaIva: boolean;
 }
-/** Valores de NORIA (y los que se aplican si no se configuran: 1.5 % y 0.01) */
-export const configOrdenesBase: ConfigOrdenes = { impresion: 'siempre', tope: 1.5, tolerancia: 0.01, bancosSinComision: [], resguardoPendiente: true };
+/** Valores de NORIA (sin configurar, la tolerancia es 0.01; el tope es obligatorio) */
+export const configOrdenesBase: ConfigOrdenes = { impresion: 'siempre', tope: 1.5, tolerancia: 0.01, bancosSinComision: [], bancosComisionExterna: ['KUSPIT'], resguardoPendiente: true, iva: 'iva-16', comisionistaSindicato: 2, proveedorEfectivo: 0.6, efectivoSumaIva: true };
 
 const CLAVE = 'flujo:configuracion:ordenes:v1';
 export function leerConfigOrdenes(): ConfigOrdenes {
@@ -25,7 +34,30 @@ export function leerConfigOrdenes(): ConfigOrdenes {
 }
 export const guardarConfigOrdenes = (c: ConfigOrdenes) => localStorage.setItem(CLAVE, JSON.stringify(c));
 
-/** Límites de depósito de las empresas pagadoras (vacío = sin límite) */
+/** Empresa (con lo que se firman los correos) y metas contra las que comparan los reportes */
+export interface ConfigEmpresa {
+  nombre: string;
+  /** Ruta o dirección de la imagen */
+  logo: string;
+  /** Tiempo objetivo de los retornos, en horas naturales */
+  retornoHoras: number;
+  /** Cuántos registros activos debe haber; null = sin meta */
+  metaClientes: number | null;
+  metaEmpresas: number | null;
+  metaCuentas: number | null;
+}
+export const configEmpresaBase: ConfigEmpresa = { nombre: '', logo: '', retornoHoras: 48, metaClientes: null, metaEmpresas: null, metaCuentas: null };
+const EMPRESA = 'flujo:configuracion:empresa:v1';
+export function leerConfigEmpresa(): ConfigEmpresa {
+  try {
+    const s = localStorage.getItem(EMPRESA);
+    if (s) return { ...configEmpresaBase, ...JSON.parse(s) };
+  } catch {}
+  return { ...configEmpresaBase };
+}
+export const guardarConfigEmpresa = (c: ConfigEmpresa) => localStorage.setItem(EMPRESA, JSON.stringify(c));
+
+/** Máximo que puede recibir cada empresa (vacío = sin límite) */
 export interface ConfigLimites {
   operacion: number | null;
   mensual: number | null;

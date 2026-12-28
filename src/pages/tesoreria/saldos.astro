@@ -86,6 +86,7 @@ const modal =
 </Layout>
 
 <script>
+  import { nombreActual } from '../../lib/sesion';
   import { q } from '../../lib/ui';
   import { avisar, cerrables, puedeAdministrar, formatoClabe } from '../../lib/directorio';
   import { montarLista, esc, chip } from '../../lib/listaTesoreria';
@@ -93,7 +94,7 @@ const modal =
   import { mxn, fechaHora } from '../../data/tesoreria';
   import { cuentasSaldo, estadosCuentaSaldo, type CuentaSaldo, type CargaSaldo } from '../../data/saldos';
 
-  const USUARIO = 'Valentina Ortega';
+  const USUARIO = nombreActual();
   const cargas: CargaSaldo[] = leerCargas();
   const carga = (c: CuentaSaldo) => cargas.find((x) => x.cuenta === c.id);
   const estado = (c: CuentaSaldo) => (carga(c) ? 'cargada' : 'pendiente');
