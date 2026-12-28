@@ -41,7 +41,7 @@ const badge =
 
     <main data-layout class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:data-[panel=open]:grid-cols-[minmax(0,1fr)_340px] lg:data-[panel=open]:grid-cols-[minmax(0,1fr)_380px] md:grid-rows-[minmax(0,1fr)] md:pb-4 md:*:max-h-full md:*:min-h-0 md:*:overflow-y-auto md:*:overscroll-contain">
       <!-- Diagrama -->
-      <section class="min-w-0 overflow-hidden rounded-xl border border-line-soft bg-panel">
+      <section data-sin-apretar class="[--spacing:0.25rem] min-w-0 overflow-hidden rounded-xl border border-line-soft bg-panel">
         <div class="flex items-center gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
           <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="arrows" size={24} /></span>
           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -51,6 +51,7 @@ const badge =
         </div>
 
         <!-- El lienzo mide 750 × 440 y se escala para caber en el espacio disponible.
+             La tarjeta queda fuera de lib/sinScroll: si la apretara, el lienzo se volvería a escalar sin fin y temblaría.
              En celular es una sola columna: Dispersiones queda abajo de la pagadora y la leyenda al final. -->
         <div data-fit class="overflow-x-auto max-sm:overflow-x-clip bg-[radial-gradient(var(--color-punto)_1px,transparent_1px)] bg-size-[18px_18px] p-4 sm:p-6">
           <div data-fit-box class="relative mx-auto h-160 w-62.5 sm:h-110 sm:w-187.5">
@@ -160,6 +161,7 @@ const badge =
 
 <script>
   import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
+  import { confirmarMaximos, excesosOrden, yaAvisados } from '../lib/limitesEmpresa';
   import { ordenSinDispersiones } from '../lib/catalogo';
   import { loadOrden, saveOrden, ordenEjemplo, money, toNum, totalDeposito, saldoNeto, terminarCaptura, type NodoTraslado, type Traslado } from '../lib/orden';
 
@@ -360,7 +362,11 @@ const badge =
       texto.replaceWith(etiquetas);
     }
   }
-  q('[data-continue]').addEventListener('click', () => {
+  q('[data-continue]').addEventListener('click', async () => {
+    // Máximo por empresa: avisa si alguna de las que reciben se pasa, y deja continuar
+    const excesos = excesosOrden(orden);
+    if (!yaAvisados(excesos, orden.avisoEmpresas) && !(await confirmarMaximos('', null, excesos))) return;
+    orden.avisoEmpresas = excesos.length ? excesos : undefined;
     if (sinDispersiones) {
       void terminarCaptura(orden);
       return;
@@ -371,8 +377,10 @@ const badge =
 
   // ---------- Escalado del diagrama ----------
   // El lienzo mide 46.875 × 27.5 rem (750 × 440 px con letra de 16px) y crece con el monitor;
-  // aquí solo se reduce si no cabe a lo ancho.
+  // aquí solo se reduce si no cabe a lo ancho o, en escritorio, a lo alto.
   const MIN_SCALE = 0.72; // por debajo de esto el texto ya no se lee: mejor desplazar de lado
+  const MIN_ALTO = 0.8; // a lo alto se reduce menos: si ni así cabe, la tarjeta se desplaza
+  const escritorio = matchMedia('(min-width: 48rem)');
   const fitWrap = q('[data-fit]');
   const fitBox = q('[data-fit-box]');
   const canvas = q('[data-canvas]');
@@ -381,13 +389,22 @@ const badge =
     const avail = fitWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const w = canvas.offsetWidth; // tamaño real sin escalar (en px, según la letra base actual)
     const h = canvas.offsetHeight;
-    const s = Math.max(MIN_SCALE, Math.min(1, avail / w));
+    let s = Math.max(MIN_SCALE, Math.min(1, avail / w));
+    if (escritorio.matches) {
+      // Alto libre: el de la zona de trabajo menos el encabezado de la tarjeta, los márgenes y los bordes
+      const zona = getComputedStyle(layout);
+      const encabezado = fitWrap.previousElementSibling as HTMLElement;
+      const alto = layout.clientHeight - parseFloat(zona.paddingTop) - parseFloat(zona.paddingBottom) - encabezado.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3;
+      if (alto >= h * MIN_ALTO) s = Math.min(s, alto / h);
+    }
     canvas.style.transform = `scale(${s})`;
-    fitBox.style.width = `${w * s}px`;
-    fitBox.style.height = `${h * s}px`;
+    // A tamaño completo manda el CSS
+    fitBox.style.width = s < 1 ? `${w * s}px` : '';
+    fitBox.style.height = s < 1 ? `${h * s}px` : '';
   }
   addEventListener('resize', fit); // la letra base cambia con el ancho de la ventana
-  new ResizeObserver(fit).observe(fitWrap);
+  const alCambiar = new ResizeObserver(fit);
+  for (const e of [fitWrap, layout]) alCambiar.observe(e);
   fit();
 
   fillHeader(orden.orden, orden.cliente);

@@ -15,6 +15,8 @@ export interface Cambio {
   entidad: string;
   ruta: string;
   version: string;
+  /** Se aprobó una orden que rebasa el máximo de una empresa: quién la aprobó y por cuánto se pasa cada una */
+  exceso?: { orden: string; aprobo: string; filas: [string, string][] };
 }
 
 export const acciones: Record<Accion, { nombre: string; plural: string; chip: string; punto: string; metodo: string }> = {
@@ -105,4 +107,16 @@ for (let dia = 20; dia >= 14; dia--) {
 export const historial: Cambio[] = [
   ...noria.map(([hora, accion, tipo, entidad, ruta], i): Cambio => ({ id: `n-${i}`, fecha: `2026-12-21T${hora}`, actor: SIS, accion, tipo, entidad, ruta, version: V })),
   ...ejemplo,
+  // Ejemplo de una orden aprobada aunque rebasaba el máximo de una empresa
+  {
+    id: 'x-ejemplo',
+    fecha: '2026-12-18T12:20:14',
+    actor: 'vortega@noria-demo.mx',
+    accion: 'modificar',
+    tipo: 'purchase_orders',
+    entidad: '18.12.04',
+    ruta: '/api/v1/purchase-orders/18.12.04/approve',
+    version: 'v2.0.145',
+    exceso: { orden: '18.12.04', aprobo: 'Valentina Ortega', filas: [['PUNTO MEET LOGISTICS, S.A. DE C.V. · máximo mensual específico', 'Excede por $5,206.00']] },
+  },
 ];

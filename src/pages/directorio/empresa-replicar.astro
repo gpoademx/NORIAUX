@@ -1,0 +1,300 @@
+---
+/**
+ * Directorio · Replicar configuración: copia lo configurado en una empresa a otras (Jira: SFF-268; en NORIA no hay pantalla).
+ * Todo en una sola vista: 1) de cuál se copia y qué, 2) a cuáles, 3) vista previa de lo que cambia en cada una.
+ * Nada se guarda hasta "Copiar"; después se puede deshacer. Se entra desde la ficha o desde Editar empresa.
+ */
+import Layout from '../../layouts/Layout.astro';
+import AppShell from '../../components/AppShell.astro';
+import Icon from '../../components/Icon.astro';
+import Interruptor from '../../components/Interruptor.astro';
+import Aviso from '../../components/directorio/Aviso.astro';
+import { fieldClass, labelClass } from '../../components/field';
+import { tarjeta, ancho, botonPrimario, botonSecundario, campoBusqueda, grupoSegmentos, segmento } from '../../components/directorio/estilos';
+import { nombreParte, type Parte } from '../../lib/replicarEmpresa';
+
+const iconos = { limites: 'target', traslados: 'arrows', comisionistas: 'percent', bloqueo: 'lock' } as const satisfies Record<Parte, string>;
+const caja = [tarjeta, 'flex flex-col overflow-hidden lg:min-h-0'];
+const cabeza = 'flex shrink-0 items-center gap-2.5 px-4 pt-4 pb-3';
+const numero = 'grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white tabular-nums';
+const titulo = 'm-0 text-[0.9375rem] font-semibold text-fg';
+---
+
+<Layout title="Replicar configuración · Directorio · NORIA" description="Copia la configuración de una empresa a otras.">
+  <AppShell>
+    <header class="px-4 pt-4 sm:px-6">
+      <div class:list={[ancho, 'flex items-center gap-3']}>
+        <a href="/directorio/empresas" data-volver aria-label="Volver" class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"><Icon name="arrow-left" size={18} strokeWidth={2} /></a>
+        <div class="min-w-0">
+          <h1 class="m-0 text-lg font-bold tracking-tight sm:text-xl">Replicar configuración</h1>
+          <p class="m-0 text-xs text-muted">Copia lo configurado en una empresa a las que elijas.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pt-3 pb-4 sm:px-6 escritorio:min-h-0">
+      <div class:list={[ancho, 'grid gap-3 max-lg:overflow-y-auto md:grid-cols-2 escritorio:h-full lg:grid-cols-[minmax(0,19rem)_minmax(0,19rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]']}>
+        <!-- 1 · De cuál y qué -->
+        <section aria-labelledby="r-origen" class:list={caja}>
+          <div class={cabeza}><span aria-hidden="true" class={numero}>1</span><h2 id="r-origen" class={titulo}>Copiar de</h2></div>
+          <div class="flex flex-col gap-4 px-4 pb-4 lg:min-h-0 lg:overflow-y-auto">
+            <label class={labelClass}><span class="sr-only">Empresa de origen</span><select data-origen class={fieldClass}></select></label>
+            <fieldset class="m-0 min-w-0 border-0 p-0">
+              <legend class="mb-2 text-xs font-medium text-muted">Qué se copia</legend>
+              <div class="flex flex-col gap-2">
+                {
+                  (Object.keys(iconos) as Parte[]).map((p) => (
+                    <label class="group/p flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 transition hover:border-line-strong has-checked:border-brand/60 has-checked:bg-brand-tint has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-brand-ring">
+                      <span class="shrink-0 text-muted group-has-checked/p:text-brand-soft"><Icon name={iconos[p]} size={17} /></span>
+                      <span class="min-w-0 flex-1">
+                        <span class="block text-[0.8125rem] font-semibold text-fg">{nombreParte[p]}</span>
+                        <span data-resumen={p} class="line-clamp-2 text-[0.6875rem] text-muted tabular-nums" />
+                      </span>
+                      <input type="checkbox" data-parte={p} class="sr-only" />
+                      <Interruptor chico />
+                    </label>
+                  ))
+                }
+              </div>
+            </fieldset>
+            <p class="m-0 flex items-start gap-2 text-[0.6875rem] leading-relaxed text-muted"><span class="mt-px shrink-0"><Icon name="info" size={13} /></span>No se copian los datos generales, el grupo, las cuentas ni los documentos.</p>
+          </div>
+        </section>
+
+        <!-- 2 · A cuáles -->
+        <section aria-labelledby="r-destinos" class:list={[caja, 'max-lg:max-h-112']}>
+          <div class={cabeza}><span aria-hidden="true" class={numero}>2</span><h2 id="r-destinos" class={titulo}>A estas empresas</h2><span data-n class="ml-auto rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand-soft tabular-nums empty:hidden"></span></div>
+          <div class="flex shrink-0 flex-col gap-2 px-4 pb-2">
+            <label class="relative block">
+              <span class="sr-only">Buscar empresa</span>
+              <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+              <input type="search" data-buscar-destino autocomplete="off" placeholder="Razón social o RFC" class={campoBusqueda} />
+            </label>
+            <label><span class="sr-only">Grupo empresarial</span><select data-grupo class:list={[fieldClass, 'h-9 text-[0.8125rem]']}></select></label>
+            <label class="flex min-h-9 cursor-pointer items-center gap-2.5 text-xs font-medium text-fg-2"><input type="checkbox" data-todas class="size-4 accent-brand" /><span data-todas-texto></span></label>
+          </div>
+          <ul data-destinos class="m-0 flex-1 list-none overflow-y-auto overscroll-contain border-t border-line-soft p-0 lg:min-h-0"></ul>
+        </section>
+
+        <!-- 3 · Vista previa -->
+        <section aria-labelledby="r-previa" class:list={[caja, 'md:max-lg:col-span-2']}>
+          <div class:list={[cabeza, 'flex-wrap']}>
+            <span aria-hidden="true" class={numero}>3</span><h2 id="r-previa" class={titulo}>Así va a quedar</h2>
+            <fieldset class="m-0 flex border-0 p-0 sm:ml-auto">
+              <legend class="sr-only">Si la empresa ya tiene algo configurado</legend>
+              <span class={grupoSegmentos}>
+                <label class={segmento} title="Queda igual que la empresa de origen"><input type="radio" name="modo" value="reemplazar" checked class="sr-only" />Reemplazar todo</label>
+                <label class={segmento} title="Respeta lo que ya tenga y agrega lo demás"><input type="radio" name="modo" value="completar" class="sr-only" />Solo lo que falte</label>
+              </span>
+            </fieldset>
+          </div>
+          <div data-hecho hidden role="status" class="mx-4 mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-ok/45 bg-ok/10 px-3.5 py-2.5 text-[0.8125rem] text-fg">
+            <span class="shrink-0 text-ok-fg"><Icon name="check" size={16} strokeWidth={2.4} /></span>
+            <span data-hecho-texto class="min-w-0 flex-1"></span>
+            <button type="button" data-deshacer class="objetivo cursor-pointer rounded text-xs font-semibold text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-brand-ring">Deshacer</button>
+          </div>
+          <div data-previa class="flex flex-1 flex-col gap-2.5 px-4 pb-4 lg:min-h-0 lg:overflow-y-auto"></div>
+          <div class="flex shrink-0 flex-wrap items-center gap-3 border-t border-line-soft px-4 py-3">
+            <p data-total aria-live="polite" class="m-0 min-w-0 flex-1 text-xs text-muted"></p>
+            <a href="/directorio/empresas" data-volver-2 class:list={[botonSecundario, 'no-underline max-sm:hidden']}>Cancelar</a>
+            <button type="button" data-aplicar disabled class:list={[botonPrimario, 'max-sm:w-full']}><Icon name="copy" size={16} /><span data-aplicar-texto>Copiar</span></button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <Aviso />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa } from '../../lib/ui';
+  import { avisar, coincide, puedeAdministrar } from '../../lib/directorio';
+  import { esc } from '../../lib/listaTesoreria';
+  import { confirmar } from '../../lib/confirmar';
+  import { cargarContrapartes, guardarContrapartes } from '../../lib/directorioDatos';
+  import { cambia, nombreParte, partes, pierde, replicador, type Dato, type Modo, type Parte } from '../../lib/replicarEmpresa';
+  import type { Contraparte } from '../../data/contrapartes';
+
+  // Solo aprobadores y admins editan empresas
+  const fueraSiEjecutivo = () => !puedeAdministrar() && location.replace('/directorio/empresas');
+  fueraSiEjecutivo();
+  document.addEventListener('flujo:rol', fueraSiEjecutivo);
+
+  let todas = cargarContrapartes();
+  let r = replicador(todas);
+  const activas = () => todas.filter((c) => c.tipo === 'empresa' && c.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const params = new URLSearchParams(location.search);
+  const pedida = params.get('origen');
+  const elegidas = new Set<string>();
+  const selOrigen = q<HTMLSelectElement>('[data-origen]');
+  const selGrupo = q<HTMLSelectElement>('[data-grupo]');
+  const buscar = q<HTMLInputElement>('[data-buscar-destino]');
+  const casillaTodas = q<HTMLInputElement>('[data-todas]');
+  const casillas = qa<HTMLInputElement>('[data-parte]');
+  const origen = () => todas.find((c) => c.codigo === selOrigen.value);
+  const marcadas = () => casillas.filter((c) => c.checked).map((c) => c.dataset.parte as Parte);
+  const modo = () => q<HTMLInputElement>('input[name="modo"]:checked').value as Modo;
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+  // Al volver: a la ficha o al editor desde donde se llegó
+  const regreso = !pedida ? '/directorio/empresas' : params.get('desde') === 'editar' ? `/directorio/empresa-editar?codigo=${encodeURIComponent(pedida)}` : `/directorio/empresas?ver=${encodeURIComponent(pedida)}`;
+  for (const a of qa<HTMLAnchorElement>('[data-volver], [data-volver-2]')) a.href = regreso;
+
+  // ---------- 1 · Origen y qué se copia ----------
+  const grupos = [...new Set(activas().map((c) => c.grupo ?? ''))].sort((a, b) => a.localeCompare(b, 'es'));
+  selOrigen.innerHTML =
+    '<option value="">Elige una empresa…</option>' +
+    grupos.map((g) => `<optgroup label="${esc(g || 'Sin grupo')}">${activas().filter((c) => (c.grupo ?? '') === g).map((c) => `<option value="${c.codigo}">${esc(c.nombre)}</option>`).join('')}</optgroup>`).join('');
+  selGrupo.innerHTML = '<option value="">Todos los grupos</option>' + grupos.filter(Boolean).map((g) => `<option>${esc(g)}</option>`).join('');
+  if (pedida) selOrigen.value = pedida;
+
+  function pintarOrigen() {
+    const o = origen();
+    for (const c of casillas) {
+      const p = c.dataset.parte as Parte;
+      c.disabled = !o || !r.tiene(o, p);
+      c.checked = !!o && r.sugerida(o, p);
+      q(`[data-resumen="${p}"]`).textContent = o ? r.resumen(o, p) : 'Elige primero la empresa';
+    }
+    if (o) elegidas.delete(o.codigo);
+  }
+
+  // ---------- 2 · Destinos ----------
+  const visibles = () => activas().filter((c) => c.codigo !== selOrigen.value && (!selGrupo.value || c.grupo === selGrupo.value) && coincide(buscar.value.trim(), [c.nombre, c.rfc]));
+  function pintarDestinos() {
+    const l = visibles();
+    q('[data-destinos]').innerHTML = l.length
+      ? l
+          .map(
+            (c) => `<li class="border-b border-line-soft last:border-0"><label class="flex cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-tinte/[0.03] has-checked:bg-brand-tint">
+              <input type="checkbox" value="${c.codigo}" ${elegidas.has(c.codigo) ? 'checked' : ''} class="size-4 shrink-0 accent-brand" />
+              <span class="min-w-0"><span class="block text-[0.8125rem] leading-snug font-medium text-fg">${esc(c.nombre)}</span><span class="block text-[0.6875rem] text-muted">${esc([c.grupo ?? 'Sin grupo', c.tipoEmpresa].filter(Boolean).join(' · '))}</span></span>
+            </label></li>`,
+          )
+          .join('')
+      : '<li class="px-4 py-10 text-center text-xs text-muted">Ninguna empresa coincide.</li>';
+    pintarConteo();
+  }
+  function pintarConteo() {
+    const l = visibles();
+    const n = l.filter((c) => elegidas.has(c.codigo)).length;
+    casillaTodas.checked = !!l.length && n === l.length;
+    casillaTodas.indeterminate = n > 0 && n < l.length;
+    casillaTodas.disabled = !l.length;
+    q('[data-todas-texto]').textContent = `Seleccionar ${l.length === 1 ? 'la que se ve' : `las ${l.length} que se ven`}`;
+    q('[data-n]').textContent = elegidas.size ? plural(elegidas.size, 'elegida', 'elegidas') : '';
+  }
+
+  // ---------- 3 · Vista previa ----------
+  const estilo: Record<Dato['estado'], [clase: string, signo: string, lector: string]> = {
+    igual: ['border-line text-muted', '', 'Se queda: '],
+    nuevo: ['border-ok/40 bg-ok/10 text-ok-fg', '+ ', 'Se agrega: '],
+    cambia: ['border-warn/40 bg-warn/10 text-warn-fg', '', 'Cambia: '],
+    quita: ['border-danger/40 bg-danger/8 text-danger-fg line-through decoration-1', '', 'Se quita: '],
+  };
+  const chip = (d: Dato) => {
+    // Quitar un valor de fábrica no es una pérdida: va en gris; ponerle valor es agregar
+    const [clase, signo, lector] = d.deFabrica ? (d.estado === 'quita' ? ['border-line text-muted line-through decoration-1', '', 'Deja de ser: '] : [estilo.nuevo[0], '', 'Cambia: ']) : estilo[d.estado];
+    const antes = d.antes ? `<s class="font-normal opacity-75">${esc(d.antes)}</s> <span aria-hidden="true">→</span><span class="sr-only"> a </span> ` : '';
+    return `<li class="max-w-full rounded-md border px-2 py-0.5 text-[0.6875rem] font-medium tabular-nums ${clase}"><span class="sr-only">${lector}</span>${signo}${d.etiqueta ? `${esc(d.etiqueta)} ` : ''}${antes}${esc(d.texto)}</li>`;
+  };
+  const vacio = (texto: string) =>
+    `<div class="my-auto flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong px-4 py-12 text-center"><span class="grid size-11 place-items-center rounded-full bg-chip text-muted"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></span><p class="m-0 max-w-72 text-sm text-fg-2">${texto}</p></div>`;
+
+  /** Lo que cambia en cada empresa elegida, en el orden de la lista */
+  function plan() {
+    const o = origen();
+    if (!o) return [];
+    return activas()
+      .filter((c) => elegidas.has(c.codigo))
+      .map((c) => ({ c, partes: r.cambios(o, c, marcadas(), modo()) }));
+  }
+  function pintarPrevia() {
+    const o = origen();
+    const l = plan();
+    const conCambio = l.filter((x) => x.partes.some(cambia));
+    const falta = !o ? 'Elige la empresa de la que quieres copiar.' : !marcadas().length ? 'Elige qué se copia.' : !l.length ? 'Elige a qué empresas se copia y aquí verás qué cambia en cada una, antes de guardar.' : '';
+    q('[data-previa]').innerHTML = falta
+      ? vacio(falta)
+      : l
+          .map(({ c, partes: ps }) => {
+            const con = ps.filter((p) => cambia(p) || p.nota);
+            const n = ps.filter(cambia).length;
+            const iguales = ps.filter((p) => !cambia(p) && !p.nota).map((p) => nombreParte[p.parte]);
+            return `<article class="rounded-xl border border-line bg-well px-3.5 py-3">
+              <div class="flex items-start justify-between gap-3"><h3 class="m-0 min-w-0 text-[0.8125rem] leading-snug font-semibold text-fg">${esc(c.nombre)}</h3><span class="shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${n ? 'bg-brand/15 text-brand-soft' : 'bg-tinte/[0.05] text-muted'}">${n ? plural(n, 'cambio', 'cambios') : 'Sin cambios'}</span></div>
+              ${con.map((p) => `<div class="mt-2.5 grid gap-x-3 gap-y-1 sm:grid-cols-[9.5rem_minmax(0,1fr)]"><p class="m-0 text-xs text-muted sm:pt-0.5">${nombreParte[p.parte]}</p><div class="min-w-0"><ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">${p.datos.map(chip).join('')}</ul>${p.nota ? `<p class="m-0 mt-1 text-[0.6875rem] text-warn-fg">${esc(p.nota)}</p>` : ''}</div></div>`).join('')}
+              ${iguales.length ? `<p class="m-0 mt-2 text-[0.6875rem] text-muted">Se queda igual: ${iguales.join(', ').toLowerCase()}.</p>` : ''}
+            </article>`;
+          })
+          .join('');
+    const quita = conCambio.filter((x) => x.partes.some(pierde)).length;
+    q('[data-total]').textContent = falta ? '' : conCambio.length ? (quita ? `${plural(quita, 'empresa pierde', 'empresas pierden')} o ${quita === 1 ? 'cambia' : 'cambian'} algo que ya ${quita === 1 ? 'tenía' : 'tenían'}.` : 'Solo se agrega; ninguna pierde lo que tenía.') : 'Ya tienen esta configuración: no hay nada que copiar.';
+    q<HTMLButtonElement>('[data-aplicar]').disabled = !conCambio.length;
+    q('[data-aplicar-texto]').textContent = conCambio.length ? `Copiar a ${plural(conCambio.length, 'empresa', 'empresas')}` : 'Copiar';
+  }
+
+  // ---------- Copiar y deshacer ----------
+  let anteriores: Contraparte[] = [];
+  function guardar(nuevas: Contraparte[]) {
+    todas = cargarContrapartes().map((c) => nuevas.find((n) => n.codigo === c.codigo) ?? c);
+    guardarContrapartes(todas);
+    r = replicador(todas);
+  }
+  q('[data-aplicar]').addEventListener('click', async () => {
+    const o = origen();
+    if (!o || !puedeAdministrar()) return;
+    const l = plan().filter((x) => x.partes.some(cambia));
+    const copiadas = partes.filter((p) => l.some((x) => x.partes.some((y) => y.parte === p && cambia(y))));
+    const ok = await confirmar({
+      titulo: `¿Copiar a ${plural(l.length, 'empresa', 'empresas')}?`,
+      mensaje: modo() === 'reemplazar' ? 'Lo que ya tenían en estos apartados se reemplaza.' : 'Se respeta lo que ya tenían y solo se agrega lo que les falta.',
+      aceptar: 'Copiar configuración',
+      tono: 'normal',
+      detalle: [['De', o.nombre], ...copiadas.map((p): [string, string] => [nombreParte[p], plural(l.filter((x) => x.partes.some((y) => y.parte === p && cambia(y))).length, 'empresa', 'empresas')])],
+      nota: 'Al terminar podrás deshacerlo.',
+    });
+    if (!ok) return;
+    anteriores = l.map((x) => structuredClone(x.c));
+    guardar(l.map((x) => r.aplicar(o, x.c, marcadas(), modo())));
+    elegidas.clear();
+    pintarDestinos();
+    pintarPrevia();
+    q('[data-hecho-texto]').textContent = `Se copió la configuración de ${o.nombre} a ${plural(l.length, 'empresa', 'empresas')}.`;
+    q('[data-hecho]').hidden = false;
+    q<HTMLButtonElement>('[data-deshacer]').focus();
+  });
+  q('[data-deshacer]').addEventListener('click', () => {
+    guardar(anteriores);
+    for (const c of anteriores) elegidas.add(c.codigo);
+    avisar(`Se deshizo: ${plural(anteriores.length, 'empresa quedó', 'empresas quedaron')} como antes.`);
+    anteriores = [];
+    q('[data-hecho]').hidden = true;
+    pintarDestinos();
+    pintarPrevia();
+  });
+
+  // ---------- Eventos ----------
+  selOrigen.addEventListener('change', () => {
+    pintarOrigen();
+    pintarDestinos();
+    pintarPrevia();
+  });
+  for (const c of [...casillas, ...qa<HTMLInputElement>('input[name="modo"]')]) c.addEventListener('change', pintarPrevia);
+  buscar.addEventListener('input', pintarDestinos);
+  selGrupo.addEventListener('change', pintarDestinos);
+  casillaTodas.addEventListener('change', () => {
+    for (const c of visibles()) casillaTodas.checked ? elegidas.add(c.codigo) : elegidas.delete(c.codigo);
+    pintarDestinos();
+    pintarPrevia();
+  });
+  q('[data-destinos]').addEventListener('change', (e) => {
+    const c = e.target as HTMLInputElement;
+    c.checked ? elegidas.add(c.value) : elegidas.delete(c.value);
+    pintarConteo();
+    pintarPrevia();
+  });
+  pintarOrigen();
+  pintarDestinos();
+  pintarPrevia();
+</script>

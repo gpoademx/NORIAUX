@@ -1,4 +1,5 @@
 /** Estado de la orden compartido entre pasos (se guarda en localStorage). */
+import type { Medida } from './limitesEmpresa';
 import { confirmarMaximo, usoPorNombre, casiAlMaximo, avisoDe, type AvisoMaximo } from './ingresoMaximo';
 import { confirmar } from './confirmar';
 
@@ -96,9 +97,11 @@ export interface Orden {
   traslados?: Partial<Record<NodoTraslado, Traslado>>;
   dispersiones?: Record<string, EstadoDispersion>;
   /** Paso 6: `enviada` cuando el ejecutivo la manda a aprobación; `aprobada` cuando el aprobador o admin la aprueba */
-  aprobacion?: { revisados: string[]; aprobada: boolean; fecha?: string; enviada?: boolean; enviadaFecha?: string };
+  aprobacion?: { revisados: string[]; aprobada: boolean; fecha?: string; enviada?: boolean; enviadaFecha?: string; /** Lo que rebasaba al aprobarla */ excesos?: Medida[] };
   /** Se continuó aunque el cliente estaba casi en su máximo mensual (lo ve el aprobador al revisar) */
   avisoMaximo?: AvisoMaximo | undefined;
+  /** Se continuó aunque la orden rebasa el máximo de una o más empresas (lib/limitesEmpresa) */
+  avisoEmpresas?: Medida[] | undefined;
   /** Paso 5: el retorno se puede partir en varias dispersiones; la utilidad es una sola y fija. */
   partesDispersion?: ParteDispersion[];
 }
@@ -328,6 +331,7 @@ export async function terminarCaptura(o: Orden) {
       ['Retorno al cliente', money(retornoCliente(o), o.moneda)],
       ['Estrategias', o.estrategias.map((e) => e.label).join(', ') || '—'],
       ...(o.avisoMaximo ? ([['Uso del máximo mensual', `${o.avisoMaximo.pct}%`]] as [string, string][]) : []),
+      ...(o.avisoEmpresas?.length ? ([['Rebasan su máximo', [...new Set(o.avisoEmpresas.map((m) => m.empresa))].join(', ')]] as [string, string][]) : []),
     ],
     nota: 'Un aprobador la revisará; te avisaremos en Notificaciones cuando la aprueben o si necesita cambios.',
   });

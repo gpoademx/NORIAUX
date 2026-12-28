@@ -52,7 +52,7 @@ const limites = [
           <label class="flex flex-col gap-1.5 sm:max-w-[60%]">
             <span class="text-[0.8125rem] font-medium text-fg-2">Avisar al alcanzar estos porcentajes de uso</span>
             <input name="avisos" inputmode="numeric" autocomplete="off" placeholder="80, 90, 100" class:list={[fieldClass, 'tabular-nums']} />
-            <span class="text-xs text-muted">Separados por coma; pueden pasar de 100. Vacío = no avisar.</span>
+            <span class="text-xs text-muted">Separados por coma; pueden pasar de 100. Vacío = solo avisa al rebasar el máximo.</span>
             <p data-e="avisos" hidden class={errorCampo}></p>
           </label>
           <p class="m-0 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn-fg">
@@ -82,6 +82,7 @@ const limites = [
   import { q, qa } from '../../lib/ui';
   import { avisar, puedeAdministrar } from '../../lib/directorio';
   import { cargarContrapartes } from '../../lib/directorioDatos';
+  import { clavesLimite, limitesPropios } from '../../lib/limitesEmpresa';
   import { leerConfigLimites, guardarConfigLimites, type ConfigLimites } from '../../lib/configuracion';
 
   type Clave = 'operacion' | 'mensual' | 'anual';
@@ -123,13 +124,14 @@ const limites = [
 
   // ---------- Vista: a cuántas empresas aplica y cuándo salta cada aviso ----------
   const empresas = cargarContrapartes().filter((c) => c.tipo === 'empresa' && c.activo);
+  const conPropio = empresas.filter((c) => clavesLimite.some((k) => limitesPropios(c)[k])).length;
   function render() {
     const { datos, errores } = leerForm();
     const cambio = JSON.stringify(datos) !== JSON.stringify(config);
     const malo = Object.keys(errores).length > 0;
     q<HTMLButtonElement>('button[type=submit]', form).disabled = !cambio;
     q('[data-estado]', form).textContent = cambio ? 'Hay cambios sin guardar.' : 'Sin cambios.';
-    q('[data-aplica]').textContent = `Aplica a las ${empresas.length} empresas activas, salvo las que tengan su propio límite.`;
+    q('[data-aplica]').textContent = `Aplica a las ${empresas.length} empresas activas${conPropio ? `, salvo ${conPropio} con máximo específico en su ficha` : ''}.`;
     const vista = q('[data-vista]');
     if (malo) {
       vista.innerHTML = '<p class="m-0 text-xs text-muted">Corrige los datos para ver cómo se aplican.</p>';
@@ -139,7 +141,7 @@ const limites = [
       .map((k) => {
         const limite = datos[k];
         const avisos = limite === null || !datos.avisos.length
-          ? `<span class="text-xs text-muted">${limite === null ? 'Sin límite: nunca avisa.' : 'No avisa: no hay porcentajes.'}</span>`
+          ? `<span class="text-xs text-muted">${limite === null ? 'Sin límite: nunca avisa.' : 'Avisa al rebasarlo.'}</span>`
           : `<span class="flex flex-wrap gap-1.5">${datos.avisos
               .map((p) => `<span class="rounded-full px-2 py-0.5 text-[0.6875rem] tabular-nums ${p > 100 ? 'bg-danger/10 text-danger-fg' : p === 100 ? 'bg-warn/10 text-warn-fg' : 'bg-tinte/[0.04] text-fg-2'}">${p}% · ${pesos((limite * p) / 100)}</span>`)
               .join('')}</span>`;

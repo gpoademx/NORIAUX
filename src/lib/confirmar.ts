@@ -30,7 +30,7 @@ export interface Medidor {
   nuevo: number;
   tope: number;
   /** Textos de la leyenda (montos ya con formato) */
-  leyenda: { base: [string, string]; nuevo?: [string, string]; tope: [string, string] };
+  leyenda: { base?: [string, string]; nuevo?: [string, string]; tope: [string, string] };
 }
 
 function pintarMedidor(caja: HTMLElement, m: Medidor) {
@@ -94,12 +94,12 @@ export function confirmar({ titulo, mensaje, aceptar, cancelar = 'Cancelar', ton
   dl.replaceChildren(
     ...detalle.map(([k, v]) => {
       const fila = document.createElement('div');
-      fila.className = 'flex justify-between gap-4';
+      fila.className = 'flex justify-between gap-x-4 max-sm:flex-wrap'; // en celular, lo que no cabe baja de línea
       const dt = document.createElement('dt');
       dt.className = 'text-fg-2';
       dt.textContent = k;
       const dd = document.createElement('dd');
-      dd.className = 'm-0 text-right font-semibold tabular-nums';
+      dd.className = 'm-0 ml-auto text-right font-semibold tabular-nums';
       dd.textContent = v;
       fila.append(dt, dd);
       return fila;

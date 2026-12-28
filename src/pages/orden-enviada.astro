@@ -25,11 +25,11 @@ const paso = 'flex items-center gap-2 text-xs';
         </p>
 
         <!-- Avance: capturada → en revisión (aquí) → aprobada -->
-        <ol class="m-0 mt-6 flex list-none items-center justify-center gap-2 p-0" aria-label="Avance de la orden">
+        <ol class="m-0 mt-6 flex list-none items-center justify-center gap-2 p-0 max-sm:gap-1.5" aria-label="Avance de la orden">
           <li class={paso}><span class="grid size-6 place-items-center rounded-full bg-ok-strong text-white"><Icon name="check" size={13} strokeWidth={2.6} /></span><span class="text-fg-2">Capturada</span></li>
-          <li aria-hidden="true" class="h-px w-8 bg-brand"></li>
+          <li aria-hidden="true" class="h-px w-8 bg-brand max-sm:w-3"></li>
           <li class={paso} aria-current="step"><span class="grid size-6 place-items-center rounded-full bg-brand text-white"><Icon name="clock" size={13} strokeWidth={2.4} /></span><span class="font-semibold text-fg">En revisión</span></li>
-          <li aria-hidden="true" class="h-px w-8 bg-line-strong"></li>
+          <li aria-hidden="true" class="h-px w-8 bg-line-strong max-sm:w-3"></li>
           <li class={paso}><span class="grid size-6 place-items-center rounded-full border border-line-strong text-muted"><Icon name="check-square" size={13} strokeWidth={2} /></span><span class="text-muted">Aprobada</span></li>
         </ol>
 
@@ -44,6 +44,11 @@ const paso = 'flex items-center gap-2 text-xs';
         <p data-maximo hidden class="m-0 mt-4 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/8 px-3.5 py-2.5 text-left text-xs text-fg-2">
           <span class="mt-px shrink-0 text-warn-fg"><Icon name="m-incidencias" size={14} strokeWidth={2} /></span>
           <span data-maximo-texto></span>
+        </p>
+        <!-- Si se continuó aunque rebasa el máximo de una o más empresas -->
+        <p data-maximo-empresas hidden class="m-0 mt-2 flex items-start gap-2 rounded-lg border border-danger/40 bg-danger/8 px-3.5 py-2.5 text-left text-xs text-fg-2">
+          <span class="mt-px shrink-0 text-danger-fg"><Icon name="m-incidencias" size={14} strokeWidth={2} /></span>
+          <span data-maximo-empresas-texto></span>
         </p>
 
         <div class="mt-7 flex flex-col-reverse justify-center gap-2.5 sm:flex-row">
@@ -71,6 +76,10 @@ const paso = 'flex items-center gap-2 text-xs';
     q('[data-ejecutivo]').textContent = orden.ejecutivo || sesion.ejecutivo;
     q('[data-fecha]').textContent = fechaCorta(orden.aprobacion.enviadaFecha ?? '');
     q<HTMLAnchorElement>('[data-resumen]').href = rutaOrden(orden.orden);
+    if (orden.avisoEmpresas?.length) {
+      q('[data-maximo-empresas]').hidden = false;
+      q('[data-maximo-empresas-texto]').textContent = `Rebasa el máximo de ${[...new Set(orden.avisoEmpresas.map((m) => m.empresa))].join(', ')}; el aprobador lo verá al revisarla.`;
+    }
     if (orden.avisoMaximo) {
       q('[data-maximo]').hidden = false;
       q('[data-maximo-texto]').textContent = `Continuaste aunque con esta orden el cliente queda en ${orden.avisoMaximo.pct}% de su ingreso máximo mensual; el aprobador lo verá al revisarla.`;

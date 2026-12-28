@@ -178,13 +178,18 @@ const iconoOrden =
           <button type="button" data-cerrar aria-label="Cerrar ficha" class={cerrar}><Icon name="x" size={18} strokeWidth={2.4} /></button>
         </div>
         <!-- El ejecutivo consulta todo en las pestañas: no ve Editar (y sin "Estado de cuenta" la fila se oculta) -->
-        <div class:list={['flex gap-2 px-5 pb-4', info.clave !== 'empresa' && soloAdministra]}>
+        <div class:list={['flex flex-wrap gap-2 px-5 pb-4', info.clave !== 'empresa' && soloAdministra]}>
           {
             info.clave === 'empresa' && (
-              <a data-f-ver-estado href="/directorio/empresa" class:list={[botonPrimario, 'flex-1']}><Icon name="list" size={15} />Estado de cuenta</a>
+              <a data-f-ver-estado href="/directorio/empresa" class:list={[botonPrimario, 'flex-1 max-sm:basis-full']}><Icon name="list" size={15} />Estado de cuenta</a>
             )
           }
           <button type="button" data-f-editar class:list={[botonSecundario, 'flex-1', soloAdministra]}><Icon name="pencil" size={15} />Editar</button>
+          {
+            info.clave === 'empresa' && (
+              <a data-f-replicar href="/directorio/empresa-replicar" title="Copiar su configuración a otras empresas" class:list={[botonSecundario, 'flex-1 no-underline', soloAdministra]}><Icon name="copy" size={15} />Replicar</a>
+            )
+          }
         </div>
 
         <FichaPestanas empresa={info.clave === 'empresa'} sinSocios={info.clave === 'proveedor' || info.clave === 'comisionista'} sindicato={info.clave === 'sindicato'}>
@@ -204,6 +209,22 @@ const iconoOrden =
                   ))
               }
             </ul>
+            {
+              info.clave === 'empresa' && (
+                // Lo recibido contra su máximo: el general de Configuración o el suyo (lib/limitesEmpresa)
+                <div class="mt-2 rounded-lg border border-line bg-well px-3 py-2.5">
+                  <div class="flex items-center justify-between gap-3 text-[0.6875rem]">
+                    <span data-l-mes class="text-muted" />
+                    <span class="flex items-center gap-2"><span data-l-origen /><span data-l-pct class="text-sm font-bold tabular-nums" /></span>
+                  </div>
+                  <div data-l-barra role="progressbar" aria-label="Recibido en el mes contra su máximo" aria-valuemin="0" aria-valuemax="100" class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line-soft">
+                    <span data-l-relleno class="block h-full w-0 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none" />
+                  </div>
+                  <p data-l-texto class="m-0 mt-1.5 text-[0.6875rem] text-muted tabular-nums" />
+                  <dl data-l-otros class="m-0 mt-2 flex flex-col gap-1 border-t border-line-soft pt-2 text-[0.6875rem]" />
+                </div>
+              )
+            }
           </section>
 
           <section aria-labelledby="f-datos">
@@ -226,6 +247,8 @@ const iconoOrden =
 
 <script>
   import { resumenPlan } from '../../lib/planComisiones';
+  import { limitesDe, recibidoEmpresa, umbralAviso } from '../../lib/limitesEmpresa';
+  import { pctTexto } from '../../lib/ingresoMaximo';
   import { q, qa } from '../../lib/ui';
   import { confirmar } from '../../lib/confirmar';
   import { abrirPagina } from '../../lib/drawerPagina';
@@ -494,6 +517,43 @@ const iconoOrden =
     return s;
   };
 
+  /** Barra de lo recibido en el mes contra su máximo, y los máximos por orden y anual */
+  function llenarMaximo(c: Contraparte) {
+    const limites = limitesDe(c);
+    const recibido = recibidoEmpresa(c.nombre);
+    const etiqueta = { general: ['Máximo general', 'bg-tinte/[0.06] text-fg-2'], especifico: ['Máximo específico', 'bg-brand-tint text-brand-soft'], ninguno: ['Sin máximo', 'bg-tinte/[0.04] text-muted'] } as const;
+    const { monto: tope, origen } = limites.mensual;
+    const pct = tope ? (recibido.mensual / tope) * 100 : 0;
+    const [color, texto] = pct > 100 ? ['bg-danger', 'text-danger-fg'] : pct >= umbralAviso() ? ['bg-warn', 'text-warn-fg'] : ['bg-brand', 'text-fg'];
+    q('[data-l-mes]').textContent = `Recibido en ${new Date().toLocaleDateString('es-MX', { month: 'long' })}`;
+    q('[data-l-origen]').className = `rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${etiqueta[origen][1]}`;
+    q('[data-l-origen]').textContent = etiqueta[origen][0];
+    q('[data-l-pct]').className = `text-sm font-bold tabular-nums empty:hidden ${texto}`;
+    q('[data-l-pct]').textContent = tope ? pctTexto(pct) : '';
+    q('[data-l-barra]').hidden = !tope;
+    q('[data-l-barra]').setAttribute('aria-valuenow', String(Math.round(Math.min(pct, 100))));
+    const relleno = q('[data-l-relleno]');
+    relleno.className = `block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${color}`;
+    relleno.style.width = '0%';
+    requestAnimationFrame(() => requestAnimationFrame(() => (relleno.style.width = `${Math.min(pct, 100)}%`)));
+    const p = q('[data-l-texto]');
+    p.textContent = tope ? `${mxn(recibido.mensual)} de ${mxn(tope)}${pct > 100 ? ' · ' : ''}` : `${mxn(recibido.mensual)} · no hay máximo mensual general ni específico`;
+    if (tope && pct > 100) {
+      const b = document.createElement('span');
+      b.className = 'font-semibold text-danger-fg';
+      b.textContent = `excede por ${mxn(recibido.mensual - tope)}`;
+      p.append(b);
+    }
+    q('[data-l-otros]').innerHTML = (['operacion', 'anual'] as const)
+      .map((k) => {
+        const l = limites[k];
+        const valor = !l.monto ? 'Sin máximo' : k === 'anual' ? `${mxn(recibido.anual)} de ${mxn(l.monto)}` : `Hasta ${mxn(l.monto)}`;
+        const pasa = k === 'anual' && !!l.monto && recibido.anual > l.monto;
+        return `<div class="flex justify-between gap-3"><dt class="text-muted">${k === 'anual' ? 'En el año' : 'Por orden'}</dt><dd class="m-0 text-right tabular-nums ${pasa ? 'font-semibold text-danger-fg' : l.monto ? 'text-fg-2' : 'text-muted'}">${valor}${l.monto ? ` · ${l.origen === 'general' ? 'general' : 'específico'}` : ''}</dd></div>`;
+      })
+      .join('');
+  }
+
   function llenarFicha(c: Contraparte) {
     llenarCabecera(c.nombre, c.codigo, c.rfc ?? '', c.activo, fem);
     q('[data-f-rfc]').hidden = !c.rfc;
@@ -509,6 +569,7 @@ const iconoOrden =
     const dl = q('[data-f-datos]');
     dl.replaceChildren();
     if (tipo === 'empresa') {
+      llenarMaximo(c);
       const g = grupoDe(c.grupo);
       const enlace = document.createElement('a');
       enlace.href = `/directorio/grupos?grupo=${encodeURIComponent(c.grupo ?? '')}`;
@@ -642,6 +703,11 @@ const iconoOrden =
     actual = codigo;
     const verEstado = document.querySelector<HTMLAnchorElement>('[data-f-ver-estado]');
     if (verEstado) verEstado.href = `/directorio/empresa?codigo=${encodeURIComponent(codigo)}`;
+    const replicar = document.querySelector<HTMLAnchorElement>('[data-f-replicar]');
+    if (replicar) {
+      replicar.href = `/directorio/empresa-replicar?origen=${encodeURIComponent(codigo)}`;
+      replicar.hidden = !buscarReg(codigo).activo;
+    }
     llenarFicha(buscarReg(codigo));
     if (!ficha.open) ficha.showModal();
     q<HTMLElement>('[data-cerrar]', ficha).focus();

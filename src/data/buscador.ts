@@ -27,6 +27,7 @@ export const acciones: Entrada[] = [
     k: 'alta crear agregar',
     no: sinEjecutivo,
   })),
+  { t: 'Replicar configuración de una empresa', s: 'Directorio › Empresas', icon: 'copy', href: '/directorio/empresa-replicar', k: 'copiar duplicar limites comisionistas traslados', no: sinEjecutivo },
   { t: 'Nuevo grupo empresarial', s: 'Directorio › Grupos empresariales', icon: 'briefcase', href: '/directorio/grupos?accion=principal', k: 'alta crear', no: sinEjecutivo },
   { t: 'Nueva estrategia', s: 'Estrategias', icon: 'm-estrategias', href: '/estrategias?accion=principal', k: 'flujo crear', no: sinEjecutivo },
   { t: 'Reportar incidencia', s: 'Incidencias', icon: 'm-incidencias', href: '/incidencias?accion=principal', k: 'problema error falla nueva', sugerida: true },

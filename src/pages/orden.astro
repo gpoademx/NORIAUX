@@ -28,21 +28,26 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
       <div class="flex min-w-0 flex-col gap-3">
         <!-- Uso del ingreso máximo mensual del cliente (lib/ingresoMaximo): aparece en amarillo desde 70 % y en rojo
              desde 90 %, en cuanto se elige el cliente; con los ingresos registrados muestra en cuánto quedaría.
-             Es el primer aviso; el segundo es la alerta al continuar. -->
-        <div data-uso hidden role="status" data-tono="warn" class="group/u rounded-xl border border-warn/40 bg-warn/8 px-4 py-3 data-[tono=danger]:border-danger/45 data-[tono=danger]:bg-danger/8">
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem]">
-            <p class="m-0 flex min-w-0 items-center gap-2">
-              <span class="shrink-0 text-warn-fg group-data-[tono=danger]/u:text-danger-fg"><Icon name="m-incidencias" size={16} strokeWidth={2} /></span>
-              <span data-uso-titulo class="text-fg"></span>
-            </p>
-            <p data-uso-resto class="m-0 font-semibold tabular-nums text-warn-fg group-data-[tono=danger]/u:text-danger-fg"></p>
-          </div>
-          <div class="relative mt-2.5 h-2 rounded-full bg-line/70" aria-hidden="true">
-            <span data-uso-base class="absolute inset-y-0 left-0 rounded-full bg-warn group-data-[tono=danger]/u:bg-danger"></span>
-            <span data-uso-nuevo class="absolute inset-y-0 rounded-full bg-[repeating-linear-gradient(135deg,var(--color-warn)_0_5px,color-mix(in_oklab,var(--color-warn)_50%,transparent)_5px_9px)] group-data-[tono=danger]/u:bg-[repeating-linear-gradient(135deg,var(--color-danger)_0_5px,color-mix(in_oklab,var(--color-danger)_50%,transparent)_5px_9px)]"></span>
-            <span data-uso-tope class="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-fg"></span>
-          </div>
-        </div>
+             Es el primer aviso; el segundo es la alerta al continuar. La segunda barra es el máximo de la empresa que
+             recibe (lib/limitesEmpresa): sale al llegar a un porcentaje de aviso de Configuración o al rebasarlo. -->
+        {
+          ['cliente', 'empresa'].map((de) => (
+            <div data-uso={de} hidden role="status" data-tono="warn" class="group/u rounded-xl border border-warn/40 bg-warn/8 px-4 py-3 data-[tono=danger]:border-danger/45 data-[tono=danger]:bg-danger/8">
+              <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem]">
+                <p class="m-0 flex min-w-0 items-center gap-2">
+                  <span class="shrink-0 text-warn-fg group-data-[tono=danger]/u:text-danger-fg"><Icon name="m-incidencias" size={16} strokeWidth={2} /></span>
+                  <span data-uso-titulo class="text-fg"></span>
+                </p>
+                <p data-uso-resto class="m-0 font-semibold tabular-nums text-warn-fg group-data-[tono=danger]/u:text-danger-fg"></p>
+              </div>
+              <div class="relative mt-2.5 h-2 rounded-full bg-line/70" aria-hidden="true">
+                <span data-uso-base class="absolute inset-y-0 left-0 rounded-full bg-warn group-data-[tono=danger]/u:bg-danger"></span>
+                <span data-uso-nuevo class="absolute inset-y-0 rounded-full bg-[repeating-linear-gradient(135deg,var(--color-warn)_0_5px,color-mix(in_oklab,var(--color-warn)_50%,transparent)_5px_9px)] group-data-[tono=danger]/u:bg-[repeating-linear-gradient(135deg,var(--color-danger)_0_5px,color-mix(in_oklab,var(--color-danger)_50%,transparent)_5px_9px)]"></span>
+                <span data-uso-tope class="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-fg"></span>
+              </div>
+            </div>
+          ))
+        }
 
         <!-- Datos de la orden -->
         <SectionCard id="datos" title="Datos de la orden" description="Información general de la operación." icon="list" open>
@@ -99,7 +104,9 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
 <script>
   import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
   import { loadOrden, saveOrden, type Ingreso, type Orden } from '../lib/orden';
-  import { confirmarMaximo, usoPorNombre, casiAlMaximo, enPesos, avisoDe, pctTexto, AVISO } from '../lib/ingresoMaximo';
+  import { usoPorNombre, casiAlMaximo, enPesos, avisoDe, pctTexto, AVISO } from '../lib/ingresoMaximo';
+  import { confirmarMaximos, excesosOrden, medidasOrden, nombreLimite, yaAvisados } from '../lib/limitesEmpresa';
+  import { leerConfigLimites } from '../lib/configuracion';
   import { mxn } from '../data/inicio';
   import { cargarClientes, cargarContrapartes, cargarGrupos, enGrupo } from '../lib/directorioDatos';
   import { leerSesion } from '../lib/sesion';
@@ -226,50 +233,77 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
   });
 
   // ---------- Uso del máximo mensual (barrita arriba del paso 1) ----------
-  function pintarUso() {
-    const caja = q('[data-uso]');
-    const uso = clienteInput.value ? usoPorNombre(clienteInput.value, enPesos(state.ingresos.reduce((a, i) => a + i.monto, 0), moneda)) : null;
-    if (!uso?.maximo || uso.pct < AVISO) {
-      caja.hidden = true;
-      return;
-    }
-    caja.hidden = false;
-    caja.dataset.tono = uso.pct > 100 ? 'danger' : 'warn'; // amarillo mientras no exceda; rojo si lo pasa
-    const nombre = clienteInput.value;
-    q('[data-uso-titulo]').textContent = uso.orden
-      ? `${nombre} lleva ${pctTexto(uso.pctAntes)} de su máximo de ${uso.mes}; con esta orden, ${pctTexto(uso.pct)}.`
-      : `${nombre} lleva ${pctTexto(uso.pct)} de su ingreso máximo de ${uso.mes}.`;
-    const sobra = uso.maximo - uso.ingresos - uso.orden;
-    q('[data-uso-resto]').textContent = sobra < 0 ? `Excede por ${mxn(-sobra)}` : `Quedan ${mxn(sobra)}`;
+  const depositoMXN = () => enPesos(state.ingresos.reduce((a, i) => a + i.monto, 0), moneda);
+  function pintarBarra(de: 'cliente' | 'empresa', d: { titulo: string; antes: number; nuevo: number; tope: number } | null) {
+    const caja = q(`[data-uso="${de}"]`);
+    caja.hidden = !d;
+    if (!d) return;
+    const sobra = d.tope - d.antes - d.nuevo;
+    caja.dataset.tono = sobra < 0 ? 'danger' : 'warn'; // amarillo mientras no exceda; rojo si lo pasa
+    q('[data-uso-titulo]', caja).textContent = d.titulo;
+    q('[data-uso-resto]', caja).textContent = sobra < 0 ? `Excede por ${mxn(-sobra)}` : `Quedan ${mxn(sobra)}`;
     // Escala: lo mayor entre el total y el máximo, para que la marca del máximo siempre quepa
-    const escala = Math.max(uso.ingresos + uso.orden, uso.maximo);
+    const escala = Math.max(d.antes + d.nuevo, d.tope);
     const pct = (n: number) => (n / escala) * 100;
-    const base = q('[data-uso-base]');
-    const nuevo = q('[data-uso-nuevo]');
-    base.style.width = `${pct(uso.ingresos)}%`;
-    nuevo.hidden = !uso.orden;
-    nuevo.style.left = `calc(${pct(uso.ingresos)}% + 2px)`;
-    nuevo.style.width = `max(0px, calc(${pct(uso.orden)}% - 2px))`;
-    q('[data-uso-tope]').style.left = `${pct(uso.maximo)}%`;
+    const nuevo = q('[data-uso-nuevo]', caja);
+    q('[data-uso-base]', caja).style.width = `${pct(d.antes)}%`;
+    nuevo.hidden = !d.nuevo;
+    nuevo.style.left = `calc(${pct(d.antes)}% + 2px)`;
+    nuevo.style.width = `max(0px, calc(${pct(d.nuevo)}% - 2px))`;
+    q('[data-uso-tope]', caja).style.left = `${pct(d.tope)}%`;
+  }
+  function pintarUso() {
+    const nombre = clienteInput.value;
+    const uso = nombre ? usoPorNombre(nombre, depositoMXN()) : null;
+    pintarBarra(
+      'cliente',
+      uso?.maximo && uso.pct >= AVISO
+        ? {
+            titulo: uso.orden
+              ? `${nombre} lleva ${pctTexto(uso.pctAntes)} de su máximo de ${uso.mes}; con esta orden, ${pctTexto(uso.pct)}.`
+              : `${nombre} lleva ${pctTexto(uso.pct)} de su ingreso máximo de ${uso.mes}.`,
+            antes: uso.ingresos,
+            nuevo: uso.orden,
+            tope: uso.maximo,
+          }
+        : null,
+    );
+    // Empresa que recibe: el máximo más usado de los que tenga
+    const m = medidasOrden(toOrden(), true).sort((a, b) => b.pct - a.pct)[0];
+    const avisos = leerConfigLimites().avisos;
+    pintarBarra(
+      'empresa',
+      m && (m.pct > 100 || (avisos.length && m.pct >= avisos[0]!))
+        ? {
+            titulo: `${m.empresa} ${m.nuevo ? 'llega' : 'va'} al ${pctTexto(m.pct)} de su máximo ${nombreLimite[m.limite]}${m.nuevo ? ' con esta orden' : ''}.`,
+            antes: m.antes,
+            nuevo: m.nuevo,
+            tope: m.tope,
+          }
+        : null,
+    );
   }
 
   // ---------- Ingreso máximo mensual (lib/ingresoMaximo) ----------
   // Al continuar se suma el depósito de esta orden (sus ingresos) a lo que el cliente ya lleva en el mes. Si con ella
   // queda casi en su máximo (90 %) o lo rebasa, se advierte y se pregunta; si continúan, la orden lo guarda para que el
-  // aprobador vea la alerta. Si cancelan, se quedan en el paso 1.
+  // aprobador vea la alerta. Si cancelan, se quedan en el paso 1. En la misma ventana va el máximo de la empresa que recibe.
   let avisoMaximo: Orden['avisoMaximo'] | null | undefined; // undefined = sin cambios en esta visita
+  let avisoEmpresas: Orden['avisoEmpresas'] | null = null; // null = sin cambios en esta visita
   async function revisarMaximo(): Promise<boolean> {
     const cliente = clienteInput.value;
-    const uso = usoPorNombre(cliente, enPesos(state.ingresos.reduce((a, i) => a + i.monto, 0), moneda));
-    if (!casiAlMaximo(uso)) {
-      avisoMaximo = null;
-      return true;
-    }
-    // Ya aceptado con el mismo cliente y monto: no se vuelve a preguntar
-    const previo = loadOrden()?.avisoMaximo;
-    if (previo && previo.cliente === cliente && previo.monto === uso.orden) return true;
-    if (!(await confirmarMaximo(cliente, uso.orden))) return false;
-    avisoMaximo = avisoDe(cliente, uso);
+    const uso = usoPorNombre(cliente, depositoMXN());
+    const excesos = excesosOrden(toOrden(), true);
+    const guardada = loadOrden();
+    // Ya aceptado con los mismos montos: no se vuelve a preguntar
+    const previo = guardada?.avisoMaximo;
+    const clienteListo = !casiAlMaximo(uso) || (previo?.cliente === cliente && previo.monto === uso.orden);
+    const empresasListas = yaAvisados(excesos, guardada?.avisoEmpresas);
+    if (!(clienteListo && empresasListas) && !(await confirmarMaximos(cliente, uso, excesos))) return false;
+    if (!casiAlMaximo(uso)) avisoMaximo = null;
+    else if (!clienteListo) avisoMaximo = avisoDe(cliente, uso);
+    // Si no cambió nada se conserva lo avisado en Traslados
+    if (!excesos.length || !empresasListas) avisoEmpresas = excesos.length ? excesos : undefined;
     return true;
   }
 
@@ -302,6 +336,7 @@ const ejecutivos = usuariosEjemplo.filter((u) => u.activo && u.rol === 'Ejecutiv
       ingresos: state.ingresos,
       comisionistas: actual?.comisionistas ?? [],
       avisoMaximo: avisoMaximo === undefined ? actual?.avisoMaximo : (avisoMaximo ?? undefined),
+      avisoEmpresas: avisoEmpresas === null ? actual?.avisoEmpresas : avisoEmpresas,
     };
   }
 

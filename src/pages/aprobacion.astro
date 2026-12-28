@@ -50,6 +50,14 @@ const outline =
           <span class="grid size-9 shrink-0 place-items-center rounded-full bg-warn/20 text-warn-fg group-data-[tono=danger]/am:bg-danger/20 group-data-[tono=danger]/am:text-danger-fg"><Icon name="m-incidencias" size={18} strokeWidth={2} /></span>
           <p class="m-0 flex-1 text-sm"><strong data-alerta-maximo-titulo class="font-bold text-warn-fg group-data-[tono=danger]/am:text-danger-fg"></strong> <span data-alerta-maximo-texto class="text-fg-2"></span></p>
         </div>
+        <!-- Empresas que rebasan su máximo con esta orden (lib/limitesEmpresa): cuáles y por cuánto -->
+        <div data-alerta-empresas hidden role="alert" class="mt-3 flex items-start gap-3 rounded-xl border border-danger/50 bg-danger/10 px-4 py-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-danger/20 text-danger-fg"><Icon name="building" size={18} strokeWidth={2} /></span>
+          <div class="min-w-0 flex-1 text-sm">
+            <p class="m-0"><strong data-alerta-empresas-titulo class="font-bold text-danger-fg"></strong> <span data-alerta-empresas-texto class="text-fg-2"></span></p>
+            <ul data-alerta-empresas-lista class="m-0 mt-1.5 flex list-none flex-col gap-1 p-0 text-[0.8125rem]"></ul>
+          </div>
+        </div>
         <!-- Movimientos -->
         <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 p-0 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
           {
@@ -114,7 +122,9 @@ const outline =
   import { ordenSinDispersiones } from '../lib/catalogo';
   import { rutaOrden } from '../lib/rutas';
   import { CLAVE_ORDENES_APROBADAS, ordenesEnRevision } from '../data/pendientesAprobacion';
-  import { usoPorNombre, casiAlMaximo, medidorUso, textoUso, enPesos } from '../lib/ingresoMaximo';
+  import { usoPorNombre, casiAlMaximo, textoUso, enPesos } from '../lib/ingresoMaximo';
+  import { avisoMaximos, excesosOrden, filasExcesos, registrarAprobacionExcedida, textoExcesos } from '../lib/limitesEmpresa';
+  import { leerSesion, nombreActual } from '../lib/sesion';
   import { mxn as mxnMax } from '../data/inicio';
 
   const rol = () => document.documentElement.dataset.rol ?? 'ejecutivo';
@@ -130,30 +140,41 @@ const outline =
   fueraSiEjecutivo();
   document.addEventListener('flujo:rol', fueraSiEjecutivo);
 
-  // ---------- Cliente casi en su máximo mensual ----------
-  // Banda fija en la revisión y, para quien aprueba, una alerta al abrir la orden (si aún no está aprobada).
+  // ---------- Máximo mensual del cliente y máximo de las empresas ----------
+  // Bandas fijas en la revisión y, para quien aprueba, una sola alerta al abrir la orden (si aún no está aprobada).
+  // Ya aprobada se ve lo que rebasaba al aprobarla.
+  const excesos = orden.aprobacion?.aprobada ? (orden.aprobacion.excesos ?? []) : excesosOrden(orden);
   {
     const uso = usoPorNombre(orden.cliente, enPesos(totalDeposito(orden), orden.moneda));
+    const avisado = orden.avisoMaximo || orden.avisoEmpresas?.length ? 'Quien capturó la orden fue avisado y eligió continuar.' : '';
     if (casiAlMaximo(uso)) {
       const { titulo, frase } = textoUso(orden.cliente, uso);
-      const rebasado = uso.pct > 100;
-      q('[data-alerta-maximo]').dataset.tono = rebasado ? 'danger' : 'warn';
-      const continuo = orden.avisoMaximo ? ' Quien capturó la orden fue avisado y eligió continuar.' : '';
+      q('[data-alerta-maximo]').dataset.tono = uso.pct > 100 ? 'danger' : 'warn';
       q('[data-alerta-maximo]').hidden = false;
       q('[data-alerta-maximo-titulo]').textContent = `${titulo}.`;
-      q('[data-alerta-maximo-texto]').textContent = `${frase} Total: ${mxnMax(uso.ingresos + uso.orden)} de ${mxnMax(uso.maximo)} en ${uso.mes}.${continuo}`;
-      if (rol() !== 'ejecutivo' && !orden.aprobacion?.aprobada)
-        confirmar({
-          titulo: rebasado ? 'Esta orden deja al cliente arriba de su máximo mensual' : 'Esta orden deja al cliente casi en su máximo mensual',
-          mensaje: frase,
-          aceptar: 'Revisar la orden',
-          tono: 'aviso',
-          medidor: medidorUso(uso),
-          nota: `${continuo.trim()} Tenlo en cuenta al revisar la orden.`.trim(),
-        }).then((seguir) => {
-          if (!seguir) location.href = '/pendientes';
-        });
+      q('[data-alerta-maximo-texto]').textContent = `${frase} Total: ${mxnMax(uso.ingresos + uso.orden)} de ${mxnMax(uso.maximo)} en ${uso.mes}.${orden.avisoMaximo ? ` ${avisado}` : ''}`;
     }
+    if (excesos.length) {
+      q('[data-alerta-empresas]').hidden = false;
+      q('[data-alerta-empresas-titulo]').textContent = `${textoExcesos(excesos).titulo}.`;
+      q('[data-alerta-empresas-texto]').textContent = orden.avisoEmpresas?.length ? avisado : '';
+      q('[data-alerta-empresas-lista]').replaceChildren(
+        ...filasExcesos(excesos).map(([empresa, monto]) => {
+          const li = document.createElement('li');
+          li.className = 'flex flex-wrap justify-between gap-x-4 text-fg-2';
+          const b = document.createElement('strong');
+          b.className = 'font-semibold text-danger-fg tabular-nums';
+          b.textContent = monto;
+          li.append(empresa, b);
+          return li;
+        }),
+      );
+    }
+    const aviso = avisoMaximos(orden.cliente, uso, excesos);
+    if (aviso && rol() !== 'ejecutivo' && !orden.aprobacion?.aprobada)
+      confirmar({ ...aviso, aceptar: 'Revisar la orden', tono: 'aviso', nota: `${avisado} Tenlo en cuenta al revisar la orden.`.trim() }).then((seguir) => {
+        if (!seguir) location.href = '/pendientes';
+      });
   }
   const ap = (orden.aprobacion ??= { revisados: [], aprobada: false });
   const fmt = (n: number) => money(n, orden.moneda);
@@ -301,11 +322,15 @@ const outline =
   });
   // Al aprobar se muestra el desglose completo de la orden
   q('[data-approve]').addEventListener('click', async () => {
-    const ok = await confirmar({ titulo: `¿Aprobar la orden ${orden.orden}?`, mensaje: 'Quedará aprobada y ya no se podrá modificar la revisión. Después verás el desglose completo de la orden.', aceptar: 'Aprobar orden', tono: 'normal' });
+    const ok = await confirmar({ titulo: `¿Aprobar la orden ${orden.orden}?`, mensaje: 'Quedará aprobada y ya no se podrá modificar la revisión. Después verás el desglose completo de la orden.', aceptar: 'Aprobar orden', tono: excesos.length ? 'aviso' : 'normal', detalle: filasExcesos(excesos), ...(excesos.length && { nota: 'Rebasa el máximo de estas empresas: en el Historial de cambios quedará que tú la aprobaste.' }) });
     if (!ok) return;
     ap.aprobada = true;
     ap.fecha = new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD con la fecha local
     ap.enviada ??= true;
+    if (excesos.length) {
+      ap.excesos = excesos;
+      registrarAprobacionExcedida(orden.orden, { nombre: nombreActual(), email: leerSesion()?.email ?? nombreActual() }, excesos);
+    }
     const aprobadas = JSON.parse(localStorage.getItem(CLAVE_ORDENES_APROBADAS) ?? '[]') as string[];
     localStorage.setItem(CLAVE_ORDENES_APROBADAS, JSON.stringify([...new Set([...aprobadas, orden.orden])]));
     render();

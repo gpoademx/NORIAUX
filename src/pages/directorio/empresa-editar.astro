@@ -79,6 +79,7 @@ const opcion =
         </div>
         <span data-sucio class="text-xs text-muted max-sm:flex-1"></span>
         <button type="button" data-unificar hidden class:list={[botonSecundario, 'min-h-9 px-3 text-[0.8125rem]']}><Icon name="link" size={15} /><span>Unificar<span class="max-sm:sr-only"> con otro registro</span></span></button>
+        <a href="/directorio/empresa-replicar" data-replicar hidden title="Copiar su configuración a otras empresas" class:list={[botonSecundario, 'min-h-9 px-3 text-[0.8125rem] no-underline']}><Icon name="copy" size={15} />Replicar</a>
         <button type="button" data-guardar class={botonPrimario}><Icon name="save" size={16} />Guardar</button>
       </div>
       <nav aria-label="Secciones de la empresa" class:list={[ancho, 'mt-3 flex flex-wrap gap-x-1 border-b border-line-soft']}>
@@ -171,6 +172,24 @@ const opcion =
                 </select>
               </label>
             </div>
+            <!-- Su propio máximo; lo vacío usa el general de Configuración › Límites de depósito -->
+            <fieldset class="m-0 min-w-0 border-0 border-t border-solid border-line-soft p-0 pt-4">
+              <legend class="sr-only">Máximo que puede recibir</legend>
+              <h2 class={cabeza}>Máximo que puede recibir</h2>
+              <p class={sub}>Depósitos y traslados. Vacío = usa el general. Avisa, no bloquea.</p>
+              <div class="mt-3 grid gap-3.5 sm:grid-cols-3">
+                {
+                  [['operacion', 'Por orden'], ['mensual', 'Mensual'], ['anual', 'Anual']].map(([k, t]) => (
+                    <label class={labelClass}>
+                      <span>{t}</span>
+                      <input name={`limite-${k}`} inputmode="decimal" autocomplete="off" class:list={[fieldClass, 'tabular-nums']} />
+                      <span data-limite-nota={k} class={ayuda} />
+                      <p data-e={`limite-${k}`} hidden class={errorCampo} />
+                    </label>
+                  ))
+                }
+              </div>
+            </fieldset>
           </div>
         </section>
 
@@ -392,6 +411,8 @@ const opcion =
   import { salir, avisarGuardado } from '../../lib/drawerPagina';
   import { esc } from '../../lib/listaTesoreria';
   import { cargarContrapartes, guardarContrapartes, cargarGrupos } from '../../lib/directorioDatos';
+  import { clavesLimite, limitesPropios } from '../../lib/limitesEmpresa';
+  import { leerConfigLimites } from '../../lib/configuracion';
   import { diagramaFlujo, diagramaTraslados } from '../../lib/diagramaTraslados';
   import { arrastrarYSoltar, agarre } from '../../lib/arrastrar';
   import { editorCuentas } from '../../lib/editorCuentas';
@@ -411,10 +432,29 @@ const opcion =
   let base = '';
   let saliendo = false;
   /** Cuentas agregadas en esta sesión (solo esas se pueden quitar) */
+  // Máximos propios: null = vacío (usa el general); NaN = no es un monto
+  const generales = leerConfigLimites();
+  const conComas = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const montoLimite = (k: (typeof clavesLimite)[number]) => {
+    const t = campo(`limite-${k}`).value.replace(/[$,\s]/g, '');
+    return t ? Math.round(Number(t) * 100) / 100 : null;
+  };
+  function notasLimites() {
+    for (const k of clavesLimite) {
+      const general = generales[k] ? conComas(generales[k]) : 'sin máximo';
+      campo(`limite-${k}`).placeholder = generales[k] ? general : 'Sin máximo';
+      q(`[data-limite-nota="${k}"]`).textContent = montoLimite(k) === null ? `Aplica el general: ${general}` : `Aplica el específico (general: ${general})`;
+    }
+  }
+  for (const k of clavesLimite)
+    campo(`limite-${k}`).addEventListener('blur', () => {
+      const n = montoLimite(k);
+      if (n) campo(`limite-${k}`).value = conComas(n);
+    });
   const leerDatos = () => {
     const d = {} as Record<(typeof textos)[number], string>;
     for (const n of textos) d[n] = campo(n).value.trim();
-    return { ...d, bloquear: campo('bloquearComisionTraslado').checked };
+    return { ...d, bloquear: campo('bloquearComisionTraslado').checked, limites: clavesLimite.map((k) => montoLimite(k)) };
   };
   const foto = () => JSON.stringify({ ...leerDatos(), c: emp.cuentas, t: emp.trasladosA ?? null, k: emp.comisionistasEmpresa, d: emp.documentos });
 
@@ -426,9 +466,12 @@ const opcion =
     const valores: Record<(typeof textos)[number], string> = { nombre: emp.nombre, rfc: emp.rfc ?? '', telefono: emp.contacto?.telefono ?? '', email: emp.contacto?.email ?? '', direccion: emp.direccion ?? '', ciudad: emp.ciudad ?? '', estado: emp.estado ?? '', cp: emp.cp ?? '', representanteLegal: emp.representanteLegal ?? '', regimen: emp.regimen ?? '', giro: emp.giro ?? '', grupo: emp.grupo ?? '', tipoEmpresa: emp.tipoEmpresa ?? '' };
     for (const n of textos) campo(n).value = valores[n];
     campo('bloquearComisionTraslado').checked = !!emp.bloquearComisionTraslado;
+    for (const k of clavesLimite) campo(`limite-${k}`).value = limitesPropios(emp)[k] ? conComas(limitesPropios(emp)[k]!) : '';
     q('[data-titulo]').textContent = guardada() ? (puedeAdministrar() ? 'Editar empresa' : emp.nombre) : 'Nueva empresa';
     q('[data-subtitulo]').textContent = guardada() ? `${emp.nombre} · ${emp.codigo} · Actualiza la información de la empresa.` : 'Ingresa los datos de la nueva empresa.';
     q('[data-unificar]').hidden = !guardada();
+    q('[data-replicar]').hidden = !guardada() || !emp.activo || !puedeAdministrar();
+    q<HTMLAnchorElement>('[data-replicar]').href = `/directorio/empresa-replicar?origen=${encodeURIComponent(emp.codigo)}&desde=editar`;
     // Si se llegó desde la ficha de la empresa, al volver se abre otra vez su ficha
     q<HTMLAnchorElement>('[data-volver]').href = !guardada() ? '/directorio/empresas' : desdeFicha ? `/directorio/empresas?ver=${encodeURIComponent(emp.codigo)}` : `/directorio/empresa?codigo=${emp.codigo}`;
     document.title = `${guardada() ? emp.nombre : 'Nueva empresa'} · Directorio · NORIA`;
@@ -443,6 +486,7 @@ const opcion =
   for (const b of qa<HTMLElement>('[data-pestana]')) b.addEventListener('click', () => irA(b.dataset.pestana!));
   function sucio() {
     const hay = foto() !== base;
+    notasLimites();
     q('[data-sucio]').textContent = hay ? 'Hay cambios sin guardar.' : guardada() ? 'Sin cambios.' : '';
     q('[data-si-no]').textContent = campo('bloquearComisionTraslado').checked ? 'Sí' : 'No';
     q('[data-n="traslados"]').textContent = emp.trasladosA ? String(emp.trasladosA.length) : 'Todas';
@@ -780,6 +824,8 @@ const opcion =
     // Los datos elegidos de la otra pasan al formulario antes de guardar
     for (const c of Object.keys(camposUn) as CampoUn[]) if (formUn.querySelector<HTMLInputElement>(`input[name="un-${c}"][value="alla"]:checked`)) campo(c).value = valorUn(c, otra) ?? '';
     dlgUn.close();
+    // Los máximos que esta no tenga los toma de la otra
+    for (const k of clavesLimite) if (montoLimite(k) === null && limitesPropios(otra)[k]) campo(`limite-${k}`).value = conComas(limitesPropios(otra)[k]!);
     const clabes = new Set(emp.cuentas.map((c) => c.clabe));
     emp.cuentas.push(...otra.cuentas.filter((c) => !clabes.has(c.clabe)));
     emp.documentos = [...(emp.documentos ?? []), ...(otra.documentos ?? [])];
@@ -812,6 +858,9 @@ const opcion =
     if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) errores.email = 'Escribe un correo válido.';
     if (d.cp && !/^\d{5}$/.test(d.cp)) errores.cp = 'El código postal tiene 5 dígitos.';
     if (!d.tipoEmpresa) errores.tipoEmpresa = 'Elige el tipo de empresa.';
+    clavesLimite.forEach((k, i) => {
+      if (d.limites[i] !== null && !(d.limites[i]! > 0)) errores[`limite-${k}`] = 'Escribe un monto mayor a cero, o déjalo vacío.';
+    });
     for (const p of qa<HTMLElement>('[data-e]', form)) {
       p.hidden = !errores[p.dataset.e!];
       p.textContent = errores[p.dataset.e!] ?? '';
@@ -838,6 +887,7 @@ const opcion =
       grupo: d.grupo || undefined,
       tipoEmpresa: d.tipoEmpresa as TipoEmpresa,
       bloquearComisionTraslado: d.bloquear || undefined,
+      limites: Object.fromEntries(clavesLimite.flatMap((k, i) => (d.limites[i] ? [[k, d.limites[i]]] : []))),
       comisionistasEmpresa: emp.comisionistasEmpresa?.length ? emp.comisionistasEmpresa : undefined,
     });
     if (nueva) {
